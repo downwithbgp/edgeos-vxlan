@@ -1,7 +1,11 @@
 # Release activation runbook
 
-**Status:** procedure only. Nothing in this document has been applied. Phase III
-delivers the lifecycle; it does not grant it operational authority.
+**Status:** partially applied (2026-11-28). The branch/tag rulesets,
+`release-publication` environment, immutable releases and Actions restrictions
+are configured and recorded in [`repository-governance.md`](repository-governance.md).
+The publication enablement variables and the `build-image-publication`
+environment remain unapplied. Phase III delivers the lifecycle; it does not
+grant it operational authority.
 
 This runbook is the exact sequence a maintainer follows to activate and to
 operate the trusted release lifecycle. It separates settings the workflow can
@@ -20,13 +24,13 @@ administrative change.
 
 | Setting | Required state | Why the workflow cannot verify it |
 |---|---|---|
-| Branch protection on `main` | Required status checks from `ci.yml`; no force-push; no deletion; linear history preferred | The workflow only sees the ref it runs on, not the protection rules |
-| Tag protection | Rule matching `v*`: creation, update and deletion restricted to the maintainer | The workflow re-resolves the tag and refuses a moved/conflicting one, but cannot stop the move |
-| `release-publication` environment | Created, required reviewers ≥ 1, deployment branches limited to `main` and `v*` | The job asserts the environment *name*; protection is a repository setting |
+| Branch protection on `main` | Pull requests; required checks from `ci.yml`; merge commits preserved; no force-push; no deletion | The workflow only sees the ref it runs on, not the protection rules |
+| Tag protection | Rule matching `refs/tags/v*`: update and deletion blocked; creation remains available for the authorized commit-B tag | The workflow re-resolves the tag and refuses a moved/conflicting one, but cannot stop the move |
+| `release-publication` environment | Created, maintainer required reviewer, deployment branches limited to `main`, self-review permitted, administrative bypass disabled | The job asserts the environment *name*; protection is a repository setting |
 | `build-image-publication` environment | Created, required reviewers ≥ 1, deployment branches limited to `main` | Same |
 | Immutable releases | Enabled for the repository before `IMMUTABLE_RELEASES_CONFIRMED=true` is set | The `immutable` flag is read only *after* publication |
 | Actions permissions | Default `contents: read`; workflows declare their own | Visibility only |
-| Administrator bypass | Understood and accepted: an administrator can bypass branch, tag and environment protection | Not observable from a workflow |
+| Administrator bypass | Disabled for `release-publication`; administrators can still reconfigure rulesets and environments | Not observable from a workflow |
 
 Self-review is permitted for this single-maintainer project. Required-reviewer
 protection with self-review enabled is **not** independent two-person approval;

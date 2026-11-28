@@ -114,6 +114,10 @@ candidate/publication lifecycle.
 
 * Pull requests run static analysis, the off-device suite, the package build and validation, and
   reproducibility verification.
+* Repository-enforced PR checks are `Static analysis`, `Build and validate packages` and
+  `Reproducibility verification`. The privileged dataplane, IPv6-only and published-release jobs
+  run after merge and must be green before a release candidate is dispatched. See
+  [`docs/repository-governance.md`](docs/repository-governance.md).
 * Privileged namespace jobs run only on trusted events: pushes to `main`/`ci/**`, tags, published
   releases and manual dispatch. They are explicitly excluded from pull requests.
 * The `ipv6-only` job establishes the Level B topology, asserts isolation, runs the dataplane and
@@ -158,6 +162,12 @@ qualification change. See `docs/release-candidate-ipv6-qualification.md` and
 
 * Branch from the current `origin/main` unless the task says otherwise. Use a descriptive branch
   name (`ci/...`, `test/...`, `docs/...`, `fix/...`).
+* `main` is protected: open a pull request, wait for the required checks, and use a standard merge
+  commit. Squash and rebase merges are disabled. Documentation and evidence records also go through
+  pull requests.
+* Security-sensitive changes (workflows, release policy, candidate construction, evidence
+  validators, the qualification harness and these instructions) require explicit maintainer review
+  in the pull request, not only green checks.
 * Keep commits logical: one concern per commit where practical. Write a conventional commit message
   (`test:`, `ci:`, `docs:`, `fix:`, `feat:`, `refactor:`) that explains what and why.
 * Run the relevant checks before committing. Never commit failing code.

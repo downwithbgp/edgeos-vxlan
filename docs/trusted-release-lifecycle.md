@@ -153,7 +153,7 @@ never trusted. Syft creates the image SBOM and Grype creates the vulnerability
 report; critical findings require an unexpired reviewed exception.
 
 GHCR publication is implemented in `build-environment.yml` behind the
-`build-image-publication` environment and the
+`build-image-publication` environment (configuration pending) and the
 `BUILD_IMAGE_PUBLICATION_ENABLED` variable. It uses `crane push` and checks
 the remote manifest contains the qualified digest. It was not run.
 
@@ -189,8 +189,8 @@ bytes only.
 | Workflow | Trigger | Permissions | Responsibility |
 |---|---|---|---|
 | `ci.yml` | PR, push main/`ci/**`, tags | `contents: read` | Lint, tests, package build, metadata validation, reproducibility, historical fixtures, dataplane |
-| `build-environment.yml` | dispatch from `main`, branch push | build/qualify read-only; gated publish (`refs/heads/main` only) adds `packages: write`, `id-token: write`, `attestations: write`, plus the protected `build-image-publication` environment | Image qualification, SBOM, vulnerability review, gated GHCR |
-| `release.yml` | dispatch from `main`, qualification branch push | resolve/qualify/preflight read-only (`actions: read`, `attestations: read`); candidate adds `id-token: write`, `attestations: write`, `artifact-metadata: write`; publication adds `contents: write` + the protected `release-publication` environment | Candidate build/attestation, dry-run, authorized draft publication |
+| `build-environment.yml` | dispatch from `main`, branch push | build/qualify read-only; gated publish (`refs/heads/main` only) adds `packages: write`, `id-token: write`, `attestations: write`, plus the `build-image-publication` environment (configuration pending) | Image qualification, SBOM, vulnerability review, gated GHCR |
+| `release.yml` | dispatch from `main`, qualification branch push | resolve/qualify/preflight read-only (`actions: read`, `attestations: read`); candidate adds `id-token: write`, `attestations: write`, `artifact-metadata: write`; publication adds `contents: write` + the `release-publication` environment (required reviewer, `main`-only, administrative bypass disabled) | Candidate build/attestation, dry-run, authorized draft publication |
 | `verify-release.yml` | reusable, dispatch, `release: published` | `contents: read`, `attestations: read` | Independent downloaded-release verification |
 | `security-audit.yml` | schedule, dispatch | `contents: read` | Online zizmor and actionlint |
 
@@ -214,8 +214,9 @@ entry point; manual dispatch becomes available once the workflow exists on
 Real publication requires:
 
 1. `workflow_dispatch` from `refs/heads/main`;
-2. the `release-publication` environment with required reviewers
-   (maintainer-configured; not activated here);
+2. the `release-publication` environment with the maintainer as required reviewer,
+   deployments restricted to `main`, self-review permitted and administrative
+   bypass disabled (configured 2026-11-28; see `repository-governance.md`);
 3. `RELEASE_PUBLICATION_ENABLED=true`;
 4. immutable-release proof (`IMMUTABLE_RELEASES_ADMIN_TOKEN` query of
    `GET /repos/.../immutable-releases` or `IMMUTABLE_RELEASES_CONFIRMED=true`
@@ -343,21 +344,24 @@ touched.
 Activation prerequisites (maintainer action, not code):
 
 - GitHub Actions environment protection cannot be proven from `GITHUB_TOKEN`.
-  `release-publication` must exist with required reviewers and deployments
-  restricted to `main`/`v*` before publication is enabled.
+  `release-publication` is configured (2026-11-28) with the maintainer as
+  required reviewer, deployments restricted to `main`, self-review permitted
+  and administrative bypass disabled; see
+  [`repository-governance.md`](repository-governance.md).
 - The immutable-release "proof" is a maintainer-confirmed variable. The actual
   `immutable` state is verified only after `draft=false`, so a post-publication
   failure leaves a published, mutable release that only a new version can
   supersede. Verify the setting before enabling, and treat the flag as
   activation-blocking.
-- `RELEASE_PUBLICATION_ENABLED` and `IMMUTABLE_RELEASES_CONFIRMED` must be set
-  from the protected environment, not repository-wide.
+- `RELEASE_PUBLICATION_ENABLED` and `IMMUTABLE_RELEASES_CONFIRMED` are unset.
+  At activation they must be scoped so only the publication path can read them
+  (for example, environment-scoped), not repository-wide.
 
 Recorded code-level limitations:
 
 - GHCR staging is implemented in `scripts/publish-image-staged.sh` but not
   activated: the publish job still requires a `refs/heads/main` dispatch, the
-  protected `build-image-publication` environment and
+  `build-image-publication` environment (configuration pending) and
   `BUILD_IMAGE_PUBLICATION_ENABLED=true`, and no image has been pushed. The
   script pushes the archive under a candidate-specific staging tag
   (`staging-<run_id>-<run_attempt>`), verifies the remotely stored digest
@@ -403,22 +407,25 @@ Recorded code-level limitations:
 
 ## 11. Maintainer policy decisions (recorded 2026-11-27)
 
-These are decisions, not open questions. None has been implemented as a
-repository setting; see the activation runbook for what remains to be applied.
+These are decisions, not open questions. The repository settings applied on
+2026-11-28 are recorded in [`repository-governance.md`](repository-governance.md);
+remaining activation items are in the activation runbook.
 
-1. **Immutable releases** are approved for future activation. Publication
-   requires the setting to be enabled *before* `IMMUTABLE_RELEASES_CONFIRMED`
-   is set, because the actual state is only verified after `draft=false`.
-2. **Protected environments are mandatory**: `release-publication` and
-   `build-image-publication` must exist with required reviewers before either
-   publication path may run.
+1. **Immutable releases** are enabled for future releases (2026-11-28). The
+   setting must be enabled *before* `IMMUTABLE_RELEASES_CONFIRMED` is set; the
+   actual state is verified after `draft=false`. Historical releases are not
+   retroactively protected.
+2. **Protected environments are mandatory**: `release-publication` is configured
+   with a required reviewer, `main`-only deployments, self-review permitted and
+   administrative bypass disabled. `build-image-publication` remains to be
+   configured before registry publication is activated.
 3. **Privileged workflow execution is restricted to protected `main`**, unless a
    separately reviewed requirement establishes otherwise. Both publish paths
    already refuse any other ref.
-4. **Release tags must be protected** against unauthorised creation, movement
-   and deletion. The workflow re-resolves the tag immediately before publishing
-   and refuses a moved or conflicting tag, but tag protection itself is a
-   repository setting the workflow cannot enforce.
+4. **Release tags are protected** against updates and deletion by the
+   `release-tag-protection` ruleset (`refs/tags/v*`, no bypass); creation remains
+   available for the authorized commit-B tag. The workflow re-resolves the tag
+   immediately before publishing and refuses a moved or conflicting tag.
 5. **Explicit human deployment approval is required** for both publication
    environments.
 6. **Self-review is permitted** for this single-maintainer project. This is not
