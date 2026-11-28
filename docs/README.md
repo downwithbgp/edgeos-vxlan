@@ -22,6 +22,7 @@ deployments, not because IPv4 is unsupported.
 | [`address-family-support-matrix.md`](address-family-support-matrix.md) | Implementation, inferred, automated, simulated, namespace and hardware evidence by combination |
 | [`engineering-backlog.md`](engineering-backlog.md) | Repository-local engineering proposals and acceptance criteria; no remote issues created |
 | [`trusted-release-lifecycle.md`](trusted-release-lifecycle.md) | Phase III trusted release lifecycle: architecture, candidate identity, provenance/SBOM, publication authorization and verification |
+| [`repository-governance.md`](repository-governance.md) | Enforced branch/tag rulesets, required PR checks, publication environment, immutable releases, Actions restrictions and recovery |
 | [`release-activation-runbook.md`](release-activation-runbook.md) | Activation procedure: unverifiable settings, enablement variables, sequence, emergency disable, recovery and first-release acceptance criteria |
 | [`ipv6-only-qualification.md`](ipv6-only-qualification.md) | Level A–D qualification model, Level B isolation contract, threat model and CI integration |
 | [`ipv4-dependency-inventory.md`](ipv4-dependency-inventory.md) | Repository-wide IPv4 dependency audit and external service limitations |

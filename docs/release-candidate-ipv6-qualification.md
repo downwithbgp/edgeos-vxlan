@@ -136,7 +136,9 @@ development-branch candidate, an unrelated signer workflow, or an unauthorized s
 produce a valid attestation and still be rejected: `validate-candidate.sh --production` requires
 `nonRelease=false`, `refs/heads/main`, and workflow commit equal to source commit; `release.yml`
 only reaches the publish job from `workflow_dispatch` `mode=promote` on `refs/heads/main` behind
-the `release-publication` environment. The transitive binding is enforced in both directions: the
+the `release-publication` environment (required reviewer, `main`-only, administrative bypass
+disabled; see [`repository-governance.md`](repository-governance.md)). The transitive binding is
+enforced in both directions: the
 attestation covers the manifest, the manifest covers every artifact and the evidence hashes, and
 the candidate ID covers the entire manifest including `qualification.ipv6`.
 
@@ -175,9 +177,9 @@ no latest-run lookup anywhere in the path.
   --published-assets`: the raw evidence directory is not a distributed asset, so file presence is
   not re-checked there, but the `qualification.ipv6` block is still fully validated and the
   manifest remains bound by the candidate ID and the provenance attestation.
-- Existing controls are unchanged: fail-closed publication gates, protected `release-publication`
-  environment, immutable-release confirmation, draft-first promotion, and draft verification of
-  the downloaded asset bytes.
+- Existing controls are unchanged: fail-closed publication gates, the `release-publication`
+  environment (required reviewer, `main`-only, administrative bypass disabled), immutable-release
+  confirmation, draft-first promotion, and draft verification of the downloaded asset bytes.
 
 ### 4a. Published-assets verification boundary
 
@@ -246,21 +248,21 @@ python3 scripts/validate-ipv6-qualification-evidence.py \
 - Publication remains disabled until the maintainer enables `RELEASE_PUBLICATION_ENABLED` and
   confirms immutable releases. Nothing in this integration enables it.
 
-## 8. Repository governance recommendations (not applied)
+## 8. Repository governance (enforced 2026-11-28)
 
-`main` currently has **no branch protection and no required status checks**. The trusted release
-lifecycle therefore rests on branch/review discipline and on the gates above, not on repository
-enforcement. If a ruleset is adopted later, these are the checks worth requiring (as written
-here, not yet enforced):
+The repository now enforces the trust boundary. `main` requires pull requests and exactly the three
+PR-required checks (`Static analysis`, `Build and validate packages`, `Reproducibility
+verification`), merge commits only, up-to-date branches, and prohibits force-pushes and deletion.
+The privileged jobs (`Published-release fixtures`, `Network-namespace dataplane`, `IPv6-only
+qualification`) are not PR-required because they are conditionally skipped on pull requests; they
+run after merge and must be green before candidate dispatch. Release tags `v*` are protected against
+update and deletion, the `release-publication` environment requires maintainer approval and allows
+only `main`, and immutable releases are enabled for future releases. See
+[`repository-governance.md`](repository-governance.md) for the exact configuration,
+single-maintainer limitations and recovery procedures.
 
-| Context | Recommended required checks |
-|---|---|
-| `pull_request` → `main` | `Static analysis`, `Build and validate packages`, `Reproducibility verification` |
-| `push` → `main` | the three above as required; `Network-namespace dataplane` and `IPv6-only qualification` are required for release eligibility but are skipped on `pull_request` by design, so they cannot be enabled as PR-required checks without false blocking |
-| Release tags | publication is gated by the `release-publication` environment and `check-release-gates.sh`, not by a status check |
-
-Do not treat these as enforced. A ruleset change requires maintainer approval and is out of scope
-for this work.
+Publication remains disabled: `RELEASE_PUBLICATION_ENABLED` and
+`IMMUTABLE_RELEASES_CONFIRMED` are unset.
 
 ## 9. Remaining limitations
 

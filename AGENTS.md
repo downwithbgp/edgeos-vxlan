@@ -121,6 +121,10 @@ The v0.3.0 reconciliation is recorded in
 
 * Untrusted pull-request code must not run with `CAP_NET_ADMIN`, repository secrets or write
   credentials. Privileged namespace jobs are guarded by `if: github.event_name != 'pull_request'`.
+* Repository enforcement matches this trust boundary: `main` requires pull requests and the three
+  PR checks, merge commits only, up-to-date branches, and no force-push or deletion. The privileged
+  jobs are not PR-required; they must be green after merge before a release candidate is dispatched.
+  See [`docs/repository-governance.md`](docs/repository-governance.md).
 * Do not use `pull_request_target` to execute untrusted code. Do not add workflow permissions
   without a documented technical justification; the default is `contents: read`.
 * Pin third-party actions by commit SHA, with a version comment.
@@ -160,14 +164,21 @@ limitation instead of weakening a requirement.
 
 ## 7. Branches, commits and review
 
-* Work on a dedicated branch. Do not merge into `main`, tag, publish a release or modify release
-  assets unless explicitly authorized.
+* Work on a dedicated branch. `main` is protected: changes must arrive through a pull request with
+  the required checks, merge commits only, and no force-push or branch deletion. Do not merge into
+  `main`, tag, publish a release or modify release assets unless explicitly authorized.
 * Keep commits logical and reviewable: test infrastructure, CI, documentation, inventory, and
   instructions are separate where practical.
 * Do not mix unrelated refactors into a feature commit. Remove imports/variables your change made
   unused; leave pre-existing dead code alone.
 * Run an independent review pass for network isolation, CI security and qualification-accuracy
   changes when the environment provides one.
+* Security-sensitive changes (workflows, release policy, candidate construction, evidence
+  validators, the qualification harness and these instructions) require explicit maintainer review
+  in the pull request; see
+  [`docs/repository-governance.md`](docs/repository-governance.md#10-maintainer-review-policy-for-security-sensitive-changes).
+* Documentation and evidence records also enter `main` through a pull request; direct-to-`main`
+  evidence commits are no longer permitted by repository settings.
 * Before declaring a branch ready, inspect the full diff, the working-tree status and the final
   commit list. Do not push or open a pull request without explicit authorization. Note untracked
   files separately; a clean tracked tree is not the same as a directory with no untracked files.
@@ -179,7 +190,8 @@ limitation instead of weakening a requirement.
 * Update the current guide when behavior, evidence or CI changes. Keep one canonical source per
   claim: deployment for configuration, architecture for the layer model/MTU, native-firewall for
   firewall semantics, interface-lifecycle for reconciliation, kernel-provenance for modules/build,
-  and the support matrix for validation status.
+  and the support matrix for validation status. Repository settings are canonical in
+  [`docs/repository-governance.md`](docs/repository-governance.md).
 * Do not rewrite historical release or qualification records. A later result is recorded in a new
   record and linked from the current matrix; the old record remains true for its date.
 * When adding a claim, state the evidence class and the level (A–D). When a limitation is known,
