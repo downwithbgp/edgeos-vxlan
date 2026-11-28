@@ -43,7 +43,7 @@ not change product runtime semantics, installer behavior or release assets.
 | ENG-IPV6-08 | Family-selective firewall state capture | P1 | No, provided the current limitation remains stated |
 | ENG-IPV6-09 | Routed-underlay PMTUD and ICMPv6 Packet Too Big qualification | P1 | No, provided the local-MTU limitation remains stated |
 | ENG-IPV6-10 | Modern iproute2 JSON diagnostic tolerance | P2 | No, provided the supported-platform boundary remains stated |
-| ENG-IPV6-11 | Trusted release-candidate IPv6 qualification integration | P0 | **Yes — must be complete before production release publication is enabled** |
+| ENG-IPV6-11 | Trusted release-candidate IPv6 qualification integration | P0 | **No — main-branch candidate qualified (`239d59f`); publication remains disabled** |
 
 ---
 
@@ -218,10 +218,8 @@ namespaces is Level B, not Level D.
 * [x] The job is ported into the trusted-release-lifecycle `ci.yml` and binds its evidence to the
   same-run package artifact, source commit, workflow identity and packaged reconciler hashes.
 * [x] The evidence is wired into the release candidate manifest and publication gate (ENG-IPV6-11,
-  implemented and hosted-demonstrated on the development branch; the main-branch production
-  candidate was blocked by version eligibility, not by the IPv6 gate, and the `0.3.1` development
-  version removes that blocker). See
-  [`release-candidate-ipv6-qualification.md`](release-candidate-ipv6-qualification.md) §12.
+  complete: the main-branch `0.3.1` candidate is qualified as `sha256:765f7c35…`; see
+  [`release-candidate-ipv6-qualification.md`](release-candidate-ipv6-qualification.md) §13).
 * [x] The candidate builder supplies the validated IPv6 evidence before candidate ID/attestation;
   `validate-candidate.sh`/`check-release-gates.sh` reject missing/failed/unpermitted IPv6 checks.
   Candidate-gate fixtures are in `test/unit-release-ipv6-gate.sh`.
@@ -482,18 +480,18 @@ matrix.
 
 **Priority: P0. This work must be complete before production release publication is enabled.**
 
-**Status (2026-11-28): implemented, merged to `main` as `fffdedd` (PR #10), and hosted-qualified on
-the development branch
-([run 46096392548](https://github.com/downwithbgp/edgeos-vxlan/actions/runs/46096392548),
-non-release and non-promotable). Post-merge CI and build-environment qualification on `fffdedd`
-passed, but a production candidate could not be constructed at the published `0.3.0` version:
-[run 46103291407](https://github.com/downwithbgp/edgeos-vxlan/actions/runs/46103291407) failed at the
-version-eligibility gate (`production version 0.3.0 is not newer than published 0.3.0`). `0.3.1` is
-prepared as the next unreleased development version, which removes that blocker; main-branch
-candidate qualification, attestation and production-policy promotion validation remain
-**not demonstrated**, and no v0.3.1 artifact, tag or release exists. See
-[`release-candidate-ipv6-qualification.md`](release-candidate-ipv6-qualification.md) §12. Release
-publication remains disabled.**
+**Status (2026-11-28): COMPLETE.** Implemented and merged (PR #10 as `fffdedd`, PR #11 as `239d59f`).
+The main-branch `0.3.1` release candidate was constructed and qualified in
+[run 46167297234](https://github.com/downwithbgp/edgeos-vxlan/actions/runs/46167297234) and
+independently verified: candidate
+`sha256:765f7c35c0fba8f013dc953550ce3cef8838eec9fbdca3432575f6f7d3bcbb4c`, build identity
+`4d32840074b81ffb35f276c9bc1de823c7268068cac979a9b1091f798be5ac69`, manifest
+`f5ebccdf76f5cc0d2f9d2a365e5fd3aa47842b39321b2a752762f6f59d71fe4b`; IPv6-only N6-R-P 113 pass /
+0 fail / 2 permitted skips with capture and reconciler executed; attestations verified against
+`refs/heads/main`. The publication-stage preflight stops at the intentional commit-A boundary (no
+`v0.3.1` tag or commit-B installer pins) and publication remains disabled. See
+[`release-candidate-ipv6-qualification.md`](release-candidate-ipv6-qualification.md) §13. No v0.3.1
+release, tag or artifact has been published.**
 
 The implementation is described in
 [`release-candidate-ipv6-qualification.md`](release-candidate-ipv6-qualification.md). The `ci.yml`

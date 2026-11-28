@@ -1,12 +1,12 @@
 # Release-candidate IPv6 qualification
 
-**Status:** merged to `main` as `fffdedd` (PR #10). The development-branch hosted non-publication
-qualification is recorded in §11. `0.3.1` is prepared as the next unreleased development version,
-which removes the version-eligibility blocker recorded in §12; main-branch candidate qualification,
-attestation and production-policy promotion validation remain outstanding and are **not
-demonstrated**. No v0.3.1 artifact, tag or release exists. Release publication remains **disabled**.
-This document is the canonical description of how IPv6-only qualification is bound to a trusted
-release candidate.
+**Status:** PR #11 merged as `239d59f`; the main-branch `0.3.1` release candidate was constructed and
+qualified in run [46167297234](https://github.com/downwithbgp/edgeos-vxlan/actions/runs/46167297234)
+and independently verified (§13). ENG-IPV6-11 is closed. The publication stage remains blocked by the
+intentional commit-A installer-pin state (no tag or commit B) and by the disabled publication
+controls; no v0.3.1 artifact, tag or release exists. Release publication remains **disabled**. This
+document is the canonical description of how IPv6-only qualification is bound to a trusted release
+candidate.
 **Scope:** the trusted release lifecycle (`release.yml`, `release/candidate-schema.json`,
 `scripts/build-release-candidate.sh`, `scripts/validate-candidate.sh`,
 `scripts/check-release-gates.sh`, `scripts/promote-release.sh`) and the qualification harness.
@@ -268,11 +268,10 @@ for this work.
    kernel module, bridged EdgeOS dataplane or physical ER-X hardware (ENG-IPV6-04/05).
 2. **Levels C and D:** IPv6-only installation, management, runner and control plane remain
    unachieved (ENG-IPV6-01/02).
-3. **Hosted qualification:** the hosted non-publication run of the combined path on the development
-   branch is recorded in §11. The merged `main` revision has post-merge CI and image-qualification
-   evidence, but a production candidate could not be constructed at the published `0.3.0` version
-   (§12). `0.3.1` is prepared as the next unreleased development version; main-branch candidate
-   qualification remains outstanding.
+3. **Hosted qualification:** the development-branch demonstration is recorded in §11 and the
+   main-branch `0.3.1` candidate qualification in §13. Publication-stage promotion remains untested
+   because the installer pins stay at the published v0.3.0 (commit A) and no tag or commit B exists;
+   see §13.
 4. **`iproute2-json-normalization`:** still a test-only compatibility layer (ENG-IPV6-10).
 5. **Release publication:** disabled. This integration does not authorize a release.
 6. **Repository protections:** not configured (§8).
@@ -425,3 +424,89 @@ Consequences, stated explicitly:
 **Revision distinction.** The evidence above belongs to `fffdedd`. An evidence-record commit that
 records this boundary advances `main` afterwards and is documentation-only; it does not qualify the
 later revision, and the blocker applies equally to it.
+
+## 13. Main-branch v0.3.1 candidate qualification (2026-11-28)
+
+PR #11 was merged into `main` as merge commit `239d59f8332d06bb293f2c321ce2e73f7a6d2341`
+(parents `4b5469e7a42a6ee84a57b7b8d1e64c73299a06f7` and
+`fa40bc67c6bf7793ff095255b1980be2f16eea07`). The merge advanced the package version to
+`0.3.1+edgeos3.0.1.e50` while `install.sh` remained pinned to the published v0.3.0 assets, per the
+documented commit-A state.
+
+| Run | Purpose | Result |
+|---|---|---|
+| [46166004951](https://github.com/downwithbgp/edgeos-vxlan/actions/runs/46166004951) | Canonical `ci.yml` push run at `239d59f` | success — Static analysis, Build and validate packages, Reproducibility verification, Published-release fixtures, Network-namespace dataplane, IPv6-only qualification |
+| [46166324422](https://github.com/downwithbgp/edgeos-vxlan/actions/runs/46166324422) | `build-environment.yml`, `publish_image=false` | success — Build and qualify image, Independent image qualification; Publish image to GHCR (gated) skipped |
+| [46167297234](https://github.com/downwithbgp/edgeos-vxlan/actions/runs/46167297234) | `release.yml`, `workflow_dispatch`, `mode=candidate`, attempt 1 | success — Resolve immutable identities, Qualify build image, Build candidate, IPv6-only candidate qualification, Finalize qualified candidate (attest + verify); promotion preflight, publication and post-publication verification skipped |
+
+The post-merge `ci.yml` evidence was independently validated against `239d59f`, run `46166004951`
+attempt 1 and its same-run package `448902a9…`: 113 pass / 0 fail / 2 permitted skips, all four
+checks passed, capture and reconciler executed.
+
+Qualified build environment (artifact `15271754644`, digest
+`sha256:e1951c57adff37fbf503f2ed555def0f61dbe383d0951a20f61fb5bc8eb474e5`):
+
+| Item | Value |
+|---|---|
+| Qualification file SHA-256 | `1073b462fc62bd6cd3dc861ed48ed4782d3378833b90a537d7d4ddf96a8e2ccd` |
+| Image manifest | `sha256:4506776321344340ff1514374ed88bdcd223b6bced66c54b627aad0a02fed353` |
+| Image config | `sha256:fe8955c70a756a2ca17bf2df5b9a2606929653a41154f2155db906068e0e777d` |
+| OCI index | `sha256:756c0980bea9fd56b2ca6929dbc6e46c83c19e8d16c6c252399a8078d7dd9011` |
+
+Candidate identity:
+
+| Item | Value |
+|---|---|
+| Candidate ID | `sha256:765f7c35c0fba8f013dc953550ce3cef8838eec9fbdca3432575f6f7d3bcbb4c` |
+| Immutable build identity | `4d32840074b81ffb35f276c9bc1de823c7268068cac979a9b1091f798be5ac69` |
+| Manifest SHA-256 | `f5ebccdf76f5cc0d2f9d2a365e5fd3aa47842b39321b2a752762f6f59d71fe4b` |
+| Source commit | `239d59f8332d06bb293f2c321ce2e73f7a6d2341` |
+| Source ref / workflow commit | `refs/heads/main` / `239d59f8332d06bb293f2c321ce2e73f7a6d2341` |
+| Integration package | `edgeos-vxlan_0.3.1+edgeos3.0.1.e50_all.deb`, `448902a9ce9d8aca30f6fb1d0a013eef42801d69d3c417b73515ee4ad0f78662` |
+| Kernel module | `edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb`, `bf030dccd950d28aa97e7363707652986328a88b6e9108ca7cf584a7ba729bb4` |
+| Buildinfo / changes | `4882e2d7352e357277c1b499b5ba2e6fd4e72b0220625ba2e8d3f94e29740579` / `b43c5ca33e6b5b2cc39536e4c20cfef5d2c787700648790d42f44451f3035bd1` |
+| SBOMs (integration / kmod) | `d0ac1189bb635e0bc97c4426832a7ecae266124206018fe21c807ae713e5040c` / `b22dd9bf2b1bc9e39453851055b3b296d85dcd5a594cc6ed1b771198b1d3421b` |
+| Source archive / packaging inputs | `23ecfc20ec74f2b6a2d7ce4e3d3c76d7d3f7848ff79ce722676cad7b8d59474b` / `9e4d4180c92e44aee993061bf3eb4ac69e5660a6fbdc193a15785ea42fa317ea` |
+
+IPv6-only N6-R-P qualification of the actual candidate package (`qualification/ipv6-only/`):
+
+| Item | Value |
+|---|---|
+| Counts | 113 pass, 0 fail, 2 permitted skips |
+| Checks | `ipv6-only-isolation`, `ipv6-only-dataplane`, `ipv6-only-capture`, `ipv6-only-reconciler` — all passed |
+| Capture | executed; underlay `6424f1540a1d578071dac357a22eb55cc7be7b9cd8ed8e66397f1fe6998d6b48`, overlay `986dc6034f04b46691a10f5658f73cc7676b291ecdfa0d45f9ef940b193a641f`, analysis `4566ecfb86aaef625b23be90c9f498baa17e90b955ff65790117d9b1ef48af56` |
+| Reconciler | executed; `6813645cea6f0762bd99e611e616721c032350a6aa92bb4eef92cca25cd0bed5` |
+| `summary.json` | `6a529493dffdf58bc8b83761dabfe71b87c1269e74e1f30b623d6815666c7d0f` |
+| Skips / workaround | `host-global-ipv6-escape-unavailable`; `iproute2-json-normalization` (skip + declared workaround) |
+
+Independent verification, all at `239d59f`:
+
+- `validate-candidate.sh --source-root . --rev 239d59f` → **PASS**.
+- `validate-candidate.sh --production --latest-version 0.3.0` → **PASS**.
+- `validate-ipv6-qualification-evidence.py` with the candidate build identity, source commit,
+  package SHA-256, run `46167297234` attempt 1, workflow
+  `.github/workflows/release.yml@refs/heads/main`, harness commit and the declared skips → **PASS**.
+- `verify-attestations.sh` with the pinned `gh` 2.106.0 and the Sigstore trusted root → **PASS**:
+  repository `downwithbgp/edgeos-vxlan`, signer workflow
+  `.github/workflows/release.yml`, signer digest `239d59f…`, source commit/ref
+  `239d59f… refs/heads/main`, certificate repository ID `1357738281`, run `46167297234` attempt 1.
+  The attested subjects cover the manifest, both packages, buildinfo/changes, both SBOMs, the build
+  record, the build-environment qualification and the build-environment image SBOM.
+
+Production-policy boundary:
+
+- `promote-release.sh --preflight --dry-run --tag v0.3.1 …` validates the candidate and version
+  eligibility, then stops at `tag v0.3.1 is absent from the source checkout`. This is the intended
+  commit-A boundary: the installer still pins the published v0.3.0, and no tag or commit-B pin update
+  exists. It was not bypassed.
+- `check-release-gates.sh --dry-run` reports the publication controls unchanged:
+  `release-publication` must be protected before activation, `RELEASE_PUBLICATION_ENABLED=true`,
+  `IMMUTABLE_RELEASES_CONFIRMED=true` plus the post-publish check, and the `PUBLISH` confirmation.
+  None is enabled.
+
+Publication remains disabled: `v0.3.0` is the latest published release, no tag contains
+`239d59f`, no release or draft was created, and no registry or build-environment image was pushed.
+
+**Revision distinction.** The qualified source revision is `239d59f`. This record commit is
+documentation-only and later; it does not qualify itself. Future `v0.3.1` development revisions are
+not qualified by this record.
