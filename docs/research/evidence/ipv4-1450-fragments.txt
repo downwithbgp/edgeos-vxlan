@@ -1,0 +1,33 @@
+# Selected evidence: IPv4 underlay outer fragmentation
+
+Host: 6.8.0-149-generic, general Linux namespaces (evidence class N; not EdgeOS).
+Source run: `pmtud-v4-routed-1450-capture-01`, `matrix-m09`, `matrix-m10`.
+Configuration: IPv4 underlay, VXLAN MTU 1450 (IPv4 default), transit A->B egress 1450, IPv6
+overlay.  The outer VXLAN IP header has DF=0 for the fixed-remote configuration.
+
+## Transit egress capture
+
+Captured at transit `eth3` (MTU 1450), for an inner IPv6 echo payload of 1402 bytes:
+
+```text
+IP (tos 0x0, ttl 63, id 47183, offset 0, flags [+], proto UDP (17), length 1444)
+   203.0.113.100.54591 > 203.0.113.101.4789: VXLAN, flags [I], vni 6001
+IP (tos 0x0, ttl 63, id 47183, offset 1424, flags [none], proto UDP (17), length 76)
+   203.0.113.100 > 203.0.113.101: ip-proto-17
+```
+
+The two fragments carry the same IP ID; the first has the more-fragments flag and offset 0, the
+second has offset 1424 (1480 bytes of fragmentable payload at the receiver).  The transit router,
+not the VTEP, performed the fragmentation.  The peer receives the fragments and the echo reply
+returns; the 1402-byte payload passes.
+
+## Boundary and TCP
+
+* 1402-byte payload (inner IPv6 1450, outer IPv4 1500) passes at 1450.
+* 1403-byte payload is rejected at the local VXLAN MTU with `mtu=1450`.
+* At a 1400-byte egress, 1352-byte and 1402-byte payloads still pass by further outer
+  fragmentation; TCP completed with 12 retransmits.
+
+This is RFC 7348-permitted intermediate-router fragmentation, not PMTUD.  It does not establish
+that an IPv4 underlay can rely on fragmentation in all deployments, and a VTEP-originated
+fragment would violate RFC 7348 §4.3.
