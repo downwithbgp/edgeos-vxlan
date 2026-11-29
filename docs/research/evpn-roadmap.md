@@ -19,13 +19,13 @@ The first architecture is deliberately narrow:
 * single-homed endpoints;
 * no IRB/L3VNI, no type 5, no anycast gateway, no EVPN multihoming, no SVD, no hardware offload.
 
-The target kernel source supports every primitive in that list. The unresolved questions are the control-plane integration, the ER-X resource/coexistence model and physical qualification — not the basic L2 FDB semantics.
+The target kernel source supports every primitive in that list. The unresolved questions are the control-plane placement/integration, the ER-X resource/coexistence model and physical qualification — not the basic L2 FDB semantics. This roadmap does **not** select native FRR, isolated FRR, or external control plus a local agent.
 
-## 2. Phase II — FRR integration in an off-device lab
+## 2. Phase II — FRR EVPN integration in a lab
 
 ### Goal
 
-Show that a pinned FRR build can drive the three-VTEP topology through real BGP EVPN type 2/3 routes, with the same FDB state and traffic behavior as the manual harness.
+Show that a pinned FRR build can drive the three-VTEP topology through real BGP EVPN type 2/3 routes, with the same FDB state and traffic behavior as the manual harness. The lab's x86_64 execution is a reference environment, not a control-plane placement decision for the ER-X.
 
 ### Reference version
 
@@ -33,7 +33,7 @@ Use **FRR 10.6.2** for the first repetition of the 10.6 IPv6-VTEP work; diff the
 
 ### Tasks
 
-1. **Build a reproducible FRR lab image.** Pin the FRR tag, libyang version, compiler and container base. Record the artifact digest. Prefer an off-device x86_64 container for Phase II; do not cross-compile for MIPS yet.
+1. **Build a reproducible FRR lab image.** Pin the FRR tag, libyang version, compiler and container base. Record the artifact digest. Use an off-device x86_64 container for the Phase II reference experiment; do not treat that as the ER-X placement decision or cross-compile for MIPS yet.
 2. **Three VTEPs, one L2VNI.** Reuse the addressing and namespace topology from `test/research/vxlan-multipoint.sh`. Use one VXLAN device per VTEP, no fixed remote, IPv6 local VTEP, `nolearning`, bridge port `learning off`.
 3. **BGP transport.** Establish an IPv6 BGP session between the three FRR instances. Keep the BGP Identifier a 32-bit unique value; do not infer IPv4 connectivity from its dotted-decimal display.
 4. **Type 3 / head-end replication.** Verify that each VTEP advertises its type 3 route with a 16-octet Originating Router's IP and a VNI in the PMSI label field. Verify that receiving VTEPs program exactly one all-zero FDB destination per remote VTEP, with no duplicate destination.
@@ -51,7 +51,8 @@ Use **FRR 10.6.2** for the first repetition of the 10.6 IPv6-VTEP work; diff the
 * traffic tests: known unicast, BUM, ND, multicast, withdrawal, mobility, restart;
 * negative controls: missing flood destination, stale FDB, VNI mismatch, duplicate destination, no IPv4 underlay;
 * no product repository file changed outside the research branch;
-* evidence classified as `N`/`N6`; no hardware claim.
+* evidence classified as `N`/`N6`; no hardware claim;
+* placement alternatives A/B/C are measured or explicitly deferred, not silently selected.
 
 ## 3. Phase III — external VTEP interoperability
 
@@ -78,11 +79,17 @@ Phase III is separately authorized. The goal is to replace one lab VTEP with an 
 
 * **Phase IV:** full BGP EVPN/FRR feature assessment (route reflection, policy, multihoming, proxy ARP/ND).
 * **Phase V:** physical ER-X implementation and performance qualification, including module load, MIPS RSS, forwarding rate, MTU and hardware behavior.
-* **Phase VI:** L3VNI/IRB, type 5, anycast gateways, multihoming and neighbor suppression. VRF and bridge neighbor-suppression work would require a kernel rebuild or a different dataplane design; do not schedule it before Phase V.
+* **Phase VI:** L3VNI/IRB, type 5, anycast gateways, multihoming and neighbor suppression. The 4.14 source contains VRF, but the shipped configuration disables `CONFIG_NET_VRF`; bridge-port neighbor suppression has no handler. Either feature would require a kernel rebuild or a different dataplane design; do not schedule it before Phase V.
 
 ## 5. Open engineering decisions
 
-1. **Native FRR vs off-device FRR + local agent.** The target has no `CONFIG_NET_VRF`; EdgeOS already owns routes/FDB. The first lab should use off-device FRR plus a narrow local netlink agent for the selected VNI scope. A native port is gated on a measured MIPS build/RSS result and an explicit daemon-ownership design.
+1. **Control-plane placement: native FRR, isolated FRR, or external control plus local agent.** These remain alternatives; none is selected. The target's shipped configuration has no `CONFIG_NET_VRF` (although the source has VRF), and EdgeOS already owns routes/FDB.
+
+   * **Native FRR (A)** uses FRR's existing EVPN/Zebra dataplane interfaces and needs no custom agent, but requires a measured MIPS build, libyang, RSS/flash and an EdgeOS coexistence design.
+   * **Isolated FRR (B)** avoids a custom agent but still needs an ownership boundary and packaging/lifecycle design.
+   * **External control plus local agent (C)** preserves the EdgeOS routing stack but adds local-MAC-learning ownership, FDB notification/add/replace/delete synchronization, type 2/3 withdrawal and reconnect replay, agent/FRR restart resynchronization, partial `master self` failure recovery, interface delete/recreate handling, ageing/stale-entry cleanup, and dual-writer protection. These are design and test obligations, not incidental glue.
+
+   Selection is gated on measured embedded build/resource data and a demonstrated synchronization/failure-recovery design. The Phase II lab should measure the alternatives; it should not encode C as the default.
 2. **FDB ownership.** A control plane, an operator, and EdgeOS must not independently add/replace the same bridge/VXLAN FDB entries. Record which component owns local MAC learning, remote MAC state and flood lists.
 3. **Partial programming.** A combined `master self` request can leave a bridge entry if the VXLAN half fails. The agent/Zebra reconciliation must dump and repair state after errors, interface deletion and restart.
 4. **Sticky MAC.** Do not include sticky MAC in the initial feature set. The target lacks `NTF_STICKY` enforcement; a sticky entry can install but may migrate. A later backport or a control-plane policy is required.

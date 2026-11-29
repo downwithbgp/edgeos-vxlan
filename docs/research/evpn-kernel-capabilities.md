@@ -26,10 +26,10 @@ The remaining gaps are not in the basic L2 dataplane. They are:
 
 1. **FRR integration and resource fit** on a 256 MB MIPS32 ER-X, including a libyang >= 2.1.128 dependency and the lack of a current MIPS build.
 2. **Routing-daemon coexistence**: EdgeOS already owns kernel routes and FDB state through its Quagga-family stack. A second Zebra/BGP process in the same network namespace has no ownership boundary.
-3. **Kernel features deferred to later phases**: no VRF support in the shipped kernel configuration (`CONFIG_NET_VRF` absent); no implemented bridge-port neighbor-suppression handler; `NTF_STICKY` is absent, so a sticky entry can install but its move protection is not enforced; single-VXLAN-device (SVD) operation is not qualified.
-4. **Physical qualification**: no ER-X access was authorized or used. Hardware, MIPS module loading and performance remain Phase V.
+3. **Kernel features deferred to later phases**: the VRF implementation is present in the kernel source but `CONFIG_NET_VRF` is disabled in the shipped configuration; there is no implemented bridge-port neighbor-suppression handler; `NTF_STICKY` is absent, so a sticky entry can install but its move protection is not enforced; single-VXLAN-device (SVD) operation is not qualified.
+4. **Physical qualification**: no ER-X access was used for this EVPN research. The earlier v0.3.0 hardware session did not exercise EVPN FDB or multipoint forwarding. Hardware, MIPS module loading and performance remain Phase V.
 
-**Recommendation:** proceed with Phase II and a limited Phase III. Use the traditional architecture: one VXLAN device per L2VNI, one bridge per L2VNI, IPv6 local VTEP, no fixed remote, head-end replication, FRR-originated type 2/3 routes. For the ER-X, the realistic first integration is an off-device FRR reference plus a narrow local netlink agent (architecture option C), not a native FRR deployment, until a measured cross-build and RSS gate exists.
+**Recommendation:** proceed with Phase II and a limited Phase III using the traditional dataplane: one VXLAN device per L2VNI, one bridge per L2VNI, IPv6 local VTEP, no fixed remote, head-end replication, and an EVPN type 2/3 control plane. **No control-plane placement is selected by this research.** Native FRR, isolated FRR, and external control with a local agent remain alternatives until the embedded build/RSS requirements and the coexistence/synchronization design are measured. The kernel capability result does not choose among them.
 
 ## 2. Baseline and exact lineage
 
@@ -37,7 +37,7 @@ The remaining gaps are not in the basic L2 dataplane. They are:
 
 * `bash test/run.sh`: **376 checks, all passing** before and after this research branch. The new research harness is syntax-checked by the repository runner but is not a qualification suite.
 * `crane.txt` is preserved untracked. No product userspace, template, installer, package, kernel-module, CI or release file was changed.
-* No hardware access, production configuration, routing change or package installation occurred.
+* No ER-X access for this EVPN research, production configuration change, routing change or package installation occurred. The earlier v0.3.0 hardware session did not exercise EVPN FDB or multipoint forwarding.
 
 ### 2.2 Vendor kernel
 
@@ -66,7 +66,7 @@ CONFIG_NET_NS=y
 # CONFIG_MODVERSIONS is not set
 ```
 
-`CONFIG_NET_VRF` is absent from the shipped configuration even though `drivers/net/Kconfig` defines it. `CONFIG_IPV6_MROUTE=y` is present, so underlay IPv6 multicast is possible, but this research prefers ingress/head-end replication and does not rely on it.
+The VRF implementation is present in the kernel source (`drivers/net/Kconfig:471` defines `NET_VRF`), but `CONFIG_NET_VRF` is not set in the shipped configuration. This is a configuration/build gap, not an absence of VRF code from the 4.14 source; no target VRF runtime was exercised. `CONFIG_IPV6_MROUTE=y` is present, so underlay IPv6 multicast is possible, but this research prefers ingress/head-end replication and does not rely on it.
 
 ### 2.3 Target userspace
 
@@ -80,6 +80,25 @@ The 3.0.0-rc9 vendor GPL source archive additionally contains `iproute2-4.18` so
 * the `extern_learn` input token (line 415).
 
 Its `ip/iplink_vxlan.c` supports `nolearning` and `IFLA_VXLAN_LOCAL6`. The exact 3.0.1 `bridge` binary was **not** inspected; the 3.0.0-rc9 ER-e50 build selects a different, older iproute2 subtree. The target-userspace classification is therefore **strongly indicated**, not executed. This does not block a control plane: FRR and a local agent use rtnetlink directly, not the `bridge` CLI.
+
+### 2.4 Evidence boundary and non-claims
+
+This record deliberately separates four evidence classes:
+
+| Area | What was actually established | Class |
+|---|---|---|
+| Exact target kernel | Source inspection of Linux `4.14.54-UBNT`; `drivers/net/vxlan.c` is byte-identical to upstream v4.14.54 | **I** |
+| Contemporary reference | Three-VTEP dataplane run on Linux 6.8.0-149 in an isolated IPv6-only namespace topology | **N6** |
+| Target userspace | 3.0.1 `ip` binary strings and vendor `iproute2-4.18` source; the exact 3.0.1 `bridge` CLI was not executed | **I**, CLI unqualified |
+| Physical ER-X | Not exercised for EVPN; no module load, MIPS timing or hardware FDB/ND test | **—** |
+
+Consequences:
+
+* The 6.8 results are not target-runtime evidence. They show that the primitives can build a working multipoint fabric on a contemporary kernel; they do not prove the 4.14 dataplane on the ER-X.
+* Successful FDB installation is **not** proof of correct forwarding, ageing, withdrawal propagation, restart reconciliation or MAC mobility. The harness records FDB-state assertions separately from application/capture forwarding and lifecycle assertions.
+* The exact target `bridge` CLI is explicitly unqualified. The vendor source is evidence that the interface exists in that lineage, not that the 3.0.1 binary was executed.
+* The three `INFO` results are not full packet-capture assertions; section 5.3 states what each one does and does not demonstrate.
+* Physical ER-X behavior remains unqualified. The earlier v0.3.0 hardware session did not exercise EVPN/VXLAN multipoint state.
 
 ## 3. Standards analysis
 
@@ -199,8 +218,8 @@ Deleting the VXLAN device removes its self FDB entries and its bridge port; recr
 
 ### 4.6 Features not present or not usable
 
-* **VRF**: `CONFIG_NET_VRF` is not set in the shipped configuration; `drivers/net/Kconfig:471` defines the option. L3VNI/VRF work would require a kernel rebuild. This is a future-phase blocker, not an L2 blocker.
-* **Bridge-port neighbor suppression**: `IFLA_BRPORT_NEIGH_SUPPRESS` appears in `include/uapi/linux/if_link.h:329`, but `net/bridge/br_netlink.c` has no policy entry or `br_set_port_flag()` call for it. The constant is not an implementation. `bridge link set ... neigh_suppress on` would be ignored (or rejected by the target iproute2). FRR's optional ARP/ND suppression uses remote neighbor entries on an SVI, not this bridge flag; that is a separate architecture.
+* **VRF**: the 4.14 source contains the VRF implementation (`drivers/net/Kconfig:471` defines `NET_VRF`), but `CONFIG_NET_VRF` is not set in the shipped configuration. This is a shipped-build configuration gap, not a source-level absence; no target VRF runtime was exercised. L3VNI/VRF work would require a kernel rebuild and is a future-phase blocker, not an L2 blocker.
+* **Bridge-port neighbor suppression**: `IFLA_BRPORT_NEIGH_SUPPRESS` appears in `include/uapi/linux/if_link.h:329`, but `net/bridge/br_netlink.c` has no policy entry or `br_set_port_flag()` call for it. The constant is not an implementation. `bridge link set ... neigh_suppress on` would be ignored (or rejected by the target iproute2). This does not mean the kernel lacks IPv6 neighbor entries: the neighbor subsystem and `NUD_NOARP`/`NTF_EXT_LEARNED` are present. The absent feature is the VXLAN/bridge-port suppression behavior. FRR's optional ARP/ND suppression instead uses remote neighbor entries on an SVI; that SVI-based mechanism is a separate, unqualified architecture.
 * **Sticky MAC**: target lacks `NTF_STICKY`. FRR's sticky remote-MAC request uses `NUD_REACHABLE|NUD_NOARP` and `NTF_STICKY`; the state passes the target's bitmask check, but the unknown sticky flag is ignored and the kernel does not enforce sticky move protection. Normal remote MACs use `NUD_REACHABLE` and work.
 * **Single VXLAN device (SVD)**: `IFLA_VXLAN_COLLECT_METADATA` exists and the metadata/`src_vni` FDB path is present, but the initial architecture deliberately uses one device per VNI. SVD is not qualified and is deferred.
 * **`bridge fdb get`/`ndo_fdb_get`**: introduced after 4.14 (`474c3c896ff2`, 2018-12-16) and absent from the target. FRR's normal MAC/FDB paths use dumps and notifications, not this operation; not a blocker for the selected design.
@@ -260,6 +279,15 @@ sudo -E env EVPN_EVIDENCE_DIR=/tmp/evpn-evidence \
 
 Final run: **36 PASS, 0 FAIL, 3 INFO**. Full results are in [`evidence/evpn-multipoint-results.tsv`](evidence/evpn-multipoint-results.tsv) and [`evidence/evpn-multipoint-summary.txt`](evidence/evpn-multipoint-summary.txt).
 
+The count is not one undifferentiated "works" result. The harness separates these evidence types:
+
+| Evidence type | Tests | What it establishes |
+|---|---|---|
+| FDB installation/state | T10, T11, T12, T13, T16 | The kernel accepted, replaced or removed the intended bridge/self entries. This is not, by itself, proof of forwarding. |
+| Forwarding | T02, T03, T04, T07, T08, T09, T10, T11, T13, T17, T18-before, T18-after | Application delivery and/or packet capture confirms the dataplane path for the tested case. |
+| Lifecycle | T16, T17, T18 | Interface deletion/recreation, VNI isolation and MAC relocation were exercised. |
+| `INFO` | T12, T18-path, T21 | Partial evidence; see section 5.3. These are excluded from the `PASS` count. |
+
 | Area | Observation |
 |---|---|
 | Baseline | IPv6 underlay A→B/A→C and overlay A→B/A→C reachable |
@@ -300,7 +328,13 @@ Representative evidence:
 
 The negative controls behaved as expected: missing self FDB caused flooding, missing flood destinations caused loss, incorrect VNI prevented delivery, stale MAC programming sent traffic to the old VTEP, FDB replacement restored forwarding, and duplicate flood append did not create duplicate replication.
 
-Some single-frame receive captures were missed by the capture process (for example `T18-path` recorded `A=0 B=0 C=0` while the FDB and the TCP transfer proved the path). The harness records `INFO` rather than `PASS` for `T12-flood-remove` and `T18-path` when the FDB/application evidence is positive but the receive-side capture is absent. This is an instrumentation limitation, not a dataplane failure. The harness does not claim a general absence of loops or general EVPN split-horizon correctness from this small topology.
+The three `INFO` results are:
+
+* **T12-flood-remove**: the FDB retained B's destination and removed C's, and the originator sent one frame (`A=1`). The receive capture at B was missed (`B=0 C=0`). This is not a full packet-capture assertion that B received the frame; it is an FDB plus originator-send observation.
+* **T18-path**: after the MAC move, the FDB at A pointed to C and the `T18-after` TCP transfer was delivered. The A/B/C receive captures for this phase were all missed (`A=0 B=0 C=0`). Path selection is inferred from the FDB and application delivery, not from a packet capture.
+* **T21-no-split-horizon**: VNI 200 was observed at C after B re-encapsulated a frame received from A. This is an informational observation that the Linux bridge has no automatic EVPN split-horizon rule. It is not a qualification of EVPN split-horizon correctness and is not counted as a passing dataplane assertion.
+
+Some single-frame receive captures were missed by the capture process. This is an instrumentation limitation, not a dataplane failure. The harness does not claim a general absence of loops or general EVPN split-horizon correctness from this small topology.
 
 ## 6. FRRouting feasibility
 
@@ -339,7 +373,7 @@ The path is: BGP type 2/3 → `evpn_zebra_install()` / `bgp_zebra_send_remote_ma
 | Sticky MAC: `NTF_STICKY` + `NUD_REACHABLE|NUD_NOARP` | `NTF_STICKY` absent; the state passes the bitmask test and the entry installs, but the flag is ignored | **Installs, not enforced**; gate sticky support at the control plane |
 | Remote neighbor on SVI: `NUD_NOARP`, `NTF_EXT_LEARNED`, IPv6 `NDA_DST` | neighbor subsystem supports; bridge/SVI must exist | **Compatible in principle**, requires SVI architecture |
 | `ndo_fdb_get` | absent; FRR normal paths use dump/notifications | **Not required for basic design** |
-| VRF/L3VNI | `CONFIG_NET_VRF` absent | **Blocked until kernel rebuild** |
+| VRF/L3VNI | VRF source present; `CONFIG_NET_VRF` disabled in shipped configuration | **Blocked until kernel rebuild**; no runtime test |
 | SVD (`IFLA_VXLAN_COLLECT_METADATA`) | UAPI/source present; SVD behavior not qualified against FRR | **Unresolved; deferred** |
 
 Partial-programming risk is real: a combined bridge+self request can leave the bridge entry if the VXLAN half fails. FRR's change path must be reconciled with kernel FDB dumps after failure, interface deletion and restart.
@@ -365,19 +399,27 @@ EdgeOS owns kernel routing and interface state through its Quagga-family protoco
 | Memory/storage | 256 MB DDR3 / 256 MB NAND; full FRR budget not measured | Platform datasheet (`L`); no target RSS measurement |
 | Routing daemons | Existing EdgeOS Quagga-family stack; no VRF isolation | Platform knowledge (`L`), not runtime-inspected |
 
-Options:
+Options retained as alternatives (no selection):
 
-* **A. Native FRR port.** Highest dependency/build risk; needs libyang and a MIPS cross-build; memory and coexistence remain. Only after a measured build/RSS gate.
-* **B. Isolated FRR installation with ownership boundaries.** Better than A only if the EdgeOS routing daemons can be excluded from the VXLAN/FDB scope; target has no VRF. Requires a configuration and lifecycle design.
-* **C. Off-device FRR plus a local netlink agent.** FRR remains off the ER-X; a small local agent owns only the VXLAN device, bridge and FDB intents for the selected VNIs. This is the most realistic first integration and preserves the EdgeOS routing stack, but the agent/API and failure reconciliation are new engineering work.
-* **D. Targeted kernel/userspace backport.** The core L2 primitives already exist; backports would be for VRF, neighbor suppression or sticky MAC, not for basic forwarding. High risk, not justified for Phase II/III.
+* **A. Native FRR port.** FRR `bgpd` and `zebra` use their existing EVPN and FDB dataplane interfaces; no custom local agent is required. Highest dependency/build risk: libyang, a MIPS cross-build, RSS/flash, EdgeOS coexistence and daemon lifecycle all remain unmeasured.
+* **B. Isolated FRR installation with ownership boundaries.** Better than A only if the EdgeOS routing daemons can be excluded from the VXLAN/FDB scope; the target has no VRF to isolate a second routing instance. Requires a configuration, packaging and lifecycle design.
+* **C. External control plus a local netlink agent.** FRR remains off the ER-X; a small local agent owns only the VXLAN device, bridge and FDB intents for the selected VNIs. This preserves the EdgeOS routing stack, but it is not selected here. It creates substantial synchronization work:
+  * local access-port MAC learning versus ownership of remote FDB state;
+  * add/replace/delete notification handling and echo suppression between FRR, the agent and the kernel;
+  * type 2/3 withdrawal, reconnect replay and startup ordering;
+  * agent/FRR restart, full resynchronization and stale-entry cleanup;
+  * partial `master self` programming failures, interface deletion/recreation and VNI-scope changes;
+  * ageing, operator-added entries and dual writers with EdgeOS or a local operator.
+
+  Each of these must be designed and tested before C can be considered an architecture, not just a lab wiring.
+* **D. Targeted kernel/userspace backport.** The core L2 primitives already exist; backports would be for VRF, neighbor suppression or sticky enforcement, not for basic forwarding. High risk, not justified for Phase II/III.
 * **E. No implementation on the existing platform.** The fallback if memory, coexistence or hardware qualification fails.
 
-The recommended first architecture is C for the lab, with A/B revisited only after a MIPS build and RSS measurement. This is not a claim that off-device control is sufficient without a local agent: a control plane must still program the local kernel, and the agent must resolve partial failures, restarts and stale FDB state.
+**No control-plane placement is selected.** The kernel dataplane result is independent of whether the control plane is native, isolated or external. Selection requires (1) a measured MIPS build and RSS/flash result, (2) an explicit EdgeOS/FRR/agent ownership boundary, and (3) a synchronization and failure-recovery design for the chosen path. The external-controller option must demonstrate the synchronization behavior above before it can replace the native or isolated-FRR alternatives.
 
 ## 8. Capability matrix
 
-Status codes: **P** present in exact target source; **PC** present/conditional; **L** later kernel; **CU** kernel present but target CLI unverified; **U** unsupported; **?** unresolved. Evidence: **I** implementation, **N6** IPv6-only namespace, **N** general namespace, **H** hardware, **L** inferred, **—** not exercised.
+Status codes: **P** present in exact target source; **PC** present/conditional; **L** later kernel; **CU** kernel present but target CLI unverified; **U** unsupported; **?** unresolved. **CU is not a target-CLI pass:** the exact 3.0.1 `bridge` binary was never executed. Evidence: **I** implementation, **N6** IPv6-only namespace, **N** general namespace, **H** hardware, **L** inferred, **—** not exercised.
 
 | Required capability | Contemporary Linux runtime | Exact EdgeOS 4.14.54 source | Target iproute2 | FRR dependency | Physical ER-X | Identified blocker | Next experiment |
 |---|---|---|---|---|---|---|---|
@@ -393,8 +435,8 @@ Status codes: **P** present in exact target source; **PC** present/conditional; 
 | Bridge/VXLAN learning independence | Works (N6) | **P** `VXLAN_F_LEARN` vs `BR_LEARNING` | `nolearning`, `learning off` | control-plane ownership | — | none | Phase II |
 | MAC mobility dataplane | Works (N6) | **P** replace/withdraw; no BGP procedure | `bridge fdb` (CU) | type 2 + mobility community | — | control plane not tested | Phase II |
 | IPv6 neighbor programming | Works (N6) | **P** neighbor subsystem; `NUD_NOARP`/`NTF_EXT_LEARNED` | `ip -6 neigh` (CU) | remote neighbor on SVI | — | SVI required for suppression | Phase II/VI |
-| Optional neighbor suppression | Not exercised | **U** `IFLA_BRPORT_NEIGH_SUPPRESS` enum but no bridge handler | `neigh_suppress` may be sent/ignored | FRR SVI mechanism | — | no bridge feature; SVI design | future |
-| VRF for future L3VNI | Not exercised | **U** `CONFIG_NET_VRF` absent (Kconfig exists) | n/a | L3VNI/IRB | — | kernel rebuild | Phase VI |
+| Optional neighbor suppression | Not exercised | **U** bridge-port suppression; `IFLA_BRPORT_NEIGH_SUPPRESS` enum but no bridge handler; neighbor subsystem/IPv6 entries themselves are present | `neigh_suppress` may be sent/ignored; CLI unqualified | FRR SVI mechanism untested | — | no bridge suppression feature; SVI design | future |
+| VRF for future L3VNI | Not exercised | **PC** VRF implementation present in source; `CONFIG_NET_VRF` disabled in shipped configuration | n/a | L3VNI/IRB | — | shipped kernel rebuild; no VRF runtime test | Phase VI |
 | Sticky MAC | Not exercised | **U** sticky enforcement; `NTF_STICKY` absent; entry installs with `NUD_REACHABLE|NUD_NOARP` but may migrate | n/a | FRR sticky path | — | move protection not enforced | future/control-plane gate |
 | Single VXLAN device (SVD) | Not exercised | **?** `COLLECT_METADATA` present; SVD not qualified | `collect_metadata` (CU) | FRR SVD | — | deferred by architecture | future |
 | Underlay IPv6 multicast | Not exercised | **P** IPv6 multicast socket join in `vxlan_igmp_join()` | `group6` (CU) | optional; not used | — | prefers HER | optional |
@@ -402,30 +444,33 @@ Status codes: **P** present in exact target source; **PC** present/conditional; 
 
 ## 9. Limitations and unresolved questions
 
-* No physical ER-X execution, module load, MIPS timing or hardware MAC/ND behavior. All target claims are source-level.
-* The exact 3.0.1 `bridge` binary and its FDB IPv6/`extern_learn` parser were not executed; the source lineage and `ip` strings are strong but not target qualification.
+* No physical ER-X execution for this EVPN research; the earlier v0.3.0 hardware session did not exercise EVPN. No module load, MIPS timing or hardware FDB/ND behavior was measured. All target kernel claims are source-level.
+* The exact 3.0.1 `bridge` binary and its FDB IPv6/`extern_learn` parser were not executed; the source lineage and `ip` strings are strong but not target CLI qualification. `CU` in the matrix means kernel support plus unverified CLI, not a pass.
 * The 4.14 target kernel was not run in a namespace. The 6.8 runtime is a reference, not a target runtime. The target's `vxlan.c` is byte-identical to upstream 4.14.54, but dependent subsystems (bridge, neighbor, ip6 output) have vendor deltas.
 * FRR was not built for `mipsel` and no RSS/flash measurement exists. Native FRR feasibility remains an engineering estimate, not a measured result.
 * EdgeOS daemon ownership was assessed from platform knowledge and source context, not from an authorized production inspection.
-* Sticky MAC, SVD, VRF, neighbor suppression and hardware offload are not qualified.
+* Sticky-MAC enforcement, SVD, VRF runtime, neighbor suppression and hardware offload are not qualified. The VRF source exists but is disabled in the shipped configuration; the sticky entry can install but its move protection is absent; neighbor suppression lacks the bridge-port handler.
 * A single-frame capture can be missed by the harness; reported zeros in supporting captures are not treated as proof of absence when the originator/FDB/application evidence is positive.
 * The small topology does not establish general loop freedom or EVPN split-horizon correctness. The two-VXLAN-port probe only demonstrates that the Linux bridge has no automatic EVPN split-horizon rule.
+* No control-plane placement (native FRR, isolated FRR, or external control plus local agent) has been selected or measured on the ER-X. The external-controller synchronization design is open.
 
 ## 10. Recommendation and continuation
 
 **Proceed with Phase II and a limited Phase III.** Do not start Phase IV/V/VI implementation yet.
 
-Initial architecture:
+Initial **dataplane** architecture (control-plane placement remains open):
 
 * one traditional VXLAN device per L2VNI;
 * one bridge per L2VNI;
 * IPv6 local VTEP address, no fixed remote, no underlay multicast group;
 * head-end replication through the all-zero FDB entry;
-* FRR type 2/3 as the control plane, with local FDB programming;
+* an EVPN type 2/3 control plane; the local programming path depends on the placement alternative;
 * single-homed endpoints;
 * one control-plane implementation.
 
-Phase II should add a pinned FRR 10.6.2 (or 10.7.1 after diff) lab with three VTEPs, an IPv6 BGP session, type 3 flood-list construction, type 2 MAC installation/withdrawal, MAC mobility, restart and partial-failure reconciliation. Phase III should repeat against an external Linux/FRR VTEP and capture the outer IPv6 next hop, VNI and type 2/3 fields. Phase V physical qualification remains separately authorized.
+Native FRR, isolated FRR and external control with a local agent remain alternatives. The ER-X selection gate is a measured MIPS build and RSS/flash result, an explicit EdgeOS ownership boundary, and a demonstrated synchronization/failure-recovery design for the selected option. The external-controller option additionally requires the local-MAC-learning, notification, withdrawal, reconnect, restart and partial-programming work listed in section 7.
+
+Phase II should add a pinned FRR 10.6.2 (or 10.7.1 after diff) lab with three VTEPs, an IPv6 BGP session, type 3 flood-list construction, type 2 MAC installation/withdrawal, MAC mobility, restart and partial-failure reconciliation. It should measure the placement alternatives rather than treating one as decided. Phase III should repeat against an external Linux/FRR VTEP and capture the outer IPv6 next hop, VNI and type 2/3 fields. Phase V physical qualification remains separately authorized.
 
 Deferred: symmetric IRB, L3VNIs, type 5, anycast gateways, EVPN multihoming, single-VXLAN-device architecture and hardware offload.
 
@@ -438,7 +483,7 @@ Deferred: symmetric IRB, L3VNIs, type 5, anycast gateways, EVPN multihoming, sin
 * Research run: 36 PASS, 0 FAIL, 3 INFO; evidence in `docs/research/evidence/evpn-*`.
 * No product userspace, template, installer, package, kernel-module, CI or release file changed.
 * `crane.txt` preserved untracked.
-* Branch not pushed or merged. No tag or release created.
+* Branch is pushed for review; not merged. No tag or release created.
 
 ## 12. References
 
