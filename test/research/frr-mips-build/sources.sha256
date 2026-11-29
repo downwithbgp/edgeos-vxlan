@@ -1,0 +1,18 @@
+# Pinned inputs for the FRR 10.7.1 mipsel feasibility build.
+#
+# FRR is identified by git tag frr-10.7.1, commit
+# f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1.  The GitHub tag archive hash is
+# recorded as a convenience; the git commit is authoritative.
+#
+# json-c note: the GitHub json-c-0.12.1-20160607 archive matches the hash used
+# by the earlier MIPS spike.  The S3 json-c release tarball is a different
+# archive with the same source version and sha256
+# 2a136451a7932d80b7d197b10441e26e39428d67b1443ec43bbba824705e1123.
+6aaf9d89deb94eeda6acceaa6fe48d8cd365d0908231e58f628538ff49696fc4  frr-10.7.1-github.tar.gz
+c33b418e3b936ee3153de2c61cc638e7e4fe3156022a5c77d0711bcbb9d64f1f  pcre2-10.42.tar.gz
+989e09b99ded277a0a651cd18b81fcb76885fea08769d7a21b6da39fb8a34816  json-c-0.12.1-github.tar.gz
+5cd5018f39c830f97d70616c003990287ce5e820ae2792763a49e2a1f63af8d6  libyang-3.13.6.tar.gz
+5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf  cmake-3.31.6-linux-x86_64.tar.gz
+3feb7171f16a84ee82ca18a36d7b9be109a52c04f492a053331d7d1095007c35  readline-8.2.tar.gz
+6931283d9ac87c5073f30b6290c4c75f21632bb4fc3603ac8100812bed248159  ncurses-6.4.tar.gz
+7c5df68bab1be81a52dea0cc2e2705ea00553b67107a301188383d7b57320b16  Python-3.8.18.tgz
