@@ -1,12 +1,18 @@
 # pcap: t10-underlay-a
-01:10:14.709033 IP6 (hlim 64, next-header UDP (17) payload length: 86) 2001:db8:ff:1::a.36634 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5df1 -> 0x3d06!] VXLAN, flags [I] (0x08), vni 100
+01:34:37.492869 IP6 (hlim 64, next-header UDP (17) payload length: 86) 2001:db8:ff:1::a.36634 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5df1 -> 0x3d06!] VXLAN, flags [I] (0x08), vni 100
 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::ff:fe00:a > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
 	  source link-address option (1), length 8 (1): 02:00:00:00:00:0a
-01:10:14.709048 IP6 (hlim 64, next-header UDP (17) payload length: 86) 2001:db8:ff:1::a.36634 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5def -> 0x3d08!] VXLAN, flags [I] (0x08), vni 100
+01:34:37.492876 IP6 (hlim 64, next-header UDP (17) payload length: 86) 2001:db8:ff:1::a.36634 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5def -> 0x3d08!] VXLAN, flags [I] (0x08), vni 100
 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::ff:fe00:a > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
 	  source link-address option (1), length 8 (1): 02:00:00:00:00:0a
-01:10:15.487903 IP6 (hlim 64, next-header UDP (17) payload length: 76) 2001:db8:ff:1::a.43293 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5de7 -> 0xbf0b!] VXLAN, flags [I] (0x08), vni 100
+01:34:38.516989 IP6 (hlim 63, next-header UDP (17) payload length: 86) 2001:db8:ff:3::c.47775 > 2001:db8:ff:1::a.4789: [bad udp cksum 0x5df1 -> 0x117f!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::ff:fe00:c > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0c
+01:34:38.949664 IP6 (hlim 64, next-header UDP (17) payload length: 76) 2001:db8:ff:1::a.43293 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5de7 -> 0xbf0b!] VXLAN, flags [I] (0x08), vni 100
 02:00:00:00:00:0a > 02:00:00:00:00:0b, ethertype Unknown (0x88b5), length 60:
 	0x0000:  6576 706e 2d72 6573 6561 7263 682d 6672  evpn-research-fr
 	0x0010:  616d 652e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e  ame.............
 	0x0020:  2e2e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e       ..............
+01:34:39.028969 IP6 (hlim 63, next-header UDP (17) payload length: 86) 2001:db8:ff:2::b.53874 > 2001:db8:ff:1::a.4789: [bad udp cksum 0x5def -> 0xf9ae!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::ff:fe00:b > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0b

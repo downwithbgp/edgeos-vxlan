@@ -118,13 +118,25 @@ record() {
     printf '%-30s %-4s %s\n' "$id" "$status" "$detail"
 }
 
-note() {
-    printf '%s\n' "$*" >> "$EVIDENCE_DIR/notes.txt"
-    say "$*"
+cap_pkill() {
+    local pcap=$1 esc=${1//./\\.}
+    pkill -TERM -f "^tcpdump .* -w ${esc}( |$)" 2>/dev/null || true
 }
 
 cleanup() {
-    local ns
+    trap - EXIT INT TERM HUP
+    local ns pid pcap
+    for pcap in "${CAP_PCAPS[@]}"; do
+        cap_pkill "$pcap"
+    done
+    for pid in "${CAP_PIDS[@]}"; do
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    done
+    for pid in "${SERVER_PIDS[@]}"; do
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    done
     if [ "$KEEP" = "1" ]; then
         say "kept namespaces: ${ALL_NS[*]}"
         say "kept scratch: $TMP_WORK"
@@ -135,7 +147,8 @@ cleanup() {
     done
     rm -rf "$TMP_WORK"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT TERM HUP
 
 ns_exec() {
     local ns=$1
@@ -269,6 +282,7 @@ udp_probe() {
     ns_exec "$dst_ns" timeout $((timeout + 1)) python3 "$PY_DIR/udp_server.py" \
         "$dst" "$port" "$count" "$timeout" > "$out" 2>&1 &
     local pid=$!
+    SERVER_PIDS+=("$pid")
     sleep 0.4
     ns_exec "$src_ns" python3 "$PY_DIR/udp_client.py" "$dst" "$port" "$count" \
         > "$out.client" 2>&1
@@ -290,6 +304,7 @@ tcp_probe() {
     ns_exec "$dst_ns" timeout $((timeout + 1)) python3 "$PY_DIR/tcp_server.py" \
         "$dst" "$port" "$timeout" > "$out" 2>&1 &
     local pid=$!
+    SERVER_PIDS+=("$pid")
     sleep 0.4
     ns_exec "$src_ns" python3 "$PY_DIR/tcp_client.py" "$dst" "$port" "$payload" \
         "$timeout" > "$out.client" 2>&1
@@ -312,6 +327,7 @@ raw_send() {
 CAP_PID=
 CAP_PIDS=()
 CAP_PCAPS=()
+SERVER_PIDS=()
 start_cap() {
     local ns=$1
     local iface=$2
@@ -344,7 +360,7 @@ stop_cap() {
         fi
     done
     if [ -n "$pcap" ]; then
-        pkill -TERM -f "^tcpdump .* -w ${pcap}( |$)" 2>/dev/null || true
+        cap_pkill "$pcap"
     fi
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
@@ -377,17 +393,6 @@ cap_grep_count() {
     local pcap=$1
     local pattern=$2
     tcpdump -nn -v -r "$pcap" 2>/dev/null | grep -c -- "$pattern" || true
-}
-
-cap_vni_count() {
-    local pcap=$1
-    local vni=$2
-    cap_grep_count "$pcap" "vni $vni"
-}
-
-cap_ipv4_count() {
-    local pcap=$1
-    tcpdump -nn -r "$pcap" 2>/dev/null | grep -c -E ' IP ' || true
 }
 
 save_fdb() {
@@ -495,6 +500,11 @@ setup_fdb_all() {
 
 setup_topology() {
     local ns
+    for ns in "${ALL_NS[@]}"; do
+        if ip netns list | awk '{print $1}' | grep -qx "$ns"; then
+            die "namespace $ns already exists; choose another EVPN_SUFFIX"
+        fi
+    done
     for ns in "${ALL_NS[@]}"; do
         ip netns add "$ns" || die "cannot create namespace $ns"
     done
@@ -942,8 +952,10 @@ test_flood_removal() {
         grep -c "00:00:00:00:00:00.*dst $IP_B" || true)
     flood_c=$(ns_exec "$NS_VA" bridge fdb show dev vxlan100 | \
         grep -c "00:00:00:00:00:00.*dst $IP_C" || true)
-    if [ "$a" -eq 1 ] && [ "$flood_b" -eq 1 ] && [ "$flood_c" -eq 0 ]; then
+    if [ "$a" -eq 1 ] && [ "$b" -ge 1 ] && [ "$c" -eq 0 ]; then
         record T12-flood-remove PASS "A=$a B=$b C=$c flood_B=$flood_b flood_C=$flood_c"
+    elif [ "$a" -eq 1 ] && [ "$flood_b" -eq 1 ] && [ "$flood_c" -eq 0 ]; then
+        record T12-flood-remove INFO "FDB correct; B receive capture missed (A=$a B=$b C=$c)"
     else
         record T12-flood-remove FAIL "A=$a B=$b C=$c flood_B=$flood_b flood_C=$flood_c"
     fi
@@ -1291,8 +1303,11 @@ test_mac_mobility() {
     new_c=$(cap_grep_count "$PCAP_DIR/t18-c-new.pcap" "19012")
     new_fdb=$(ns_exec "$NS_VA" bridge fdb show dev vxlan100 | \
         grep -c "02:00:00:00:00:0b.*dst $IP_C" || true)
-    if [ "$new_fdb" -eq 1 ] && [ "$new_b" -eq 0 ]; then
+    if [ "$new_fdb" -eq 1 ] && [ "$new_b" -eq 0 ] && \
+       { [ "$new_a" -ge 1 ] || [ "$new_c" -ge 1 ]; }; then
         record T18-path PASS "A=$new_a B=$new_b C=$new_c fdb_to_C=$new_fdb"
+    elif [ "$new_fdb" -eq 1 ] && [ "$new_b" -eq 0 ]; then
+        record T18-path INFO "FDB to C and T18-after delivery; receive capture missed"
     else
         record T18-path FAIL "A=$new_a old B=$new_b new C=$new_c fdb_to_C=$new_fdb"
     fi

@@ -40,7 +40,7 @@ Use **FRR 10.6.2** for the first repetition of the 10.6 IPv6-VTEP work; diff the
 5. **Type 2 / known unicast.** Verify local MAC/IP advertisement, remote MAC installation through Zebra, and known-unicast delivery. Capture the `RTM_NEWNEIGH` bridge+self request or the resulting FDB state.
 6. **Withdrawal and mobility.** Withdraw a type 2 route and verify the remote FDB entry disappears. Move an endpoint between VTEPs and verify that the old destination is removed, the new one installed, and traffic follows the new VTEP. This is the control-plane version of the manual MAC-mobility experiment.
 7. **Failure and restart.** Restart a VTEP's FRR/Zebra process and a VXLAN interface. Verify reconciliation: no stale remote MAC, no duplicate flood destination, and no persistent partial bridge/self state. Include a negative test for the target's partial-programming behavior where bridge master add succeeds and VXLAN self add fails.
-8. **Kernel-contract check.** Record which netlink attributes FRR sends and which the kernel ignores (`NDA_PROTOCOL`, `NDA_FDB_EXT_ATTRS`, `NDA_EXT_FLAGS`, `NDA_NH_ID`). Verify that normal remote MACs and flood entries still install. Do not claim sticky MAC support: the target lacks `NTF_STICKY` and rejects `NUD_NOARP`-only VXLAN FDB entries.
+8. **Kernel-contract check.** Record which netlink attributes FRR sends and which the kernel ignores (`NDA_PROTOCOL`, `NDA_FDB_EXT_ATTRS`, `NDA_EXT_FLAGS`, `NDA_NH_ID`). Verify that normal remote MACs and flood entries still install. Do not claim sticky MAC support: the target accepts the `NUD_REACHABLE|NUD_NOARP` state but lacks `NTF_STICKY` enforcement, so a sticky entry may migrate.
 9. **Resource measurement (host only).** Measure RSS and binary/flash footprint of the FRR build used in the lab. Label it x86_64 reference data, not ER-X evidence. Use it only to bound the later native-port decision.
 
 ### Phase II gates
@@ -85,7 +85,7 @@ Phase III is separately authorized. The goal is to replace one lab VTEP with an 
 1. **Native FRR vs off-device FRR + local agent.** The target has no `CONFIG_NET_VRF`; EdgeOS already owns routes/FDB. The first lab should use off-device FRR plus a narrow local netlink agent for the selected VNI scope. A native port is gated on a measured MIPS build/RSS result and an explicit daemon-ownership design.
 2. **FDB ownership.** A control plane, an operator, and EdgeOS must not independently add/replace the same bridge/VXLAN FDB entries. Record which component owns local MAC learning, remote MAC state and flood lists.
 3. **Partial programming.** A combined `master self` request can leave a bridge entry if the VXLAN half fails. The agent/Zebra reconciliation must dump and repair state after errors, interface deletion and restart.
-4. **Sticky MAC.** Do not include sticky MAC in the initial feature set. The target lacks `NTF_STICKY` and rejects `NUD_NOARP`-only VXLAN FDB entries; a later backport or a different policy is required.
+4. **Sticky MAC.** Do not include sticky MAC in the initial feature set. The target lacks `NTF_STICKY` enforcement; a sticky entry can install but may migrate. A later backport or a control-plane policy is required.
 5. **SVD.** Keep one device per VNI. The target's `COLLECT_METADATA` path is not a qualification of FRR's SVD behavior.
 6. **Underlay multicast.** Keep head-end replication. The target has IPv6 multicast support, but using it would add PIM/MLD and failure modes outside the initial architecture.
 

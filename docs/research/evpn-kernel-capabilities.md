@@ -20,13 +20,13 @@ The exact EdgeOS kernel provides the fundamental **L2 VXLAN dataplane primitives
 * FDB notifications consumed by a control plane;
 * independent VXLAN learning and bridge-port learning controls.
 
-The contemporary three-VTEP experiment delivered actual TCP/UDP traffic, IPv6 Neighbor Discovery, IPv6 multicast, broadcast and unknown-unicast replication, FDB insertion/replacement/withdrawal, VNI isolation, interface recreation and a dataplane MAC-move simulation. The final run recorded **38 PASS, 0 FAIL, 1 INFO**. All observations are off-device contemporary Linux (`N`/`N6`); none is physical ER-X evidence.
+The contemporary three-VTEP experiment delivered actual TCP/UDP traffic, IPv6 Neighbor Discovery, IPv6 multicast, broadcast and unknown-unicast replication, FDB insertion/replacement/withdrawal, VNI isolation, interface recreation and a dataplane MAC-move simulation. The final run recorded **36 PASS, 0 FAIL, 3 INFO**. All observations are off-device contemporary Linux (`N`/`N6`); none is physical ER-X evidence.
 
 The remaining gaps are not in the basic L2 dataplane. They are:
 
 1. **FRR integration and resource fit** on a 256 MB MIPS32 ER-X, including a libyang >= 2.1.128 dependency and the lack of a current MIPS build.
 2. **Routing-daemon coexistence**: EdgeOS already owns kernel routes and FDB state through its Quagga-family stack. A second Zebra/BGP process in the same network namespace has no ownership boundary.
-3. **Kernel features deferred to later phases**: no VRF support in the shipped kernel configuration (`CONFIG_NET_VRF` absent); no implemented bridge-port neighbor-suppression handler; no `NTF_STICKY`, and `vxlan_fdb_add()` rejects a sticky-style `NUD_NOARP`-only entry; single-VXLAN-device (SVD) operation is not qualified.
+3. **Kernel features deferred to later phases**: no VRF support in the shipped kernel configuration (`CONFIG_NET_VRF` absent); no implemented bridge-port neighbor-suppression handler; `NTF_STICKY` is absent, so a sticky entry can install but its move protection is not enforced; single-VXLAN-device (SVD) operation is not qualified.
 4. **Physical qualification**: no ER-X access was authorized or used. Hardware, MIPS module loading and performance remain Phase V.
 
 **Recommendation:** proceed with Phase II and a limited Phase III. Use the traditional architecture: one VXLAN device per L2VNI, one bridge per L2VNI, IPv6 local VTEP, no fixed remote, head-end replication, FRR-originated type 2/3 routes. For the ER-X, the realistic first integration is an off-device FRR reference plus a narrow local netlink agent (architecture option C), not a native FRR deployment, until a measured cross-build and RSS gate exists.
@@ -53,7 +53,7 @@ The relevant file identities are recorded in [`evidence/evpn-target-facts.txt`](
 | `net/bridge/br_fdb.c` | `076643ff28bd6082be8d75416c75d53ef604b16cc0b544e5ab830e59f6e97f82` |
 | `include/uapi/linux/neighbour.h` | `b514c67b4394b4787dfb81be6c457d233c36fa7650fd253440a28bef0f21f1dd` |
 
-`drivers/net/vxlan.c` is byte-identical to upstream stable v4.14.54; the PMTUD record established the same identity for the related IPv6 tunnel files. The packaged `vxlan.ko` is `7c346342…` and reports `vermagic: 4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT`, `depends: udp_tunnel,ip6_udp_tunnel`. The packaged patched `udp_tunnel.ko` is `6d58ee59…`; `ip6_udp_tunnel` is the stock EdgeOS module loaded by the package post-install script (`modprobe ip6_udp_tunnel`).
+`drivers/net/vxlan.c` is byte-identical to upstream stable v4.14.54; the PMTUD record established the same identity for the related IPv6 tunnel files. The project-built `vxlan.ko` is `7c346342…`; the firmware does not ship it (`docs/kernel-provenance.md`). It reports `vermagic: 4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT`, `depends: udp_tunnel,ip6_udp_tunnel`. The packaged patched `udp_tunnel.ko` is `6d58ee59…`; `ip6_udp_tunnel` is the stock EdgeOS module loaded by the package post-install script (`modprobe ip6_udp_tunnel`).
 
 Kernel configuration relevant to this assessment:
 
@@ -180,7 +180,7 @@ The per-destination deletion behavior is important for type 3 withdrawal: deleti
 
 `br_fdb_add()` (`net/bridge/br_fdb.c:869`) accepts `NUD_PERMANENT`, `NUD_NOARP` or `NUD_REACHABLE`; with `NTF_EXT_LEARNED` it calls `br_fdb_external_learn_add()` (`br_fdb.c:1069`), creating a bridge entry marked `added_by_external_learn`. `br_fdb_cleanup()` (`br_fdb.c:315`) skips such entries. This is why the combined FRR-style request works on the target.
 
-`vxlan_fdb_add()` accepts `NUD_PERMANENT|NUD_REACHABLE`, **not** `NUD_NOARP` alone. This distinction becomes a real gap for FRR sticky MAC entries (section 6.3).
+`vxlan_fdb_add()` accepts a state containing `NUD_PERMANENT` or `NUD_REACHABLE`. FRR's sticky remote-MAC request sets `NUD_REACHABLE|NUD_NOARP`, so the entry installs; however, `NTF_STICKY` is absent from the target UAPI and its move-protection semantics are not implemented (section 6.3).
 
 `NTF_EXT_LEARNED` is present in the target UAPI (`include/uapi/linux/neighbour.h:44`) and is stored in the VXLAN FDB flags. `NTF_STICKY` is absent from the target UAPI. `NTF_OFFLOADED` is present but hardware offload is not in scope.
 
@@ -201,7 +201,7 @@ Deleting the VXLAN device removes its self FDB entries and its bridge port; recr
 
 * **VRF**: `CONFIG_NET_VRF` is not set in the shipped configuration; `drivers/net/Kconfig:471` defines the option. L3VNI/VRF work would require a kernel rebuild. This is a future-phase blocker, not an L2 blocker.
 * **Bridge-port neighbor suppression**: `IFLA_BRPORT_NEIGH_SUPPRESS` appears in `include/uapi/linux/if_link.h:329`, but `net/bridge/br_netlink.c` has no policy entry or `br_set_port_flag()` call for it. The constant is not an implementation. `bridge link set ... neigh_suppress on` would be ignored (or rejected by the target iproute2). FRR's optional ARP/ND suppression uses remote neighbor entries on an SVI, not this bridge flag; that is a separate architecture.
-* **Sticky MAC**: target lacks `NTF_STICKY`; `vxlan_fdb_add()` rejects a `NUD_NOARP`-only entry. FRR's sticky remote-MAC path uses `NUD_NOARP` and `NTF_STICKY` (section 6.3). Normal (non-sticky) remote MACs use `NUD_REACHABLE` and work.
+* **Sticky MAC**: target lacks `NTF_STICKY`. FRR's sticky remote-MAC request uses `NUD_REACHABLE|NUD_NOARP` and `NTF_STICKY`; the state passes the target's bitmask check, but the unknown sticky flag is ignored and the kernel does not enforce sticky move protection. Normal remote MACs use `NUD_REACHABLE` and work.
 * **Single VXLAN device (SVD)**: `IFLA_VXLAN_COLLECT_METADATA` exists and the metadata/`src_vni` FDB path is present, but the initial architecture deliberately uses one device per VNI. SVD is not qualified and is deferred.
 * **`bridge fdb get`/`ndo_fdb_get`**: introduced after 4.14 (`474c3c896ff2`, 2018-12-16) and absent from the target. FRR's normal MAC/FDB paths use dumps and notifications, not this operation; not a blocker for the selected design.
 * **Overlay hardware offload**: not exercised and not required.
@@ -258,7 +258,7 @@ sudo -E env EVPN_EVIDENCE_DIR=/tmp/evpn-evidence \
 
 ### 5.2 Results
 
-Final run: **38 PASS, 0 FAIL, 1 INFO**. Full results are in [`evidence/evpn-multipoint-results.tsv`](evidence/evpn-multipoint-results.tsv) and [`evidence/evpn-multipoint-summary.txt`](evidence/evpn-multipoint-summary.txt).
+Final run: **36 PASS, 0 FAIL, 3 INFO**. Full results are in [`evidence/evpn-multipoint-results.tsv`](evidence/evpn-multipoint-results.tsv) and [`evidence/evpn-multipoint-summary.txt`](evidence/evpn-multipoint-summary.txt).
 
 | Area | Observation |
 |---|---|
@@ -292,13 +292,15 @@ Representative evidence:
 * [`evpn-t10-fdb.txt`](evidence/evpn-t10-fdb.txt), [`evpn-t10-replaced-c.txt`](evidence/evpn-t10-replaced-c.txt)
 * [`evpn-t13-fdb.txt`](evidence/evpn-t13-fdb.txt), [`evpn-t13-duplicate-c.txt`](evidence/evpn-t13-duplicate-c.txt)
 * [`evpn-t18-fdb-before.txt`](evidence/evpn-t18-fdb-before.txt), [`evpn-t18-fdb-after.txt`](evidence/evpn-t18-fdb-after.txt), [`evpn-t18-after-c.txt`](evidence/evpn-t18-after-c.txt)
+* [`evpn-t21-split-horizon-c.txt`](evidence/evpn-t21-split-horizon-c.txt)
+* [`evpn-ipv4-state.txt`](evidence/evpn-ipv4-state.txt), [`evpn-ping-ipv4-negative.txt`](evidence/evpn-ping-ipv4-negative.txt)
 * [`evpn-fdb-notifications.txt`](evidence/evpn-fdb-notifications.txt)
 
 ### 5.3 Negative controls and instrumentation limits
 
 The negative controls behaved as expected: missing self FDB caused flooding, missing flood destinations caused loss, incorrect VNI prevented delivery, stale MAC programming sent traffic to the old VTEP, FDB replacement restored forwarding, and duplicate flood append did not create duplicate replication.
 
-Some single-frame receive captures were missed by the capture process (for example `T18-path` recorded `A=0 B=0 C=0` while the FDB and the TCP transfer proved the path). The harness's pass criterion for those cases uses the originating VTEP's outer packet, the exact FDB state and/or application delivery; receive-side captures are supporting evidence. This is an instrumentation limitation, not a dataplane failure. The harness does not claim a general absence of loops or general EVPN split-horizon correctness from this small topology.
+Some single-frame receive captures were missed by the capture process (for example `T18-path` recorded `A=0 B=0 C=0` while the FDB and the TCP transfer proved the path). The harness records `INFO` rather than `PASS` for `T12-flood-remove` and `T18-path` when the FDB/application evidence is positive but the receive-side capture is absent. This is an instrumentation limitation, not a dataplane failure. The harness does not claim a general absence of loops or general EVPN split-horizon correctness from this small topology.
 
 ## 6. FRRouting feasibility
 
@@ -334,7 +336,7 @@ The path is: BGP type 2/3 → `evpn_zebra_install()` / `bgp_zebra_send_remote_ma
 | Delete remote MAC / flood destination | `rtnl_fdb_del()` dispatches both; `vxlan_fdb_delete()` removes a single non-singular destination | **Compatible** |
 | `NDA_VNI` | parsed by `vxlan_fdb_parse()` | **Compatible** |
 | `NDA_PROTOCOL`, `NDA_FDB_EXT_ATTRS`, `NDA_EXT_FLAGS`, `NDA_NH_ID` | not defined in 4.14 UAPI; `nlmsg_parse()` stops at `NDA_MAX` and ignores them | **Ignored, not a basic blocker** |
-| Sticky MAC: `NTF_STICKY` + `NUD_NOARP` | `NTF_STICKY` absent; `vxlan_fdb_add()` rejects `NUD_NOARP`-only | **Blocked**; do not claim sticky MAC support |
+| Sticky MAC: `NTF_STICKY` + `NUD_REACHABLE|NUD_NOARP` | `NTF_STICKY` absent; the state passes the bitmask test and the entry installs, but the flag is ignored | **Installs, not enforced**; gate sticky support at the control plane |
 | Remote neighbor on SVI: `NUD_NOARP`, `NTF_EXT_LEARNED`, IPv6 `NDA_DST` | neighbor subsystem supports; bridge/SVI must exist | **Compatible in principle**, requires SVI architecture |
 | `ndo_fdb_get` | absent; FRR normal paths use dump/notifications | **Not required for basic design** |
 | VRF/L3VNI | `CONFIG_NET_VRF` absent | **Blocked until kernel rebuild** |
@@ -393,7 +395,7 @@ Status codes: **P** present in exact target source; **PC** present/conditional; 
 | IPv6 neighbor programming | Works (N6) | **P** neighbor subsystem; `NUD_NOARP`/`NTF_EXT_LEARNED` | `ip -6 neigh` (CU) | remote neighbor on SVI | — | SVI required for suppression | Phase II/VI |
 | Optional neighbor suppression | Not exercised | **U** `IFLA_BRPORT_NEIGH_SUPPRESS` enum but no bridge handler | `neigh_suppress` may be sent/ignored | FRR SVI mechanism | — | no bridge feature; SVI design | future |
 | VRF for future L3VNI | Not exercised | **U** `CONFIG_NET_VRF` absent (Kconfig exists) | n/a | L3VNI/IRB | — | kernel rebuild | Phase VI |
-| Sticky MAC | Not exercised | **U** `NTF_STICKY` absent; `NUD_NOARP` rejected by `vxlan_fdb_add()` | n/a | FRR sticky path | — | FRR sticky failure/partial state | future/backport |
+| Sticky MAC | Not exercised | **U** sticky enforcement; `NTF_STICKY` absent; entry installs with `NUD_REACHABLE|NUD_NOARP` but may migrate | n/a | FRR sticky path | — | move protection not enforced | future/control-plane gate |
 | Single VXLAN device (SVD) | Not exercised | **?** `COLLECT_METADATA` present; SVD not qualified | `collect_metadata` (CU) | FRR SVD | — | deferred by architecture | future |
 | Underlay IPv6 multicast | Not exercised | **P** IPv6 multicast socket join in `vxlan_igmp_join()` | `group6` (CU) | optional; not used | — | prefers HER | optional |
 | Hardware offload | Not exercised | **U** not claimed | n/a | n/a | — | deferred | Phase V |
@@ -433,7 +435,7 @@ Deferred: symmetric IRB, L3VNIs, type 5, anycast gateways, EVPN multihoming, sin
 * Branch: `research/evpn-kernel-capabilities`.
 * Harness: `test/research/vxlan-multipoint.sh`; `bash -n` and `shellcheck -S warning` clean.
 * Baseline `bash test/run.sh`: 376 checks, all passing.
-* Research run: 38 PASS, 0 FAIL, 1 INFO; evidence in `docs/research/evidence/evpn-*`.
+* Research run: 36 PASS, 0 FAIL, 3 INFO; evidence in `docs/research/evidence/evpn-*`.
 * No product userspace, template, installer, package, kernel-module, CI or release file changed.
 * `crane.txt` preserved untracked.
 * Branch not pushed or merged. No tag or release created.

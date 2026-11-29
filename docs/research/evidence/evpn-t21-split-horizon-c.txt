@@ -1,0 +1,28 @@
+# pcap: t21-split-horizon-c
+01:35:00.852918 IP6 (hlim 63, next-header UDP (17) payload length: 86) 2001:db8:ff:1::a.34617 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5df1 -> 0x8e81!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::4c07:a7ff:fe54:c313 > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): 4e:07:a7:54:c3:13
+01:35:00.853002 IP6 (hlim 63, next-header UDP (17) payload length: 86) 2001:db8:ff:2::b.34617 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5df3 -> 0x2a7f!] VXLAN, flags [I] (0x08), vni 200
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::4c07:a7ff:fe54:c313 > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): 4e:07:a7:54:c3:13
+01:35:01.300975 IP6 (hlim 63, next-header UDP (17) payload length: 102) 2001:db8:ff:2::b.49366 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5e03 -> 0xd759!] VXLAN, flags [I] (0x08), vni 200
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) :: > ff02::1:ff65:be28: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has fe80::80bc:d3ff:fe65:be28
+	  unknown option (14), length 8 (1):
+	  0x0000:  875f 3d43 e332
+01:35:01.365018 IP6 (hlim 63, next-header UDP (17) payload length: 106) 2001:db8:ff:2::b.46166 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5e07 -> 0xc4b7!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 1, next-header Options (0) payload length: 36) fe80::808:19ff:fe3d:2c8d > ff02::16: HBH (rtalert: 0x0000) (padn) [icmp6 sum ok] ICMP6, multicast listener report v2, 1 group record(s) [gaddr ff02::1:ff3d:2c8d to_ex, 0 source(s)]
+01:35:01.365153 IP6 (hlim 63, next-header UDP (17) payload length: 86) 2001:db8:ff:2::b.36684 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5df3 -> 0xef09!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::808:19ff:fe3d:2c8d > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): 0a:08:19:3d:2c:8d
+01:35:01.409407 IP6 (hlim 63, next-header UDP (17) payload length: 76) 2001:db8:ff:1::a.43293 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5de7 -> 0xc116!] VXLAN, flags [I] (0x08), vni 100
+02:00:00:00:00:0a > ff:ff:ff:ff:ff:ff, ethertype Unknown (0x88b5), length 60:
+	0x0000:  6576 706e 2d72 6573 6561 7263 682d 6672  evpn-research-fr
+	0x0010:  616d 652e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e  ame.............
+	0x0020:  2e2e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e       ..............
+01:35:01.409461 IP6 (hlim 63, next-header UDP (17) payload length: 76) 2001:db8:ff:2::b.43293 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5de9 -> 0x5d14!] VXLAN, flags [I] (0x08), vni 200
+02:00:00:00:00:0a > ff:ff:ff:ff:ff:ff, ethertype Unknown (0x88b5), length 60:
+	0x0000:  6576 706e 2d72 6573 6561 7263 682d 6672  evpn-research-fr
+	0x0010:  616d 652e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e  ame.............
+	0x0020:  2e2e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e       ..............
+01:35:01.557133 IP6 (hlim 63, next-header UDP (17) payload length: 106) 2001:db8:ff:2::b.37534 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5e07 -> 0xbdf6!] VXLAN, flags [I] (0x08), vni 200
+IP6 (hlim 1, next-header Options (0) payload length: 36) :: > ff02::16: HBH (rtalert: 0x0000) (padn) [icmp6 sum ok] ICMP6, multicast listener report v2, 1 group record(s) [gaddr ff02::1:ff65:be28 to_ex, 0 source(s)]
