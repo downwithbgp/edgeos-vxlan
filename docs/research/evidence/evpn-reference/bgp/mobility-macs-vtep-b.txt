@@ -1,0 +1,28 @@
+
+VNI 100 #MACs (local and remote) 3
+
+MAC: 02:00:00:00:00:0a
+ Remote VTEP: 2001:db8:1::a
+ Sync-info: neigh#: 0
+ Local Seq: 0 Remote Seq: 0
+ Uptime: 00:00:49
+ Neighbors:
+    No Neighbors
+
+MAC: 02:00:00:00:00:0c
+ Intf: m-ep(6) VLAN: 0
+ Sync-info: neigh#: 0
+ Local Seq: 3 Remote Seq: 2
+ Uptime: 00:00:18
+ Duplicate detection started at Sun Nov 29 03:06:53 2026
+, detection count 3
+ Neighbors:
+    No Neighbors
+
+MAC: 02:00:00:00:00:0b
+ Intf: b-ep(5) VLAN: 0
+ Sync-info: neigh#: 0
+ Local Seq: 0 Remote Seq: 0
+ Uptime: 00:01:50
+ Neighbors:
+    No Neighbors

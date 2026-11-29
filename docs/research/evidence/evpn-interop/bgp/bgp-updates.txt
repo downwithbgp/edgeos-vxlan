@@ -1,0 +1,37 @@
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:00:0a (02:00:00:00:00:0a)
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+        Path Attribute - PMSI_TUNNEL_ATTRIBUTE
+            Type Code: PMSI_TUNNEL_ATTRIBUTE (22)
+            VNI: 100
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:00:0a (02:00:00:00:00:0a)
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+        Path Attribute - PMSI_TUNNEL_ATTRIBUTE
+            Type Code: PMSI_TUNNEL_ATTRIBUTE (22)
+            VNI: 100
+            Next hop: 2001:db8:4::d
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+        Path Attribute - PMSI_TUNNEL_ATTRIBUTE
+            Type Code: PMSI_TUNNEL_ATTRIBUTE (22)
+            VNI: 100
+            Next hop: 2001:db8:4::d
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:00:0d (02:00:00:00:00:0d)
+                    VNI: 100
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]

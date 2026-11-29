@@ -5,6 +5,13 @@
 **Authorized now:** Phase I and the limited Phase II dataplane proof of concept recorded on `research/evpn-kernel-capabilities`.
 **Not authorized by this proposal:** Phase III execution, ER-X hardware access, FRR installation on production, product template/reconciler changes, CI/release changes.
 
+**Execution status (2026-11-29):** Phase II and a limited Phase III were executed on
+`research/ipv6-evpn-reference`; see [`evpn-reference-fabric.md`](evpn-reference-fabric.md). The
+three-VTEP FRR fabric, GoBGP interoperability control and MIPS spike are complete. No control-plane
+placement is selected. The MIPS port is blocked at FRR 10.7.1's `--disable-vtysh` build dependency;
+enabling vtysh requires cross-building readline/ncurses. The external-interface assessment rules out
+option C without a custom agent. This proposal's phase boundaries otherwise remain as written.
+
 ## 1. Decision
 
 Proceed with Phase II (control-plane/dataplane integration in the lab) and prepare Phase III (external VTEP interoperability) for separate authorization.

@@ -1,0 +1,247 @@
++ bash -c cd '/tmp/evpn-mips.Y2ImuR/libyang/build' && '/tmp/evpn-mips.Y2ImuR/cmake-3.31.6-linux-x86_64/bin/cmake' ..         -DCMAKE_TOOLCHAIN_FILE='/tmp/evpn-mips.Y2ImuR/mipsel-toolchain.cmake'         -DCMAKE_BUILD_TYPE=Release -DENABLE_LYD_PRIV=ON         -DBUILD_SHARED_LIBS=ON
+-- The C compiler identification is GNU 6.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/mipsel-linux-gnu-gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Disabling callgrind macros in performance tests because of missing valgrind headers
+-- Looking for vdprintf
+-- Looking for vdprintf - found
+-- Looking for asprintf
+-- Looking for asprintf - found
+-- Looking for vasprintf
+-- Looking for vasprintf - found
+-- Looking for getline
+-- Looking for getline - found
+-- Looking for strndup
+-- Looking for strndup - found
+-- Looking for strnstr
+-- Looking for strnstr - not found
+-- Looking for strdupa
+-- Looking for strdupa - found
+-- Looking for strchrnul
+-- Looking for strchrnul - found
+-- Looking for get_current_dir_name
+-- Looking for get_current_dir_name - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - found
+-- Found Threads: TRUE
+-- Looking for pthread_mutex_timedlock
+-- Looking for pthread_mutex_timedlock - found
+-- Looking for stdatomic.h
+-- Looking for stdatomic.h - found
+-- Looking for realpath
+-- Looking for realpath - found
+-- Looking for localtime_r
+-- Looking for localtime_r - found
+-- Looking for gmtime_r
+-- Looking for gmtime_r - found
+-- Looking for timegm
+-- Looking for timegm - found
+-- Looking for strptime
+-- Looking for strptime - found
+-- Looking for mmap
+-- Looking for mmap - found
+-- Looking for setenv
+-- Looking for setenv - found
+-- Looking for alloca.h
+-- Looking for alloca.h - found
+-- Found PCRE2: /usr/mipsel-linux-gnu/lib/libpcre2-8.so (found suitable version "10.42", minimum required is "10.21")
+-- Could NOT find XXHash (missing: XXHASH_INCLUDE_DIR XXHASH_LIBRARY)
+-- Hash algorithm: internal Jenkin's one-at-a-time
+-- Found PkgConfig: /usr/bin/pkg-config (found version "0.29")
+-- Looking for sys/ioctl.h
+-- Looking for sys/ioctl.h - found
+-- Could NOT find Doxygen (missing: DOXYGEN_EXECUTABLE)
+-- Configuring done (4.1s)
+-- Generating done (0.1s)
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    ENABLE_LYD_PRIV
+
+
+-- Build files have been written to: /tmp/evpn-mips.Y2ImuR/libyang/build
++ bash -c cd '/tmp/evpn-mips.Y2ImuR/libyang/build' && make -j"$(nproc)"
+[  0%] Building C object CMakeFiles/yangobj.dir/src/log.c.o
+[  1%] Building C object CMakeFiles/yangobj.dir/src/ly_common.c.o
+[  3%] Building C object CMakeFiles/yangobj.dir/src/dict.c.o
+[  3%] Building C object CMakeFiles/yangobj.dir/src/hash_table.c.o
+[  5%] Building C object CMakeFiles/yangobj.dir/src/diff.c.o
+[  6%] Building C object CMakeFiles/yangobj.dir/src/path.c.o
+[  6%] Building C object CMakeFiles/yangobj.dir/src/set.c.o
+[  7%] Building C object CMakeFiles/yangobj.dir/src/context.c.o
+[  8%] Building C object CMakeFiles/yangobj.dir/src/tree_data.c.o
+[  9%] Building C object CMakeFiles/yangobj.dir/src/json.c.o
+[ 10%] Building C object CMakeFiles/yangobj.dir/src/tree_data_free.c.o
+[ 11%] Building C object CMakeFiles/yangobj.dir/src/tree_data_common.c.o
+[ 12%] Building C object CMakeFiles/yangobj.dir/src/tree_data_hash.c.o
+[ 14%] Building C object CMakeFiles/yangobj.dir/src/parser_xml.c.o
+[ 14%] Building C object CMakeFiles/yangobj.dir/src/tree_data_new.c.o
+[ 15%] Building C object CMakeFiles/yangobj.dir/src/parser_lyb.c.o
+[ 17%] Building C object CMakeFiles/yangobj.dir/src/printer_data.c.o
+[ 18%] Building C object CMakeFiles/yangobj.dir/src/parser_json.c.o
+[ 19%] Building C object CMakeFiles/yangobj.dir/src/printer_xml.c.o
+[ 16%] Building C object CMakeFiles/yangobj.dir/src/out.c.o
+[ 21%] Building C object CMakeFiles/yangobj.dir/src/printer_json.c.o
+[ 21%] Building C object CMakeFiles/yangobj.dir/src/printer_lyb.c.o
+[ 22%] Building C object CMakeFiles/yangobj.dir/src/schema_compile.c.o
+[ 23%] Building C object CMakeFiles/yangobj.dir/src/schema_compile_node.c.o
+[ 24%] Building C object CMakeFiles/yangobj.dir/src/schema_compile_amend.c.o
+[ 25%] Building C object CMakeFiles/yangobj.dir/src/schema_features.c.o
+[ 26%] Building C object CMakeFiles/yangobj.dir/src/tree_data_sorted.c.o
+[ 26%] Building C object CMakeFiles/yangobj.dir/src/tree_schema.c.o
+[ 27%] Building C object CMakeFiles/yangobj.dir/src/tree_schema_free.c.o
+/tmp/evpn-mips.Y2ImuR/libyang/src/parser_json.c: In function 'lydjson_subtree_r':
+/tmp/evpn-mips.Y2ImuR/libyang/src/parser_json.c:1228:26: warning: 'attr_mod_len' may be used uninitialized in this function [-Wmaybe-uninitialized]
+                         !ly_strncmp(mod_name, attr_mod, attr_mod_len)) {
+                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/evpn-mips.Y2ImuR/libyang/src/parser_json.c:1192:27: note: 'attr_mod_len' was declared here
+     size_t opaq_name_len, attr_mod_len;
+                           ^~~~~~~~~~~~
+/tmp/evpn-mips.Y2ImuR/libyang/src/parser_json.c:1228:26: warning: 'attr_mod' may be used uninitialized in this function [-Wmaybe-uninitialized]
+                         !ly_strncmp(mod_name, attr_mod, attr_mod_len)) {
+                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/evpn-mips.Y2ImuR/libyang/src/parser_json.c:1191:40: note: 'attr_mod' was declared here
+     const char *opaq_name, *mod_name, *attr_mod;
+                                        ^~~~~~~~
+[ 28%] Building C object CMakeFiles/yangobj.dir/src/tree_schema_common.c.o
+[ 29%] Building C object CMakeFiles/yangobj.dir/src/in.c.o
+[ 30%] Building C object CMakeFiles/yangobj.dir/src/lyb.c.o
+[ 31%] Building C object CMakeFiles/yangobj.dir/src/parser_common.c.o
+[ 32%] Building C object CMakeFiles/yangobj.dir/src/parser_yang.c.o
+[ 33%] Building C object CMakeFiles/yangobj.dir/src/parser_yin.c.o
+[ 34%] Building C object CMakeFiles/yangobj.dir/src/printer_schema.c.o
+[ 35%] Building C object CMakeFiles/yangobj.dir/src/printer_yang.c.o
+[ 36%] Building C object CMakeFiles/yangobj.dir/src/printer_yin.c.o
+[ 37%] Building C object CMakeFiles/yangobj.dir/src/printer_tree.c.o
+[ 38%] Building C object CMakeFiles/yangobj.dir/src/plugins.c.o
+[ 39%] Building C object CMakeFiles/yangobj.dir/src/plugins_types.c.o
+[ 40%] Building C object CMakeFiles/yangobj.dir/src/plugins_exts.c.o
+[ 41%] Building C object CMakeFiles/yangobj.dir/src/plugins_exts/metadata.c.o
+[ 42%] Building C object CMakeFiles/yangobj.dir/src/plugins_exts/nacm.c.o
+[ 43%] Building C object CMakeFiles/yangobj.dir/src/plugins_exts/yangdata.c.o
+[ 44%] Building C object CMakeFiles/yangobj.dir/src/plugins_exts/schema_mount.c.o
+[ 45%] Building C object CMakeFiles/yangobj.dir/src/plugins_exts/structure.c.o
+[ 46%] Building C object CMakeFiles/yangobj.dir/src/xml.c.o
+[ 47%] Building C object CMakeFiles/yangobj.dir/src/xpath.c.o
+[ 48%] Building C object CMakeFiles/yangobj.dir/src/validation.c.o
+[ 49%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/binary.c.o
+[ 50%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/bits.c.o
+[ 51%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/boolean.c.o
+[ 51%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/decimal64.c.o
+[ 52%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/empty.c.o
+[ 53%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/enumeration.c.o
+[ 54%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/identityref.c.o
+[ 55%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/instanceid.c.o
+[ 56%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/instanceid_keys.c.o
+[ 57%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/integer.c.o
+[ 58%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/leafref.c.o
+[ 59%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/lyds_tree.c.o
+[ 60%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/string.c.o
+[ 61%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/union.c.o
+[ 62%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/ipv4_address.c.o
+[ 64%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/ipv6_address.c.o
+[ 64%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/ipv4_address_no_zone.c.o
+[ 65%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/ipv6_address_no_zone.c.o
+[ 66%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/ipv4_prefix.c.o
+[ 67%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/ipv6_prefix.c.o
+[ 68%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/date_and_time.c.o
+[ 69%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/hex_string.c.o
+[ 70%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/xpath1.0.c.o
+[ 71%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/node_instanceid.c.o
+[ 73%] Building C object CMakeFiles/yangobj.dir/compat/compat.c.o
+[ 73%] Building C object CMakeFiles/yangobj.dir/src/plugins_types/time_period.c.o
+[ 73%] Built target yangobj
+[ 73%] Linking C shared library libyang.so
+[ 73%] Built target yang
+[ 74%] Building C object tools/re/CMakeFiles/yangre.dir/main.c.o
+[ 76%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd.c.o
+[ 76%] Building C object tools/re/CMakeFiles/yangre.dir/__/__/compat/compat.c.o
+[ 77%] Building C object tools/lint/CMakeFiles/yanglint.dir/main_ni.c.o
+[ 78%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_add.c.o
+[ 79%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_clear.c.o
+[ 80%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_data.c.o
+[ 81%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_load.c.o
+[ 83%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_extdata.c.o
+[ 84%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_print.c.o
+[ 84%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_list.c.o
+[ 87%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_verb.c.o
+[ 87%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_help.c.o
+[ 87%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_searchpath.c.o
+[ 90%] Building C object tools/lint/CMakeFiles/yanglint.dir/common.c.o
+[ 89%] Building C object tools/lint/CMakeFiles/yanglint.dir/yl_schema_features.c.o
+[ 91%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_feature.c.o
+[ 91%] Building C object tools/lint/CMakeFiles/yanglint.dir/yl_opt.c.o
+[ 92%] Building C object tools/lint/CMakeFiles/yanglint.dir/cmd_debug.c.o
+[ 93%] Building C object tools/lint/CMakeFiles/yanglint.dir/main.c.o
+[ 94%] Building C object tools/lint/CMakeFiles/yanglint.dir/completion.c.o
+[ 95%] Building C object tools/lint/CMakeFiles/yanglint.dir/configuration.c.o
+[ 96%] Building C object tools/lint/CMakeFiles/yanglint.dir/linenoise/linenoise.c.o
+[ 97%] Building C object tools/lint/CMakeFiles/yanglint.dir/linenoise/utf8.c.o
+[ 98%] Building C object tools/lint/CMakeFiles/yanglint.dir/__/__/compat/compat.c.o
+/tmp/evpn-mips.Y2ImuR/libyang/tools/lint/linenoise/utf8.c: In function 'linenoiseUtf8NextCharLen':
+/tmp/evpn-mips.Y2ImuR/libyang/tools/lint/linenoise/utf8.c:405:9: warning: 'cp' may be used uninitialized in this function [-Wmaybe-uninitialized]
+     if (isCombiningChar(cp)) {
+         ^~~~~~~~~~~~~~~~~~~
+[ 99%] Linking C executable ../../yangre
+/tmp/evpn-mips.Y2ImuR/libyang/tools/lint/linenoise/utf8.c: In function 'linenoiseUtf8PrevCharLen':
+/tmp/evpn-mips.Y2ImuR/libyang/tools/lint/linenoise/utf8.c:428:14: warning: 'cp' may be used uninitialized in this function [-Wmaybe-uninitialized]
+         if (!isCombiningChar(cp)) {
+              ^~~~~~~~~~~~~~~~~~~
+[ 99%] Built target yangre
+[100%] Linking C executable ../../yanglint
+[100%] Built target yanglint
++ bash -c cd '/tmp/evpn-mips.Y2ImuR/libyang/build' && make install
+[ 73%] Built target yangobj
+[ 73%] Built target yang
+[ 97%] Built target yanglint
+[100%] Built target yangre
+Install the project...
+-- Install configuration: "Release"
+-- Installing: /usr/mipsel-linux-gnu/share/yang/modules/libyang
+-- Installing: /usr/mipsel-linux-gnu/share/yang/modules/libyang/ietf-datastores@2018-02-14.yang
+-- Installing: /usr/mipsel-linux-gnu/share/yang/modules/libyang/ietf-yang-types@2013-07-15.yang
+-- Installing: /usr/mipsel-linux-gnu/share/yang/modules/libyang/ietf-yang-library@2019-01-04.yang
+-- Installing: /usr/mipsel-linux-gnu/share/yang/modules/libyang/yang@2025-01-29.yang
+-- Installing: /usr/mipsel-linux-gnu/share/yang/modules/libyang/ietf-yang-schema-mount@2019-01-14.yang
+-- Installing: /usr/mipsel-linux-gnu/share/yang/modules/libyang/ietf-yang-structure-ext@2020-06-17.yang
+-- Installing: /usr/mipsel-linux-gnu/share/yang/modules/libyang/ietf-inet-types@2013-07-15.yang
+-- Installing: /usr/mipsel-linux-gnu/share/yang/modules/libyang/ietf-yang-metadata@2016-08-05.yang
+-- Installing: /usr/mipsel-linux-gnu/lib/libyang.so.3.9.14
+-- Installing: /usr/mipsel-linux-gnu/lib/libyang.so.3
+-- Installing: /usr/mipsel-linux-gnu/lib/libyang.so
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/context.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/hash_table.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/dict.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/in.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/libyang.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/log.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/out.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/parser_data.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/parser_schema.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/plugins.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/plugins_exts.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/metadata.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/plugins_types.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/printer_data.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/printer_schema.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/set.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/tree.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/tree_data.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/tree_edit.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/tree_schema.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/version.h
+-- Installing: /usr/mipsel-linux-gnu/include/libyang/ly_config.h
+-- Installing: /usr/mipsel-linux-gnu/lib/pkgconfig/libyang.pc
+-- Installing: /usr/mipsel-linux-gnu/bin/yanglint
+-- Set non-toolchain portion of runtime path of "/usr/mipsel-linux-gnu/bin/yanglint" to ""
+-- Installing: /usr/mipsel-linux-gnu/share/man/man1/yanglint.1
+-- Installing: /usr/mipsel-linux-gnu/bin/yangre
+-- Set non-toolchain portion of runtime path of "/usr/mipsel-linux-gnu/bin/yangre" to ""
+-- Installing: /usr/mipsel-linux-gnu/share/man/man1/yangre.1

@@ -1,0 +1,1 @@
+/tmp/evpn-mips.Y2ImuR/frr/lib/vty.c:154:13: error: 'VTYSH_READ' undeclared (first use in this function)

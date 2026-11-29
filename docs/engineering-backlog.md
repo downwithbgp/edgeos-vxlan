@@ -44,6 +44,7 @@ not change product runtime semantics, installer behavior or release assets.
 | ENG-IPV6-09 | Routed-underlay PMTUD and ICMPv6 Packet Too Big qualification | P1 | No, provided the routed/bridged PMTUD limitation remains stated; research complete, 4.14/ER-X qualification outstanding |
 | ENG-IPV6-10 | Modern iproute2 JSON diagnostic tolerance | P2 | No, provided the supported-platform boundary remains stated |
 | ENG-IPV6-11 | Trusted release-candidate IPv6 qualification integration | P0 | **No — main-branch candidate qualified (`239d59f`); publication remains disabled** |
+| ENG-IPV6-12 | Native/isolated FRR EVPN port and EdgeOS coexistence | P1 | No, the research record keeps the placement unresolved |
 
 ---
 
@@ -609,3 +610,49 @@ Phase III trusted release lifecycle as merged; a non-publication hosted qualific
   development-branch evidence, not a production publication authorization.
 * [x] Release publication remains disabled: `RELEASE_PUBLICATION_ENABLED` is unset and no release or
   image was published.
+
+---
+
+## ENG-IPV6-12: Native/isolated FRR EVPN port and EdgeOS coexistence
+
+**Problem.** The IPv6 EVPN reference fabric works with FRR 10.7.1 on x86_64, and the target FDB
+netlink contract is source-compatible with 4.14.54-UBNT. The native MIPS port is not complete:
+cross-building pcre2, json-c and libyang 3.13.6 for the Debian 9.13/glibc 2.24 `mipsel` sysroot
+succeeds, and FRR configures out-of-tree, but compilation stops because FRR 10.7.1 with
+`--disable-vtysh` still references `VTYSH_READ/WRITE/SERV` and a missing `vtysh_flush`. Enabling
+vtysh requires cross-building readline/ncurses. No FRR daemon binary, qemu load, target RSS/flash
+measurement or EdgeOS coexistence test exists.
+
+**Technical significance.** Native or isolated FRR is the smallest protocol surface: it uses FRR's
+existing EVPN/Zebra dataplane path and needs no custom agent. The external-interface research rules
+out option C (external FRR via an existing interface): FPM exports L2 FDB state but accepts only route
+notifications inbound, and ZAPI is an internal protocol requiring a custom client. Option D (custom
+agent) would own local MAC learning, FDB synchronization, withdrawal/replay, reconnect and partial
+`master self` failure recovery; it is not a small integration. The remaining uncertainty is the
+embedded build/resource envelope and the ownership boundary with the EdgeOS Quagga-family stack.
+
+**Proposed validation methodology.**
+
+1. Resolve the `--disable-vtysh` build dependency by cross-building readline/ncurses or by a
+   documented upstream build fix; keep the change minimal and record it.
+2. Produce stripped `zebra` and `bgpd`, list their NEEDED libraries, and check every required
+   `GLIBC_*` symbol version against the target glibc 2.24.
+3. Run `zebra -v`/`bgpd -v` and a configuration check under `qemu-mipsel`; distinguish ELF loading
+   from daemon startup and from target-kernel interaction.
+4. In a separately authorized hardware session, measure RSS/PSS, flash footprint, startup time and
+   coexistence with EdgeOS; do not extrapolate x86_64 measurements.
+5. Define a single writer for VXLAN/bridge/FDB state and a reconciliation policy for restart,
+   interface delete/recreate and partial programming before any product change.
+
+**Dependencies.** A target-compatible MIPS toolchain/sysroot (the Debian 9.13 crossenv is close),
+readline/ncurses for `mipsel`, FRR 10.7.1 source, the target 4.14.54-UBNT kernel, and an authorized
+hardware session for the final measurements.
+
+**Acceptance criteria.** A reproducible stripped FRR `bgpd`/`zebra` binary for `mipsel`, a documented
+dependency and GLIBC-symbol report, a qemu startup check that is clearly distinguished from target
+kernel behavior, and—only after hardware authorization—measured RSS/flash plus an explicit EdgeOS
+FDB/route ownership design.
+
+**References.** [`docs/research/evpn-reference-fabric.md`](research/evpn-reference-fabric.md),
+[`docs/research/evidence/evpn-mips/`](research/evidence/evpn-mips/),
+[`docs/research/evpn-kernel-capabilities.md`](research/evpn-kernel-capabilities.md).

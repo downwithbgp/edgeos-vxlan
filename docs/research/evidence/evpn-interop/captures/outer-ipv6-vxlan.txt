@@ -1,0 +1,9 @@
+# pcap: outer-ipv6-vxlan
+03:12:18.181458 c6:9c:7f:b2:37:df > ba:b5:5a:fb:81:d9, ethertype IPv6 (0x86dd), length 188: (hlim 64, next-header UDP (17) payload length: 134) 2001:db8:1::a.46266 > 2001:db8:4::d.4789: [bad udp cksum 0x5c25 -> 0xb57c!] VXLAN, flags [I] (0x08), vni 100
+02:00:00:00:00:0a > 02:00:00:00:00:0d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0x99563, hlim 64, next-header ICMPv6 (58) payload length: 64) 2001:db8:100::a > 2001:db8:100::d: [icmp6 sum ok] ICMP6, echo request, id 338, seq 1
+03:12:18.181585 ba:b5:5a:fb:81:d9 > c6:9c:7f:b2:37:df, ethertype IPv6 (0x86dd), length 188: (hlim 63, next-header UDP (17) payload length: 134) 2001:db8:4::d.34427 > 2001:db8:1::a.4789: [bad udp cksum 0x5c25 -> 0x7dd8!] VXLAN, flags [I] (0x08), vni 100
+02:00:00:00:00:0d > 02:00:00:00:00:0a, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xcfb43, hlim 64, next-header ICMPv6 (58) payload length: 64) 2001:db8:100::d > 2001:db8:100::a: [icmp6 sum ok] ICMP6, echo reply, id 338, seq 1
+03:12:19.188979 c6:9c:7f:b2:37:df > ba:b5:5a:fb:81:d9, ethertype IPv6 (0x86dd), length 188: (hlim 64, next-header UDP (17) payload length: 134) 2001:db8:1::a.46266 > 2001:db8:4::d.4789: [bad udp cksum 0x5c25 -> 0xb57c!] VXLAN, flags [I] (0x08), vni 100
+02:00:00:00:00:0a > 02:00:00:00:00:0d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0x99563, hlim 64, next-header ICMPv6 (58) payload length: 64) 2001:db8:100::a > 2001:db8:100::d: [icmp6 sum ok] ICMP6, echo request, id 338, seq 2
+03:12:19.189091 ba:b5:5a:fb:81:d9 > c6:9c:7f:b2:37:df, ethertype IPv6 (0x86dd), length 188: (hlim 63, next-header UDP (17) payload length: 134) 2001:db8:4::d.34427 > 2001:db8:1::a.4789: [bad udp cksum 0x5c25 -> 0x7dd8!] VXLAN, flags [I] (0x08), vni 100
+02:00:00:00:00:0d > 02:00:00:00:00:0a, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xcfb43, hlim 64, next-header ICMPv6 (58) payload length: 64) 2001:db8:100::d > 2001:db8:100::a: [icmp6 sum ok] ICMP6, echo reply, id 338, seq 2

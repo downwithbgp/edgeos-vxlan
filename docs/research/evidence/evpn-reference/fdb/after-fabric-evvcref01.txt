@@ -1,0 +1,32 @@
+# after-fabric (evvcref01) br100 / vxlan100
+33:33:00:00:00:01 dev br100 self permanent
+01:00:5e:00:00:01 dev br100 self permanent
+02:00:00:00:01:0c dev br100 vlan 1 used 50/50 master br100 permanent
+02:00:00:00:01:0c dev br100 used 50/50 master br100 permanent
+02:00:00:00:00:0b dev vxlan100 vlan 1 used 42/42 extern_learn master br100
+02:00:00:00:00:0b dev vxlan100 used 17/42 extern_learn master br100
+02:00:00:00:00:0a dev vxlan100 vlan 1 used 42/42 extern_learn master br100
+02:00:00:00:00:0a dev vxlan100 used 6/42 extern_learn master br100
+d6:7b:08:89:ba:bc dev vxlan100 vlan 1 used 50/50 master br100 permanent
+d6:7b:08:89:ba:bc dev vxlan100 used 50/50 master br100 permanent
+00:00:00:00:00:00 dev vxlan100 dst 2001:db8:1::a used 18/42 self permanent
+00:00:00:00:00:00 dev vxlan100 dst 2001:db8:2::b used 18/42 self permanent
+02:00:00:00:00:0b dev vxlan100 dst 2001:db8:2::b used 17/42 self extern_learn
+02:00:00:00:00:0a dev vxlan100 dst 2001:db8:1::a used 6/42 self extern_learn
+02:00:00:00:00:0c dev c-ep used 6/6 master br100
+d2:5e:c2:e8:e4:01 dev c-ep vlan 1 used 50/50 master br100 permanent
+d2:5e:c2:e8:e4:01 dev c-ep used 50/50 master br100 permanent
+33:33:00:00:00:01 dev c-ep self permanent
+01:00:5e:00:00:01 dev c-ep self permanent
+
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 100
+5: c-ep@c-u: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 2
+
+info: Using default fan map value (33)
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br100 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether d6:7b:08:89:ba:bc brd ff:ff:ff:ff:ff:ff promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    vxlan id 100 local 2001:db8:3::c srcport 0 0 dstport 4789 nolearning ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning off flood on port_id 0x8001 port_no 0x1 designated_port 32769 designated_cost 0 designated_bridge 8000.2:0:0:0:1:c designated_root 8000.2:0:0:0:1:c hold_timer    0.00 message_age_timer    0.00 forward_delay_timer    0.00 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+
+2001:db8:3::1 dev c-u lladdr ca:d0:a2:91:7a:50 router REACHABLE
+fe80::c8d0:a2ff:fe91:7a50 dev c-u lladdr ca:d0:a2:91:7a:50 router STALE

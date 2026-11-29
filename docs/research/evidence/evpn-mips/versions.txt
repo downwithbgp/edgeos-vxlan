@@ -1,0 +1,10 @@
+date_utc=2026-11-29T03:36:01Z
+container=9.13
+host_arch=amd64
+target=mipsel-linux-gnu
+target_gcc=6.3.0
+target_sysroot=/
+target_glibc=GNU C Library (Debian GLIBC 2.24-10) stable release version 2.24, by Roland McGrath et al.
+libc_path=/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/lib/../lib/libc.so.6
+kernel_headers=4.9.25-1cross1
+frr_commit=unknown

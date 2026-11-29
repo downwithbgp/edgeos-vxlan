@@ -1,0 +1,94 @@
+2026/11/29 03:12:00 BGP: [Z1RP6-0X3QJ] Creating Default VRF, AS 65000
+2026/11/29 03:12:00 BGP: [TTAN7-16X9N] dup addr detect enable max_moves 5 time 180 freeze disable freeze_time 0
+2026/11/29 03:12:00 BGP: [GNTN9-G7K6J] BGP-LS: Module initialized for instance VRF default
+2026/11/29 03:12:00 BGP: [ZZKY3-FX5JH] bgp_get: Registering BGP instance VRF default to zebra
+2026/11/29 03:12:00 BGP: [VE0JD-7ZESQ] Registering VRF default
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF a-ep
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF a-u
+2026/11/29 03:12:00 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF a-u addr 2001:db8:1::a/64
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF br100
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF lo
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF vxlan100
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF a-ep
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF a-u
+2026/11/29 03:12:00 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF a-u addr 2001:db8:1::a/64
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF br100
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF lo
+2026/11/29 03:12:00 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF vxlan100
+2026/11/29 03:12:00 BGP: [TV0XP-3WR0A] Rx VNI add VRF default VNI 100 tenant-vrf default SVI ifindex 3
+2026/11/29 03:12:00 BGP: [KY18H-8FB8R] VRF UNKNOWN vni 100 flood mode 3 (global flood mode 0)
+2026/11/29 03:12:00 BGP: [GVN0H-BX2CV] VRF None vni 100 type-3 route evp [3]:[0]:[128]:[2001:db8:1::a] RMAC 00:00:00:00:00:00 nexthop 2001:db8:1::a esi (null)
+2026/11/29 03:12:00 BGP: [Y8DFR-M6PAJ] Scheduling L2VNI ADD to be processed later for VNI 100
+2026/11/29 03:12:00 BGP: [JSYCM-MV07M] 0:Recv MACIP Add f 0x0 MAC 02:00:00:00:00:0a IP (null) VNI 100 seq 0 state 0 ESI 00:00:00:00:00:00:00:00:00:00
+2026/11/29 03:12:00 BGP: [GVN0H-BX2CV] VRF None vni 100 type-2 route evp [2]:[0]:[48]:[02:00:00:00:00:0a] RMAC 00:00:00:00:00:00 nexthop 2001:db8:1::a esi 00:00:00:00:00:00:00:00:00:00
+2026/11/29 03:12:00 BGP: [QFD5T-57760] install_uninstall_routes_for_vni: Total 1 L2VNI VPNs pending to be processed for remote route installation
+2026/11/29 03:12:00 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF vxlan100 addr fe80::5466:d4ff:fe32:6b7b/64
+2026/11/29 03:12:00 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF a-u addr fe80::c49c:7fff:feb2:37df/64
+2026/11/29 03:12:01 BGP: [HXW3G-K1M2A] sendmsg_zebra_rnh: sending cmd ZEBRA_NEXTHOP_REGISTER for 2001:db8:ff:ff::1/128 (vrf VRF default)
+2026/11/29 03:12:02 BGP: [K9G3A-CJ5QQ] u1:s1 announcing routes upon coalesce timer expiry(1100 ms)
+2026/11/29 03:12:02 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0a], selected=0x581010a1c670
+2026/11/29 03:12:02 BGP: [K8G9R-Y5Z2W] 2001:db8:ff:ff::1 queue UPDATE [2]:[0]:[48]:[02:00:00:00:00:0a], afi=l2vpn, safi=evpn
+2026/11/29 03:12:02 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:1::a], selected=0x581010a1c030
+2026/11/29 03:12:02 BGP: [K8G9R-Y5Z2W] 2001:db8:ff:ff::1 queue UPDATE [3]:[0]:[128]:[2001:db8:1::a], afi=l2vpn, safi=evpn
+2026/11/29 03:12:02 BGP: [TN0HX-6G1RR] u1:s1 send UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity ET:8 RT:65000:100, path
+2026/11/29 03:12:02 BGP: [H06SA-0JAPR] u1:s1 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:02 BGP: [HVRWP-5R9NQ] u1:s1 send UPDATE RD 10.0.0.1:2 [2]:[0]:[48]:[02:00:00:00:00:0a] label 100 l2vpn evpn
+2026/11/29 03:12:02 BGP: [WEV7K-2GAQ5] u1:s1 send UPDATE len 117 (max message len: 65535) numpfx 1
+2026/11/29 03:12:02 BGP: [NNG4V-WFG7M] u1:s1 2001:db8:ff:ff::1 send UPDATE w/ mp_nexthop 2001:db8:1::a
+2026/11/29 03:12:02 BGP: [TN0HX-6G1RR] u1:s1 send UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity ET:8 RT:65000:100, pmsi tnltype 6, path
+2026/11/29 03:12:02 BGP: [H06SA-0JAPR] u1:s1 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:02 BGP: [HVRWP-5R9NQ] u1:s1 send UPDATE RD 10.0.0.1:2 [3]:[0]:[128]:[2001:db8:1::a] label 100 l2vpn evpn
+2026/11/29 03:12:02 BGP: [WEV7K-2GAQ5] u1:s1 send UPDATE len 137 (max message len: 65535) numpfx 1
+2026/11/29 03:12:02 BGP: [NNG4V-WFG7M] u1:s1 2001:db8:ff:ff::1 send UPDATE w/ mp_nexthop 2001:db8:1::a
+2026/11/29 03:12:02 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for L2VPN EVPN from 2001:db8:ff:ff::1 in vrf default
+2026/11/29 03:12:02 BGP: [XXWBM-V772F] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.1, clusterlist 10.0.0.254, path
+2026/11/29 03:12:02 BGP: [RZMGQ-A03CG] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE about RD 10.0.0.1:2 [2]:[0]:[48]:[02:00:00:00:00:0a] label 100 l2vpn evpn -- DENIED due to: originator is us;
+2026/11/29 03:12:02 BGP: [XXWBM-V772F] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.1, clusterlist 10.0.0.254, pmsi tnltype 6, path
+2026/11/29 03:12:02 BGP: [RZMGQ-A03CG] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE about RD 10.0.0.1:2 [3]:[0]:[128]:[2001:db8:1::a] l2vpn evpn -- DENIED due to: originator is us;
+2026/11/29 03:12:03 BGP: [XXWBM-V772F] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, clusterlist 10.0.0.254, pmsi tnltype 6, path
+2026/11/29 03:12:03 BGP: [YCKEM-GB33T] 2001:db8:ff:ff::1(interop-rr) rcvd RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn
+2026/11/29 03:12:03 BGP: [HXW3G-K1M2A] sendmsg_zebra_rnh: sending cmd ZEBRA_NEXTHOP_REGISTER for 2001:db8:4::d/128 (vrf VRF default)
+2026/11/29 03:12:03 BGP: [XXWBM-V772F] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, clusterlist 10.0.0.254, path
+2026/11/29 03:12:03 BGP: [YCKEM-GB33T] 2001:db8:ff:ff::1(interop-rr) rcvd RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 100 l2vpn evpn
+2026/11/29 03:12:03 BGP: [WTJQB-H1EZQ] default (0): Installing EVPN [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] route in VNI 100 IP/MAC table
+2026/11/29 03:12:03 BGP: [WTJQB-H1EZQ] default (0): Installing EVPN [3]:[0]:[128]:[2001:db8:4::d] route in VNI 100 IP/MAC table
+2026/11/29 03:12:03 BGP: [KPK7M-B9FAF] BGP announcing evpn route [2]:[0]:[48]:[02:00:00:00:00:0d](VRF default) with dest 0x581010a85050 and flags 0x400 to zebra
+2026/11/29 03:12:03 BGP: [PY8JJ-TE0HM] Tx ADD MACIP, VNI 100 MAC 02:00:00:00:00:0d IP (null) flags 0x0 seq 0 remote VTEP 2001:db8:4::d esi -
+2026/11/29 03:12:03 BGP: [KPK7M-B9FAF] BGP announcing evpn route [2]:[0]:[48]:[00:00:00:00:00:00]:[128]:[2001:db8:100::d](VRF default) with dest 0x581010a84810 and flags 0x400 to zebra
+2026/11/29 03:12:03 BGP: [PY8JJ-TE0HM] Tx ADD MACIP, VNI 100 MAC 02:00:00:00:00:0d IP 2001:db8:100::d flags 0x0 seq 0 remote VTEP 2001:db8:4::d esi -
+2026/11/29 03:12:03 BGP: [KPK7M-B9FAF] BGP announcing evpn route [3]:[0]:[128]:[2001:db8:4::d](VRF default) with dest 0x581010a84b60 and flags 0x400 to zebra
+2026/11/29 03:12:03 BGP: [VANZX-EVEQ3] Tx ADD Remote VTEP, VNI 100 (flood control 0) remote VTEP 2001:db8:4::d
+2026/11/29 03:12:03 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:4::d]
+2026/11/29 03:12:03 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:4::d], selected=0x581010a273c0
+2026/11/29 03:12:03 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d]
+2026/11/29 03:12:03 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], selected=0x581010a84e30
+2026/11/29 03:12:21 BGP: [PAPP6-VDAWM] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE about RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn -- withdrawn
+2026/11/29 03:12:21 BGP: [K7P35-81YTJ] default (0): Uninstalling EVPN [3]:[0]:[128]:[2001:db8:4::d] route from VNI 100 IP/MAC table
+2026/11/29 03:12:21 BGP: [PAPP6-VDAWM] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE about RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 0 l2vpn evpn -- withdrawn
+2026/11/29 03:12:21 BGP: [K7P35-81YTJ] default (0): Uninstalling EVPN [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] route from VNI 100 IP/MAC table
+2026/11/29 03:12:21 BGP: [KPK7M-B9FAF] BGP withdrawing evpn route [3]:[0]:[128]:[2001:db8:4::d](VRF default) with dest 0x581010a84b60 and flags 0x800 to zebra
+2026/11/29 03:12:21 BGP: [VANZX-EVEQ3] Tx DEL Remote VTEP, VNI 100 (flood control 1) remote VTEP 2001:db8:4::d
+2026/11/29 03:12:21 BGP: [KPK7M-B9FAF] BGP withdrawing evpn route [2]:[0]:[48]:[00:00:00:00:00:00]:[128]:[2001:db8:100::d](VRF default) with dest 0x581010a84810 and flags 0x800 to zebra
+2026/11/29 03:12:21 BGP: [PY8JJ-TE0HM] Tx DEL MACIP, VNI 100 MAC 02:00:00:00:00:0d IP 2001:db8:100::d flags 0x0 seq 0 remote VTEP 2001:db8:4::d esi -
+2026/11/29 03:12:21 BGP: [KPK7M-B9FAF] BGP withdrawing evpn route [2]:[0]:[48]:[02:00:00:00:00:0d](VRF default) with dest 0x581010a85050 and flags 0x800 to zebra
+2026/11/29 03:12:21 BGP: [PY8JJ-TE0HM] Tx DEL MACIP, VNI 100 MAC 02:00:00:00:00:0d IP (null) flags 0x0 seq 0 remote VTEP 2001:db8:4::d esi -
+2026/11/29 03:12:21 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:4::d]
+2026/11/29 03:12:21 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d]
+2026/11/29 03:12:21 BGP: [HXW3G-K1M2A] sendmsg_zebra_rnh: sending cmd ZEBRA_NEXTHOP_UNREGISTER for 2001:db8:4::d/128 (vrf VRF default)
+2026/11/29 03:12:30 BGP: [XXWBM-V772F] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, clusterlist 10.0.0.254, pmsi tnltype 6, path
+2026/11/29 03:12:30 BGP: [YCKEM-GB33T] 2001:db8:ff:ff::1(interop-rr) rcvd RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn
+2026/11/29 03:12:30 BGP: [HXW3G-K1M2A] sendmsg_zebra_rnh: sending cmd ZEBRA_NEXTHOP_REGISTER for 2001:db8:4::d/128 (vrf VRF default)
+2026/11/29 03:12:30 BGP: [XXWBM-V772F] 2001:db8:ff:ff::1(interop-rr) rcvd UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, clusterlist 10.0.0.254, path
+2026/11/29 03:12:30 BGP: [YCKEM-GB33T] 2001:db8:ff:ff::1(interop-rr) rcvd RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 100 l2vpn evpn
+2026/11/29 03:12:30 BGP: [WTJQB-H1EZQ] default (0): Installing EVPN [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] route in VNI 100 IP/MAC table
+2026/11/29 03:12:30 BGP: [WTJQB-H1EZQ] default (0): Installing EVPN [3]:[0]:[128]:[2001:db8:4::d] route in VNI 100 IP/MAC table
+2026/11/29 03:12:30 BGP: [KPK7M-B9FAF] BGP announcing evpn route [2]:[0]:[48]:[02:00:00:00:00:0d](VRF default) with dest 0x581010a636b0 and flags 0x400 to zebra
+2026/11/29 03:12:30 BGP: [PY8JJ-TE0HM] Tx ADD MACIP, VNI 100 MAC 02:00:00:00:00:0d IP (null) flags 0x0 seq 0 remote VTEP 2001:db8:4::d esi -
+2026/11/29 03:12:30 BGP: [KPK7M-B9FAF] BGP announcing evpn route [2]:[0]:[48]:[00:00:00:00:00:00]:[128]:[2001:db8:100::d](VRF default) with dest 0x581010a85850 and flags 0x400 to zebra
+2026/11/29 03:12:30 BGP: [PY8JJ-TE0HM] Tx ADD MACIP, VNI 100 MAC 02:00:00:00:00:0d IP 2001:db8:100::d flags 0x0 seq 0 remote VTEP 2001:db8:4::d esi -
+2026/11/29 03:12:30 BGP: [KPK7M-B9FAF] BGP announcing evpn route [3]:[0]:[128]:[2001:db8:4::d](VRF default) with dest 0x581010a84fb0 and flags 0x400 to zebra
+2026/11/29 03:12:30 BGP: [VANZX-EVEQ3] Tx ADD Remote VTEP, VNI 100 (flood control 0) remote VTEP 2001:db8:4::d
+2026/11/29 03:12:30 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:4::d]
+2026/11/29 03:12:30 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:4::d], selected=0x581010a863f0
+2026/11/29 03:12:30 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d]
+2026/11/29 03:12:30 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], selected=0x581010a84810

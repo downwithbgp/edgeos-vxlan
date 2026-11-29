@@ -1,0 +1,40 @@
+T00-ipv4-absence	PASS	only loopback IPv4; underlay, BGP and VTEP addresses are IPv6
+T01-bgp-sessions	PASS	two initial IPv6 BGP sessions established via route reflector
+T02-type3-origination	PASS	vtep-b type 3 imported with IPv6 originator
+T03-type3-vtep-next-hop	PASS	type 3 carries IPv6 VTEP address
+T04-flood-list-ab	PASS	vtep-a has one HER destination (vtep-b), no duplicate
+T01b-bgp-session-c	PASS	vtep-c IPv6 BGP session established on arrival
+T05-type3-arrival	PASS	vtep-c type 3 imported after arrival
+T06-flood-arrival	PASS	vtep-c added to HER flood lists on a and b
+T07-known-unicast	PASS	all six ordered endpoint pairs forwarded
+T08-remote-mac-programming	PASS	zebra installed every remote MAC with the correct IPv6 VTEP
+T09-tcp	PASS	200000-byte TCP transfer a->b with ACK
+T10-tcp-reverse	PASS	200000-byte TCP transfer b->a with ACK
+T11-udp	PASS	20 IPv6 UDP datagrams a->c delivered
+T12-ipv6-multicast	PASS	all-nodes multicast reached 4 peers
+T13-broadcast	PASS	outer=2 b=1 c=1; one copy per remote VTEP
+T14-unknown-unicast	PASS	outer=2 b=1 c=1; flooded to both remote VTEPs
+T15-outer-ipv6-vxlan	PASS	outer IPv6 VXLAN to vtep-c with VNI 100 and inner MAC
+T16-inner-ethernet	PASS	inner Ethernet/IPv6 traffic captured on access port
+T17-bgp-update-decode	PASS	type 2/3, IPv6 next hop and RT decoded from BGP UPDATEs
+T18-vni-signaling	PASS	VNI 100 signaled in EVPN NLRI/attributes
+T19-netlink-flood	PASS	flood append request has all-zero MAC, IPv6 dst, NDA_SRC_VNI
+T20-netlink-remote-mac	PASS	remote MAC replace has EXT_LEARNED, NUD_REACHABLE and NDA_MASTER
+T21-vni2-forwarding	PASS	VNI 200 endpoint pair forwarded
+T22-vni2-control-plane	PASS	VNI 200 type 2 route and remote MAC present
+T23-vni-isolation	PASS	VNI 100 and VNI 200 FDBs are disjoint
+T24-cross-vni-negative	PASS	frame flooded inside VNI 100 (1) and absent from VNI 200
+T25-rt-negative	PASS	RT 65000:999 route remains in the global RIB but is not imported into VNI 100
+T26-missing-af	PASS	no EVPN type 3 exchanged (session_up=0)
+T27-unreachable-next-hop	PASS	route and FDB stayed installed; delivery failed
+T28-unreachable-recovery	PASS	delivery recovered after removing blackhole
+T29-type3-withdrawal	PASS	vtep-c route and flood destination removed in 0.3s
+T30-type2-withdrawal	PASS	remote MAC from vtep-c removed with the session
+T31-withdrawal-recovery	PASS	vtep-c bgpd restarted and session re-established
+T33-mac-mobility-fdb	PASS	remote MAC replaced with vtep-b after the old route withdrew
+T32-mac-local-learning	PASS	vtep-b discovered the moved MAC locally (fdb=0 evpn=1 carrier=1)
+T34-mac-mobility-community	PASS	MAC Mobility extended community observed
+T35-mac-mobility-traffic	PASS	tenant traffic followed the MAC to vtep-b
+T36-bgpd-restart	PASS	session recovered and remote MAC re-installed (55% ping loss, 7.4s window)
+T37-graceful-restart	INFO	no graceful-restart capability observed (default policy)
+T38-resources	INFO	x86_64 reference RSS/PSS and binary sizes recorded

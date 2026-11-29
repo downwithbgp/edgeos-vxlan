@@ -1,0 +1,22 @@
+process\trss_kb\tpss_kb
+rr-zebra	11088	6322
+rr-bgpd	15792	10318
+vtep-a-zebra	11504	6591
+vtep-a-bgpd	15808	10117
+vtep-b-zebra	11484	6499
+vtep-b-bgpd	15556	9989
+vtep-c-zebra	11528	6494
+vtep-c-bgpd	15620	10021
+
+binary_bytes:
+/usr/lib/frr/zebra	8029072
+/usr/lib/frr/bgpd	15015952
+/usr/bin/vtysh	19574088
+
+library_footprint:
+0	/usr/lib/x86_64-linux-gnu/libfrr.so
+0	/usr/lib/x86_64-linux-gnu/libfrr.so.0
+7508	/usr/lib/x86_64-linux-gnu/libfrr.so.0.0.0
+0	/usr/lib/x86_64-linux-gnu/libyang.so
+0	/usr/lib/x86_64-linux-gnu/libyang.so.3
+1432	/usr/lib/x86_64-linux-gnu/libyang.so.3.9.14

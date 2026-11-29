@@ -1,0 +1,360 @@
+# IPv6-only BGP EVPN reference fabric
+
+Namespaces: evrrref01 evvaref01 evvbref01 evvcref01 evearef01 evebref01 evecref01
+Pathspaces: rr=rrref01 va=varef01 vb=vbref01 vc=vcref01
+
+Underlay (IPv6-only, routed):
+  vtep-a: 2001:db8:1::a/64 via 2001:db8:1::1
+  vtep-b: 2001:db8:2::b/64 via 2001:db8:2::1
+  vtep-c: 2001:db8:3::c/64 via 2001:db8:3::1
+  rr:     2001:db8:1::1/64, 2001:db8:2::1/64, 2001:db8:3::1/64, 2001:db8:ff:ff::1/128, forwarding=1
+
+Overlay VNI 100:
+  ep-a=2001:db8:100::a 02:00:00:00:00:0a, ep-b=2001:db8:100::b 02:00:00:00:00:0b, ep-c=2001:db8:100::c 02:00:00:00:00:0c
+  VXLAN: id=100 local=<vtep-ip> dstport=4789 nolearning
+  bridge port vxlan100: learning off; bridge IPv6 disabled
+Overlay VNI 200 (isolation control, vtep-a/vtep-b):
+  ep-a2=2001:db8:200::a 02:00:00:00:02:0a, ep-b2=2001:db8:200::b 02:00:00:00:02:0b
+
+## evrrref01
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00 promiscuity 0  allmulti 0 minmtu 0 maxmtu 0 addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+2: r-a@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether c6:99:fb:da:01:c3 brd ff:ff:ff:ff:ff:ff link-netns evvaref01 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+3: r-b@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 3a:c3:48:88:4b:21 brd ff:ff:ff:ff:ff:ff link-netns evvbref01 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+4: r-c@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether ca:d0:a2:91:7a:50 brd ff:ff:ff:ff:ff:ff link-netns evvcref01 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN qlen 1000
+    inet6 2001:db8:ff:ff::1/128 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: r-a: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP qlen 1000
+    inet6 2001:db8:1::1/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::c499:fbff:feda:1c3/64 scope link tentative
+       valid_lft forever preferred_lft forever
+3: r-b@r-a: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP qlen 1000
+    inet6 2001:db8:2::1/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::38c3:48ff:fe88:4b21/64 scope link tentative
+       valid_lft forever preferred_lft forever
+4: r-c@r-a: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP qlen 1000
+    inet6 2001:db8:3::1/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::c8d0:a2ff:fe91:7a50/64 scope link tentative
+       valid_lft forever preferred_lft forever
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+
+2001:db8:1::/64 dev r-a proto kernel metric 256 pref medium
+2001:db8:2::/64 dev r-b proto kernel metric 256 pref medium
+2001:db8:3::/64 dev r-c proto kernel metric 256 pref medium
+2001:db8:ff:ff::1 dev lo proto kernel metric 256 pref medium
+fe80::/64 dev r-a proto kernel metric 256 pref medium
+fe80::/64 dev r-b proto kernel metric 256 pref medium
+fe80::/64 dev r-c proto kernel metric 256 pref medium
+
+## evvaref01
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00 promiscuity 0  allmulti 0 minmtu 0 maxmtu 0 addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+2: a-u@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether d6:d2:9f:95:d5:90 brd ff:ff:ff:ff:ff:ff link-netns evrrref01 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+3: br100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:01:0a brd ff:ff:ff:ff:ff:ff promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    bridge forward_delay 1500 hello_time 200 max_age 2000 ageing_time 30000 stp_state 0 priority 32768 vlan_filtering 0 vlan_protocol 802.1Q bridge_id 8000.2:0:0:0:1:a designated_root 8000.2:0:0:0:1:a root_port 0 root_path_cost 0 topology_change 0 topology_change_detected 0 hello_timer    0.00 tcn_timer    0.00 topology_change_timer    0.00 gc_timer  299.66 vlan_default_pvid 1 vlan_stats_enabled 0 vlan_stats_per_port 0 group_fwd_mask 0 group_address 01:80:c2:00:00:00 mcast_snooping 0 no_linklocal_learn 0 mcast_vlan_snooping 0 mcast_router 1 mcast_query_use_ifaddr 0 mcast_querier 0 mcast_hash_elasticity 16 mcast_hash_max 4096 mcast_last_member_count 2 mcast_startup_query_count 2 mcast_last_member_interval 100 mcast_membership_interval 26000 mcast_querier_interval 25500 mcast_query_interval 12500 mcast_query_response_interval 1000 mcast_startup_query_interval 3125 mcast_stats_enabled 0 mcast_igmp_version 2 mcast_mld_version 1 nf_call_iptables 0 nf_call_ip6tables 0 nf_call_arptables 0 addrgenmode none numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+info: Using default fan map value (33)
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br100 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether f2:cb:17:59:fb:e8 brd ff:ff:ff:ff:ff:ff promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    vxlan id 100 local 2001:db8:1::a srcport 0 0 dstport 4789 nolearning ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning off flood on port_id 0x8001 port_no 0x1 designated_port 32769 designated_cost 0 designated_bridge 8000.2:0:0:0:1:a designated_root 8000.2:0:0:0:1:a hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.57 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+5: a-ep@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br100 state UP mode DEFAULT group default qlen 1000
+    link/ether 6e:de:af:7f:ef:a4 brd ff:ff:ff:ff:ff:ff link-netns evearef01 promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    veth
+    bridge_slave state forwarding priority 32 cost 2 hairpin off guard off root_block off fastleave off learning on flood on port_id 0x8002 port_no 0x2 designated_port 32770 designated_cost 0 designated_bridge 8000.2:0:0:0:1:a designated_root 8000.2:0:0:0:1:a hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.70 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+6: br200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:02:1a brd ff:ff:ff:ff:ff:ff promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    bridge forward_delay 1500 hello_time 200 max_age 2000 ageing_time 30000 stp_state 0 priority 32768 vlan_filtering 0 vlan_protocol 802.1Q bridge_id 8000.2:0:0:0:2:1a designated_root 8000.2:0:0:0:2:1a root_port 0 root_path_cost 0 topology_change 0 topology_change_detected 0 hello_timer    0.00 tcn_timer    0.00 topology_change_timer    0.00 gc_timer  299.95 vlan_default_pvid 1 vlan_stats_enabled 0 vlan_stats_per_port 0 group_fwd_mask 0 group_address 01:80:c2:00:00:00 mcast_snooping 0 no_linklocal_learn 0 mcast_vlan_snooping 0 mcast_router 1 mcast_query_use_ifaddr 0 mcast_querier 0 mcast_hash_elasticity 16 mcast_hash_max 4096 mcast_last_member_count 2 mcast_startup_query_count 2 mcast_last_member_interval 100 mcast_membership_interval 26000 mcast_querier_interval 25500 mcast_query_interval 12500 mcast_query_response_interval 1000 mcast_startup_query_interval 3125 mcast_stats_enabled 0 mcast_igmp_version 2 mcast_mld_version 1 nf_call_iptables 0 nf_call_ip6tables 0 nf_call_arptables 0 addrgenmode none numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+7: vxlan200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br200 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether e2:9f:d9:d4:cf:65 brd ff:ff:ff:ff:ff:ff promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    vxlan id 200 local 2001:db8:1::a srcport 0 0 dstport 4789 nolearning ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning off flood on port_id 0x8001 port_no 0x1 designated_port 32769 designated_cost 0 designated_bridge 8000.2:0:0:0:2:1a designated_root 8000.2:0:0:0:2:1a hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.86 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+8: a-ep2@if3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br200 state UP mode DEFAULT group default qlen 1000
+    link/ether fe:6c:4c:69:a5:07 brd ff:ff:ff:ff:ff:ff link-netns evearef01 promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    veth
+    bridge_slave state forwarding priority 32 cost 2 hairpin off guard off root_block off fastleave off learning on flood on port_id 0x8002 port_no 0x2 designated_port 32770 designated_cost 0 designated_bridge 8000.2:0:0:0:2:1a designated_root 8000.2:0:0:0:2:1a hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.94 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN qlen 1000
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: a-u: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP qlen 1000
+    inet6 2001:db8:1::a/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::d4d2:9fff:fe95:d590/64 scope link tentative
+       valid_lft forever preferred_lft forever
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 state UNKNOWN qlen 1000
+    inet6 fe80::f0cb:17ff:fe59:fbe8/64 scope link tentative
+       valid_lft forever preferred_lft forever
+7: vxlan200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 state UNKNOWN qlen 1000
+    inet6 fe80::e09f:d9ff:fed4:cf65/64 scope link tentative
+       valid_lft forever preferred_lft forever
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+
+2001:db8:1::/64 dev a-u proto kernel metric 256 pref medium
+fe80::/64 dev a-u proto kernel metric 256 pref medium
+fe80::/64 dev vxlan100 proto kernel metric 256 pref medium
+fe80::/64 dev vxlan200 proto kernel metric 256 pref medium
+default via 2001:db8:1::1 dev a-u metric 1024 pref medium
+
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 100
+5: a-ep@a-u: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 2
+7: vxlan200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br200 state forwarding priority 32 cost 100
+8: a-ep2@br100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br200 state forwarding priority 32 cost 2
+33:33:00:00:00:01 dev br100 self permanent
+01:00:5e:00:00:01 dev br100 self permanent
+02:00:00:00:01:0a dev br100 vlan 1 used 0/0 master br100 permanent
+02:00:00:00:01:0a dev br100 used 0/0 master br100 permanent
+f2:cb:17:59:fb:e8 dev vxlan100 vlan 1 used 0/0 master br100 permanent
+f2:cb:17:59:fb:e8 dev vxlan100 used 0/0 master br100 permanent
+02:00:00:00:00:0a dev a-ep used 0/0 master br100
+6e:de:af:7f:ef:a4 dev a-ep vlan 1 used 0/0 master br100 permanent
+6e:de:af:7f:ef:a4 dev a-ep used 0/0 master br100 permanent
+33:33:00:00:00:01 dev a-ep self permanent
+01:00:5e:00:00:01 dev a-ep self permanent
+
+## evvbref01
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00 promiscuity 0  allmulti 0 minmtu 0 maxmtu 0 addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+2: b-u@if3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether fe:78:26:c5:d6:bd brd ff:ff:ff:ff:ff:ff link-netns evrrref01 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+3: br100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:01:0b brd ff:ff:ff:ff:ff:ff promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    bridge forward_delay 1500 hello_time 200 max_age 2000 ageing_time 30000 stp_state 0 priority 32768 vlan_filtering 0 vlan_protocol 802.1Q bridge_id 8000.2:0:0:0:1:b designated_root 8000.2:0:0:0:1:b root_port 0 root_path_cost 0 topology_change 0 topology_change_detected 0 hello_timer    0.00 tcn_timer    0.00 topology_change_timer    0.00 gc_timer  299.68 vlan_default_pvid 1 vlan_stats_enabled 0 vlan_stats_per_port 0 group_fwd_mask 0 group_address 01:80:c2:00:00:00 mcast_snooping 0 no_linklocal_learn 0 mcast_vlan_snooping 0 mcast_router 1 mcast_query_use_ifaddr 0 mcast_querier 0 mcast_hash_elasticity 16 mcast_hash_max 4096 mcast_last_member_count 2 mcast_startup_query_count 2 mcast_last_member_interval 100 mcast_membership_interval 26000 mcast_querier_interval 25500 mcast_query_interval 12500 mcast_query_response_interval 1000 mcast_startup_query_interval 3125 mcast_stats_enabled 0 mcast_igmp_version 2 mcast_mld_version 1 nf_call_iptables 0 nf_call_ip6tables 0 nf_call_arptables 0 addrgenmode none numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+info: Using default fan map value (33)
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br100 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether 92:69:0d:69:1f:38 brd ff:ff:ff:ff:ff:ff promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    vxlan id 100 local 2001:db8:2::b srcport 0 0 dstport 4789 nolearning ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning off flood on port_id 0x8001 port_no 0x1 designated_port 32769 designated_cost 0 designated_bridge 8000.2:0:0:0:1:b designated_root 8000.2:0:0:0:1:b hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.60 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+5: b-ep@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br100 state UP mode DEFAULT group default qlen 1000
+    link/ether fa:08:34:8a:56:e0 brd ff:ff:ff:ff:ff:ff link-netns evebref01 promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    veth
+    bridge_slave state forwarding priority 32 cost 2 hairpin off guard off root_block off fastleave off learning on flood on port_id 0x8002 port_no 0x2 designated_port 32770 designated_cost 0 designated_bridge 8000.2:0:0:0:1:b designated_root 8000.2:0:0:0:1:b hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.71 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+6: m-ep@if3: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1400 qdisc noqueue master br100 state DOWN mode DEFAULT group default qlen 1000
+    link/ether 22:5d:60:8e:4b:5e brd ff:ff:ff:ff:ff:ff link-netns evecref01 promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    veth
+    bridge_slave state disabled priority 32 cost 2 hairpin off guard off root_block off fastleave off learning on flood on port_id 0x8003 port_no 0x3 designated_port 32771 designated_cost 0 designated_bridge 8000.2:0:0:0:1:b designated_root 8000.2:0:0:0:1:b hold_timer    0.00 message_age_timer    0.00 forward_delay_timer    0.00 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+7: br200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:02:1b brd ff:ff:ff:ff:ff:ff promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    bridge forward_delay 1500 hello_time 200 max_age 2000 ageing_time 30000 stp_state 0 priority 32768 vlan_filtering 0 vlan_protocol 802.1Q bridge_id 8000.2:0:0:0:2:1b designated_root 8000.2:0:0:0:2:1b root_port 0 root_path_cost 0 topology_change 0 topology_change_detected 0 hello_timer    0.00 tcn_timer    0.00 topology_change_timer    0.00 gc_timer  299.95 vlan_default_pvid 1 vlan_stats_enabled 0 vlan_stats_per_port 0 group_fwd_mask 0 group_address 01:80:c2:00:00:00 mcast_snooping 0 no_linklocal_learn 0 mcast_vlan_snooping 0 mcast_router 1 mcast_query_use_ifaddr 0 mcast_querier 0 mcast_hash_elasticity 16 mcast_hash_max 4096 mcast_last_member_count 2 mcast_startup_query_count 2 mcast_last_member_interval 100 mcast_membership_interval 26000 mcast_querier_interval 25500 mcast_query_interval 12500 mcast_query_response_interval 1000 mcast_startup_query_interval 3125 mcast_stats_enabled 0 mcast_igmp_version 2 mcast_mld_version 1 nf_call_iptables 0 nf_call_ip6tables 0 nf_call_arptables 0 addrgenmode none numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+8: vxlan200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br200 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether b2:d6:db:af:be:2a brd ff:ff:ff:ff:ff:ff promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    vxlan id 200 local 2001:db8:2::b srcport 0 0 dstport 4789 nolearning ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning off flood on port_id 0x8001 port_no 0x1 designated_port 32769 designated_cost 0 designated_bridge 8000.2:0:0:0:2:1b designated_root 8000.2:0:0:0:2:1b hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.88 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+9: b-ep2@if3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br200 state UP mode DEFAULT group default qlen 1000
+    link/ether b2:35:f2:e9:50:6e brd ff:ff:ff:ff:ff:ff link-netns evebref01 promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    veth
+    bridge_slave state forwarding priority 32 cost 2 hairpin off guard off root_block off fastleave off learning on flood on port_id 0x8002 port_no 0x2 designated_port 32770 designated_cost 0 designated_bridge 8000.2:0:0:0:2:1b designated_root 8000.2:0:0:0:2:1b hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.94 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN qlen 1000
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: b-u@br100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP qlen 1000
+    inet6 2001:db8:2::b/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::fc78:26ff:fec5:d6bd/64 scope link tentative
+       valid_lft forever preferred_lft forever
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 state UNKNOWN qlen 1000
+    inet6 fe80::9069:dff:fe69:1f38/64 scope link tentative
+       valid_lft forever preferred_lft forever
+8: vxlan200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 state UNKNOWN qlen 1000
+    inet6 fe80::b0d6:dbff:feaf:be2a/64 scope link tentative
+       valid_lft forever preferred_lft forever
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+
+2001:db8:2::/64 dev b-u proto kernel metric 256 pref medium
+fe80::/64 dev b-u proto kernel metric 256 pref medium
+fe80::/64 dev vxlan100 proto kernel metric 256 pref medium
+fe80::/64 dev vxlan200 proto kernel metric 256 pref medium
+default via 2001:db8:2::1 dev b-u metric 1024 pref medium
+
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 100
+5: b-ep@b-u: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 2
+6: m-ep@br100: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1400 master br100 state disabled priority 32 cost 2
+8: vxlan200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br200 state forwarding priority 32 cost 100
+9: b-ep2@br100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br200 state forwarding priority 32 cost 2
+33:33:00:00:00:01 dev br100 self permanent
+01:00:5e:00:00:01 dev br100 self permanent
+02:00:00:00:01:0b dev br100 vlan 1 used 0/0 master br100 permanent
+02:00:00:00:01:0b dev br100 used 0/0 master br100 permanent
+92:69:0d:69:1f:38 dev vxlan100 vlan 1 used 0/0 master br100 permanent
+92:69:0d:69:1f:38 dev vxlan100 used 0/0 master br100 permanent
+02:00:00:00:00:0b dev b-ep used 0/0 master br100
+fa:08:34:8a:56:e0 dev b-ep vlan 1 used 0/0 master br100 permanent
+fa:08:34:8a:56:e0 dev b-ep used 0/0 master br100 permanent
+33:33:00:00:00:01 dev b-ep self permanent
+01:00:5e:00:00:01 dev b-ep self permanent
+22:5d:60:8e:4b:5e dev m-ep vlan 1 used 0/0 master br100 permanent
+22:5d:60:8e:4b:5e dev m-ep used 0/0 master br100 permanent
+33:33:00:00:00:01 dev m-ep self permanent
+01:00:5e:00:00:01 dev m-ep self permanent
+
+## evvcref01
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00 promiscuity 0  allmulti 0 minmtu 0 maxmtu 0 addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+2: c-u@if4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 0a:3e:c9:cc:57:2d brd ff:ff:ff:ff:ff:ff link-netns evrrref01 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+3: br100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:01:0c brd ff:ff:ff:ff:ff:ff promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    bridge forward_delay 1500 hello_time 200 max_age 2000 ageing_time 30000 stp_state 0 priority 32768 vlan_filtering 0 vlan_protocol 802.1Q bridge_id 8000.2:0:0:0:1:c designated_root 8000.2:0:0:0:1:c root_port 0 root_path_cost 0 topology_change 0 topology_change_detected 0 hello_timer    0.00 tcn_timer    0.00 topology_change_timer    0.00 gc_timer  299.70 vlan_default_pvid 1 vlan_stats_enabled 0 vlan_stats_per_port 0 group_fwd_mask 0 group_address 01:80:c2:00:00:00 mcast_snooping 0 no_linklocal_learn 0 mcast_vlan_snooping 0 mcast_router 1 mcast_query_use_ifaddr 0 mcast_querier 0 mcast_hash_elasticity 16 mcast_hash_max 4096 mcast_last_member_count 2 mcast_startup_query_count 2 mcast_last_member_interval 100 mcast_membership_interval 26000 mcast_querier_interval 25500 mcast_query_interval 12500 mcast_query_response_interval 1000 mcast_startup_query_interval 3125 mcast_stats_enabled 0 mcast_igmp_version 2 mcast_mld_version 1 nf_call_iptables 0 nf_call_ip6tables 0 nf_call_arptables 0 addrgenmode none numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+info: Using default fan map value (33)
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br100 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether d6:7b:08:89:ba:bc brd ff:ff:ff:ff:ff:ff promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    vxlan id 100 local 2001:db8:3::c srcport 0 0 dstport 4789 nolearning ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning off flood on port_id 0x8001 port_no 0x1 designated_port 32769 designated_cost 0 designated_bridge 8000.2:0:0:0:1:c designated_root 8000.2:0:0:0:1:c hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.61 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+5: c-ep@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br100 state UP mode DEFAULT group default qlen 1000
+    link/ether d2:5e:c2:e8:e4:01 brd ff:ff:ff:ff:ff:ff link-netns evecref01 promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    veth
+    bridge_slave state forwarding priority 32 cost 2 hairpin off guard off root_block off fastleave off learning on flood on port_id 0x8002 port_no 0x2 designated_port 32770 designated_cost 0 designated_bridge 8000.2:0:0:0:1:c designated_root 8000.2:0:0:0:1:c hold_timer    0.00 message_age_timer    0.00 forward_delay_timer   14.71 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN qlen 1000
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: c-u@vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP qlen 1000
+    inet6 2001:db8:3::c/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::83e:c9ff:fecc:572d/64 scope link tentative
+       valid_lft forever preferred_lft forever
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 state UNKNOWN qlen 1000
+    inet6 fe80::d47b:8ff:fe89:babc/64 scope link tentative
+       valid_lft forever preferred_lft forever
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+
+2001:db8:3::/64 dev c-u proto kernel metric 256 pref medium
+fe80::/64 dev c-u proto kernel metric 256 pref medium
+fe80::/64 dev vxlan100 proto kernel metric 256 pref medium
+default via 2001:db8:3::1 dev c-u metric 1024 pref medium
+
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 100
+5: c-ep@c-u: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 2
+33:33:00:00:00:01 dev br100 self permanent
+01:00:5e:00:00:01 dev br100 self permanent
+02:00:00:00:01:0c dev br100 vlan 1 used 0/0 master br100 permanent
+02:00:00:00:01:0c dev br100 used 0/0 master br100 permanent
+d6:7b:08:89:ba:bc dev vxlan100 vlan 1 used 0/0 master br100 permanent
+d6:7b:08:89:ba:bc dev vxlan100 used 0/0 master br100 permanent
+02:00:00:00:00:0c dev c-ep used 0/0 master br100
+d2:5e:c2:e8:e4:01 dev c-ep vlan 1 used 0/0 master br100 permanent
+d2:5e:c2:e8:e4:01 dev c-ep used 0/0 master br100 permanent
+33:33:00:00:00:01 dev c-ep self permanent
+01:00:5e:00:00:01 dev c-ep self permanent
+
+## evearef01
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00 promiscuity 0  allmulti 0 minmtu 0 maxmtu 0 addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+2: ea0@if5: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:00:0a brd ff:ff:ff:ff:ff:ff link-netns evvaref01 promiscuity 1  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+3: ea2@if8: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:02:0a brd ff:ff:ff:ff:ff:ff link-netns evvaref01 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN qlen 1000
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: ea0@if5: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1400 state UP qlen 1000
+    inet6 2001:db8:100::a/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::ff:fe00:a/64 scope link tentative
+       valid_lft forever preferred_lft forever
+3: ea2@if8: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 state UP qlen 1000
+    inet6 2001:db8:200::a/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::ff:fe00:20a/64 scope link tentative
+       valid_lft forever preferred_lft forever
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+
+2001:db8:100::/64 dev ea0 proto kernel metric 256 pref medium
+2001:db8:200::/64 dev ea2 proto kernel metric 256 pref medium
+fe80::/64 dev ea0 proto kernel metric 256 pref medium
+fe80::/64 dev ea2 proto kernel metric 256 pref medium
+
+## evebref01
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00 promiscuity 0  allmulti 0 minmtu 0 maxmtu 0 addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+2: eb0@if5: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:00:0b brd ff:ff:ff:ff:ff:ff link-netns evvbref01 promiscuity 1  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+3: eb2@if9: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:02:0b brd ff:ff:ff:ff:ff:ff link-netns evvbref01 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN qlen 1000
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: eb0@if5: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1400 state UP qlen 1000
+    inet6 2001:db8:100::b/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::ff:fe00:b/64 scope link tentative
+       valid_lft forever preferred_lft forever
+3: eb2@if9: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 state UP qlen 1000
+    inet6 2001:db8:200::b/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::ff:fe00:20b/64 scope link tentative
+       valid_lft forever preferred_lft forever
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+
+2001:db8:100::/64 dev eb0 proto kernel metric 256 pref medium
+2001:db8:200::/64 dev eb2 proto kernel metric 256 pref medium
+fe80::/64 dev eb0 proto kernel metric 256 pref medium
+fe80::/64 dev eb2 proto kernel metric 256 pref medium
+
+## evecref01
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00 promiscuity 0  allmulti 0 minmtu 0 maxmtu 0 addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+2: ec-c@if5: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:00:0c brd ff:ff:ff:ff:ff:ff link-netns evvcref01 promiscuity 1  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+3: ec-b@if6: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN mode DEFAULT group default qlen 1000
+    link/ether 02:00:00:00:00:0c brd ff:ff:ff:ff:ff:ff link-netns evvbref01 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN qlen 1000
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: ec-c@if5: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1400 state UP qlen 1000
+    inet6 2001:db8:100::c/64 scope global nodad
+       valid_lft forever preferred_lft forever
+    inet6 fe80::ff:fe00:c/64 scope link tentative
+       valid_lft forever preferred_lft forever
+
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+
+2001:db8:100::/64 dev ec-c proto kernel metric 256 pref medium
+fe80::/64 dev ec-c proto kernel metric 256 pref medium

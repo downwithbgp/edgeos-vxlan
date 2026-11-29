@@ -1,0 +1,30 @@
+# vni2-after-fabric (evvaref01) br200 / vxlan200
+33:33:00:00:00:01 dev br200 self permanent
+01:00:5e:00:00:01 dev br200 self permanent
+02:00:00:00:02:1a dev br200 vlan 1 used 50/50 master br200 permanent
+02:00:00:00:02:1a dev br200 used 50/50 master br200 permanent
+02:00:00:00:02:0b dev vxlan200 vlan 1 used 47/47 extern_learn master br200
+02:00:00:00:02:0b dev vxlan200 used 2/47 extern_learn master br200
+e2:9f:d9:d4:cf:65 dev vxlan200 vlan 1 used 50/50 master br200 permanent
+e2:9f:d9:d4:cf:65 dev vxlan200 used 50/50 master br200 permanent
+00:00:00:00:00:00 dev vxlan200 dst 2001:db8:2::b used 4/47 self permanent
+02:00:00:00:02:0b dev vxlan200 dst 2001:db8:2::b used 2/47 self extern_learn
+02:00:00:00:02:0a dev a-ep2 used 2/2 master br200
+fe:6c:4c:69:a5:07 dev a-ep2 vlan 1 used 50/50 master br200 permanent
+fe:6c:4c:69:a5:07 dev a-ep2 used 50/50 master br200 permanent
+33:33:00:00:00:01 dev a-ep2 self permanent
+01:00:5e:00:00:01 dev a-ep2 self permanent
+
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 100
+5: a-ep@a-u: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br100 state forwarding priority 32 cost 2
+7: vxlan200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br200 state forwarding priority 32 cost 100
+8: a-ep2@br100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 master br200 state forwarding priority 32 cost 2
+
+info: Using default fan map value (33)
+7: vxlan200: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br200 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether e2:9f:d9:d4:cf:65 brd ff:ff:ff:ff:ff:ff promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    vxlan id 200 local 2001:db8:1::a srcport 0 0 dstport 4789 nolearning ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning off flood on port_id 0x8001 port_no 0x1 designated_port 32769 designated_cost 0 designated_bridge 8000.2:0:0:0:2:1a designated_root 8000.2:0:0:0:2:1a hold_timer    0.00 message_age_timer    0.00 forward_delay_timer    0.00 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+
+2001:db8:1::1 dev a-u lladdr c6:99:fb:da:01:c3 router REACHABLE
+fe80::c499:fbff:feda:1c3 dev a-u lladdr c6:99:fb:da:01:c3 router STALE

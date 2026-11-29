@@ -1,0 +1,16 @@
+# GoBGP 3.37.0 EVPN control plane for the plain-Linux VTEP D.
+# This is an interoperability control, not a third FRR speaker.
+[global.config]
+  as = 65000
+  router-id = "10.0.0.4"
+  port = 179
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "2001:db8:ff:ff::1"
+    peer-as = 65000
+  [neighbors.transport.config]
+    local-address = "2001:db8:4::d"
+  [[neighbors.afi-safis]]
+    [neighbors.afi-safis.config]
+      afi-safi-name = "l2vpn-evpn"

@@ -1,0 +1,17 @@
+VNI: 100
+ Type: L2
+ Vlan: 1
+ Bridge: br100
+ Tenant VRF: default
+ VxLAN interface: vxlan100
+ VxLAN ifIndex: 4
+ SVI interface: br100
+ SVI ifIndex: 3
+ Local VTEP IP: 2001:db8:1::a
+ Mcast group: 0.0.0.0
+ Remote VTEPs for this VNI:
+  2001:db8:2::b flood: HER
+ Number of MACs (local and remote) known for this VNI: 2
+ Number of ARPs (IPv4 and IPv6, local and remote) known for this VNI: 0
+ Advertise-gw-macip: No
+ Advertise-svi-macip: No
