@@ -1,0 +1,31 @@
+=== H6 — physical resource characterization and stop thresholds (sanitized) ===
+
+| Point | ER-X RSS / PSS | Threads / fds | CPU | System |
+|---|---|---|---|---|
+| EdgeOS idle (H0) | — | — | ~16.8% busy | MemAvailable 110,232 kB; NAND 124.4 MB free; load 1.50 |
+| FRR startup/idle (H3) | zebra 7,964 / 7,360 kB; bgpd 9,760 / 8,792 kB | 7/47; 4/24 | ~13.5% / 0.8% | NAND 116,768 kB free after 13.7 MB staging |
+| BGP + one VNI + 6 prefixes + traffic (H6) | zebra 7,876 / 7,002 kB; bgpd 9,512 / 8,750 kB | 7/47; 4/25 | 12.0% / 0.3% | MemAvailable 71,344 kB; Shmem 29,508 kB (25.5 MB tmpfs log); Slab 30,200 kB; SUnreclaim 19,132 kB; NAND 117,968 kB free; load 1.73; no OOM |
+
+Additional H6 observations
+  VmHWM                : zebra 8,424 kB; bgpd 10,156 kB
+  CPU idle/softirq     : 95.1% idle, 4.2% softirq (2 CPUs)
+  VNI 5001             : 2 MACs, 5 ARPs, 1 remote VTEP
+  FDB view             : 6 ip-bridge lines / 8 brctl lines
+  Production BGP       : 1 Established session; production links/policy intact
+  Kernel errors        : 0 OOM/call-trace/alignment/watchdog lines
+  NAND                 : 117,968 kB free (tmpfs log, not NAND)
+  /tmp                 : 126,436 kB free
+  No route churn or saturation benchmark was run
+
+Stop thresholds and outcome
+  MemAvailable < 40 MB          : not reached (71,344 kB at the stop)
+  NAND free < 50 MB             : not reached (117,968 kB)
+  tmpfs log > 24 MB             : reached (25.5 MB observed; 32 MB cap); run stopped
+  CPU > 50% sustained           : not reached (~12-14%)
+  OOM / kernel error            : none
+  Daemon exit / production change: none
+  Watchdog                      : 120/600 s independent watchdogs; never fired
+
+The no-MGMTd zebra northbound loop dominates CPU and log growth (~38 KB/s); the core EVPN and
+forwarding work is not the resource limiter. The measured RSS/PSS values are native MIPS values,
+not qemu-emulator values.

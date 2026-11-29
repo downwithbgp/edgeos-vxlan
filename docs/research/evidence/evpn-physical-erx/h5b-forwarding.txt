@@ -1,0 +1,44 @@
+=== H5b — physical IPv6 VXLAN forwarding (sanitized) ===
+
+Reference-side tcpdump on the production LAN VLAN macvlan (PREFIX = production LAN /64)
+  IPv6 PREFIX::5e01.57769 > PREFIX::5e02.4789: VXLAN, vni 5001
+    inner IPv6 2001:db8:50::1 > 2001:db8:50::2: ICMP6 echo request
+  IPv6 PREFIX::5e02.42781 > PREFIX::5e01.4789: VXLAN, vni 5001
+    inner IPv6 2001:db8:50::2 > 2001:db8:50::1: ICMP6 echo reply
+  (5 request/reply pairs; 0% loss; 0.85-1.22 ms)
+
+Forwarding classes
+  IPv6 ND              : NS/NA over VXLAN (tenant ping, multicast test)
+  Known unicast        : tenant IPv6 ping 5/5 and 3/3, 0% loss
+  Unknown unicast      : ARP who-has 192.0.2.99 flooded over VXLAN; no reply (expected)
+  Broadcast            : ICMP 192.0.2.1 -> 192.0.2.255 over VXLAN; no reply (expected)
+  IPv6 multicast       : ff02::1 all-nodes 2/2, 0% loss, +3 duplicates;
+                         replies from ER-X tenant/bridge and reference tenant/bridge
+  TCP                  : HTTP GET /hello.txt -> HTTP/1.0 200, body "physical-erx-vxlan";
+                         inner IPv6 TCP 2001:db8:50::1:35220 -> ::2:8080
+  UDP                  : inner IPv6 UDP 2001:db8:50::1:50583 -> ::2:9999 and echo;
+                         payload "hello-udp"
+  TCP server log       : 2001:db8:50::1 - "GET /hello.txt HTTP/1.1" 200
+  UDP server log       : got b'hello-udp' from 2001:db8:50::1:50583
+
+ER-X counters
+  vxe5                 : 58 RX / 51 TX packets, 0 errors, 15 TX drops
+  mv5                  : 720 RX / 145 TX packets, 0 errors, 568 multicast
+  VNI 5001             : 2 MACs, 5 ARPs, 1 remote VTEP
+
+Capture limitation
+  ER-X AF_PACKET on mv5 returned 0 packets despite the 5/5 pings; the EdgeOS production LAN VLAN
+  macvlan does not expose the VXLAN outer frames to AF_PACKET in the namespace. The
+  reference-side capture plus the ER-X counters/FDB are the physical evidence.
+
+Causal chain
+  local MAC learning (86:d8:cc:5d:07:6f on tne5)
+  -> EVPN type 2/3 advertisement
+  -> remote import (reference FDB 86:d8… dst PREFIX::5e01 self extern_learn)
+  -> zebra FDB programming (Tx RTM_NEWNEIGH family bridge …)
+  -> IPv6 outer VXLAN VNI 5001
+  -> tenant application delivery (ICMP/TCP/UDP/multicast/broadcast)
+
+Production isolation
+  All tenant frames were encapsulated to VNI 5001 between PREFIX::5e01 and PREFIX::5e02.
+  No production route, firewall rule, interface address or Route64 object was changed.

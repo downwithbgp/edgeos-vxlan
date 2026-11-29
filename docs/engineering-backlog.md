@@ -672,8 +672,28 @@ qualification as the next step.
   requirement. The exact target glibc patch level (`2.24-11+deb9u4`) differs from the sysroot
   (`2.24-10`); symbol-version compatibility is verified, patch-level behavior is not.
 * No MIPS-controlled VXLAN forwarding, ER-X RSS/flash measurement, production package or EdgeOS
-  coexistence result exists. The Phase V H0-H7 gates are in
+  coexistence result exists at the Phase IV boundary; the physical Phase V result below supersedes
+  this for the research configuration. The Phase V H0-H7 gates are in
   [`frr-mips-mgmtd-followup.md`](research/frr-mips-mgmtd-followup.md).
+
+**Phase V physical result (2026-11-29).** Phase V was executed on
+`research/physical-erx-evpn`; see [`evpn-physical-erx.md`](research/evpn-physical-erx.md). On the
+physical ER-X, native MIPS FRR 10.7.1 established IPv6 BGP EVPN with an independent FRR 10.7.1
+reference VTEP, originated and received type 3, type 2 MAC-only and type 2 MAC/IP routes,
+programmed the vendor 4.14 VXLAN/bridge FDB (remote MAC, all-zero flood, master/self), and
+forwarded tenant IPv6 ND/ICMP/TCP/UDP/multicast/broadcast over VNI 5001 with 0% loss. This is H
+evidence, Level A, in one isolated namespace with one L2VNI and one reference VTEP; it is not a
+product/reconciler/package qualification. The accepted `--disable-mgmtd` build exhibits a
+persistent northbound notification loop on the target (~13% CPU, ~38 KB/s log, 25.5 MB in ~11 min)
+and is not stable unbounded; the mgmtd+zebra stack remains blocked by the unaligned
+`mgmt_msg_hdr` SIGBUS. The primary next step is the `memcpy`/local-header correction plus a
+runtime-qualified mgmtd build, then a second reference VTEP/mobility/route-churn run and a target
+capture mechanism. Target-specific limitations recorded in the Phase V record:
+`RTNLGRP_TUNNEL`/`RTNLGRP_BRVLAN` EINVAL; no ethtool `NETLINK_GENERIC`; all-device AF_BRIDGE dump
+EINVAL; `ip -f bridge neigh del` MAC syntax; no tcpdump/strace/tc/ethtool; AF_PACKET on the
+switch0.65 macvlan captures 0; one non-fatal `RTM_DELNEIGH` ENOENT during re-add; 15 TX drops on
+`vxe5`. VXLAN/bridge interfaces were manual scaffolding; the MAC/IP NLRI used an identified
+diagnostic SVI/static-neighbor input, not a manual remote FDB.
 
 **Dependencies.** A target-compatible MIPS toolchain/sysroot (the Debian 9.13 crossenv is close),
 readline/ncurses for `mipsel`, FRR 10.7.1 source, the target 4.14.54-UBNT kernel, and an authorized

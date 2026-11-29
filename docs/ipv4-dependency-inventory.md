@@ -128,3 +128,12 @@ Consequences:
 * The existing dual-stack and IPv4 regression coverage was preserved.
 * The new CI and test code is additive; the only CI behavior change is the scoped APT refresh and
   the check-first dataplane tool preparation.
+
+## 8. Phase V physical EVPN note (2026-11-29)
+
+The separately authorized physical ER-X Phase V research dataplane used an IPv6 macvlan underlay
+and an IPv6 tenant network (VNI 5001, `2001:db8:50::/64`). The operator SSH path to the router and
+the dev-host reference container were reached over IPv4, consistent with AUD-20; the experiment
+did not add an IPv4 dataplane dependency and made no product/installer/CLI change. The 2026-11-27
+audit itself did not access the router; the Phase V session was separately authorized and is
+recorded in [`research/evpn-physical-erx.md`](research/evpn-physical-erx.md).

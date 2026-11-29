@@ -1,0 +1,45 @@
+=== H5 — FRR-programmed vendor-kernel FDB and netlink (sanitized) ===
+
+ER-X target kernel (VNI 5001, bridge bre5, VXLAN vxe5)
+  Remote tenant MAC     : da:69:50:1d:88:e4
+                          ip -f bridge neigh show dev vxe5: REACHABLE + external-learn
+                          brctl showmacs bre5: port 2 (vxe5), age 266 s
+                          show evpn mac: Remote VTEP PREFIX::5e02
+  All-zero flood        : 00:00:00:00:00:00, NUD_NOARP|NUD_PERMANENT, VTEP PREFIX::5e02
+  Local tenant MAC      : 86:d8:cc:5d:07:6f on tne5; neighbor 2001:db8:50::1 Active
+  Local bridge/VXLAN    : 16:a9:d8:20:a4:4e PERMANENT
+  Counts                : 6 ip-bridge lines; 8 brctl lines; 2 VNI MACs; 5 VNI ARPs
+
+Reference kernel (VNI 5001, bridge brr5, VXLAN vxr5)
+  86:d8:cc:5d:07:6f vlan 1 extern_learn master brr5
+  86:d8:cc:5d:07:6f extern_learn master brr5
+  86:d8:cc:5d:07:6f dst PREFIX::5e01 self extern_learn
+  00:00:00:00:00:00 dst PREFIX::5e01 self permanent
+  7a:83:6c:3c:44:22 vlan 1 master brr5 permanent
+  Local tenant da:69:50:1d:88:e4 on tnr5; neighbor 2001:db8:50::2 Active
+
+ER-X zebra decoded netlink (representative)
+  Rx RTM_NEWNEIGH AF_BRIDGE IF 6 st 0x2 fl 0x0 MAC 86:d8:cc:5d:07:6f
+  Tx RTM_NEWNEIGH family ipv6 IF bre5 Neigh 2001:db8:50::2 MAC da:69:… flags 0x10 state 0x40
+  Tx RTM_NEWNEIGH family bridge IF vxe5 MAC da:69:… dst PREFIX::5e02 nhg 0 rem
+  Tx RTM_NEWNEIGH family bridge IF vxe5 VNI 5001 MAC 00:00:… VTEP PREFIX::5e02 vid 10
+  Tx RTM_DELNEIGH family bridge IF vxe5 MAC da:69:… dst PREFIX::5e02
+  Tx RTM_DELNEIGH family bridge IF vxe5 VNI 5001 MAC 00:00:… VTEP PREFIX::5e02
+  Rx RTM_NEWNEIGH AF_BRIDGE IF 3 VLAN 1 st 0x2 fl 0x10 MAC da:69:…
+  netlink-dp error: No such file or directory, type=RTM_DELNEIGH (non-fatal, re-added)
+
+Attribute findings
+  NDA_VNI / NDA_SRC_VNI / VTEP : decoded VNI 5001/VTEP in the flood request; flood installed
+  NDA_MASTER                   : master/bridge entry present (reference master brr5;
+                                 ER-X bridge remote MAC on vxe5)
+  NTF_SELF / NTF_MASTER / NTF_EXT_LEARNED : fl 0x2/0x10/0x12; reference self/master/extern_learn
+  NLM_F_APPEND / NLM_F_REPLACE : FRR paths used; flood and remote MAC installed;
+                                 decoder does not print raw flag names
+  NDA_PROTOCOL / NDA_FDB_EXT_ATTRS / NDA_EXT_FLAGS / NDA_NH_ID :
+                                 not defined/applicable in 4.14 UAPI; did not block installation
+  AF_BRIDGE count              : 25 (H3 sample) / 44 (H5 sample)
+  NTF occurrences              : 11
+  NDA / NLM_F raw names        : 0 in the decoder output
+
+No remote FDB entry was manually populated. The only manual control-plane input was the SVI and
+static neighbor used to generate the local MAC/IP NLRI; this is identified in the H4 record.
