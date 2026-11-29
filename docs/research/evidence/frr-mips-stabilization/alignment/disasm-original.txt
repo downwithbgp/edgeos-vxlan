@@ -1,0 +1,166 @@
+
+stage/rootfs-sigbus/usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0:     file format elf32-tradlittlemips
+
+
+Disassembly of section .init:
+
+Disassembly of section .text:
+
+000ac8fc <mgmt_msg_send_msg>:
+   ac8fc:	3c1c0018 	lui	gp,0x18
+   ac900:	279c2744 	addiu	gp,gp,10052
+   ac904:	0399e021 	addu	gp,gp,t9
+   ac908:	27bdffa8 	addiu	sp,sp,-88
+   ac90c:	afbe0050 	sw	s8,80(sp)
+   ac910:	03a0f025 	move	s8,sp
+   ac914:	afb50044 	sw	s5,68(sp)
+   ac918:	00a0a825 	move	s5,a1
+   ac91c:	afb40040 	sw	s4,64(sp)
+   ac920:	00c0a025 	move	s4,a2
+   ac924:	afb3003c 	sw	s3,60(sp)
+   ac928:	afb20038 	sw	s2,56(sp)
+   ac92c:	00e09025 	move	s2,a3
+   ac930:	afb10034 	sw	s1,52(sp)
+   ac934:	00808825 	move	s1,a0
+   ac938:	afbf0054 	sw	ra,84(sp)
+   ac93c:	afb7004c 	sw	s7,76(sp)
+   ac940:	afb60048 	sw	s6,72(sp)
+   ac944:	afb00030 	sw	s0,48(sp)
+   ac948:	afbc0028 	sw	gp,40(sp)
+   ac94c:	93c2006c 	lbu	v0,108(s8)
+   ac950:	1040005f 	beqz	v0,acad0 <mgmt_msg_send_msg+0x1d4>
+   ac954:	8fd30068 	lw	s3,104(s8)
+   ac958:	8e300004 	lw	s0,4(s1)
+   ac95c:	26560008 	addiu	s6,s2,8
+   ac960:	8c970084 	lw	s7,132(a0)
+   ac964:	1200005f 	beqz	s0,acae4 <mgmt_msg_send_msg+0x1e8>
+   ac968:	8e220080 	lw	v0,128(s1)
+   ac96c:	0056102b 	sltu	v0,v0,s6
+   ac970:	10400044 	beqz	v0,aca84 <mgmt_msg_send_msg+0x188>
+   ac974:	8e030008 	lw	v1,8(s0)
+   ac978:	14600042 	bnez	v1,aca84 <mgmt_msg_send_msg+0x188>
+   ac97c:	8f9980f0 	lw	t9,-32528(gp)
+   ac980:	0320f809 	jalr	t9
+   ac984:	02002025 	move	a0,s0
+   ac988:	8fdc0028 	lw	gp,40(s8)
+   ac98c:	8f9981b4 	lw	t9,-32332(gp)
+   ac990:	0320f809 	jalr	t9
+   ac994:	02c02025 	move	a0,s6
+   ac998:	8fdc0028 	lw	gp,40(s8)
+   ac99c:	00408025 	move	s0,v0
+   ac9a0:	ae220004 	sw	v0,4(s1)
+   ac9a4:	12e00003 	beqz	s7,ac9b4 <mgmt_msg_send_msg+0xb8>
+   ac9a8:	24020001 	li	v0,1
+   ac9ac:	12a20057 	beq	s5,v0,acb0c <mgmt_msg_send_msg+0x210>
+   ac9b0:	8f87803c 	lw	a3,-32708(gp)
+   ac9b4:	8e030008 	lw	v1,8(s0)
+   ac9b8:	24050008 	li	a1,8
+   ac9bc:	8e020014 	lw	v0,20(s0)
+   ac9c0:	02002025 	move	a0,s0
+   ac9c4:	8f998318 	lw	t9,-31976(gp)
+   ac9c8:	00431021 	addu	v0,v0,v1
+   ac9cc:	3c032323 	lui	v1,0x2323
+   ac9d0:	24632300 	addiu	v1,v1,8960
+   ac9d4:	ac560004 	sw	s6,4(v0)
+   ac9d8:	02a3a825 	or	s5,s5,v1
+   ac9dc:	0320f809 	jalr	t9
+   ac9e0:	ac550000 	sw	s5,0(v0)
+   ac9e4:	8fdc0028 	lw	gp,40(s8)
+   ac9e8:	8f998cdc 	lw	t9,-29476(gp)
+   ac9ec:	0320f809 	jalr	t9
+   ac9f0:	02002025 	move	a0,s0
+   ac9f4:	8e040014 	lw	a0,20(s0)
+   ac9f8:	0040a825 	move	s5,v0
+   ac9fc:	8fdc0028 	lw	gp,40(s8)
+   aca00:	1260003c 	beqz	s3,acaf4 <mgmt_msg_send_msg+0x1f8>
+   aca04:	00822021 	addu	a0,a0,v0
+   aca08:	00802825 	move	a1,a0
+   aca0c:	0260c825 	move	t9,s3
+   aca10:	0320f809 	jalr	t9
+   aca14:	02802025 	move	a0,s4
+   aca18:	8fdc0028 	lw	gp,40(s8)
+   aca1c:	00409025 	move	s2,v0
+   aca20:	8f99974c 	lw	t9,-26804(gp)
+   aca24:	02552821 	addu	a1,s2,s5
+   aca28:	0320f809 	jalr	t9
+   aca2c:	02002025 	move	a0,s0
+   aca30:	00001025 	move	v0,zero
+   aca34:	8e230068 	lw	v1,104(s1)
+   aca38:	8e25006c 	lw	a1,108(s1)
+   aca3c:	24640001 	addiu	a0,v1,1
+   aca40:	0083182b 	sltu	v1,a0,v1
+   aca44:	ae240068 	sw	a0,104(s1)
+   aca48:	00651821 	addu	v1,v1,a1
+   aca4c:	ae23006c 	sw	v1,108(s1)
+   aca50:	03c0e825 	move	sp,s8
+   aca54:	8fbf0054 	lw	ra,84(sp)
+   aca58:	8fbe0050 	lw	s8,80(sp)
+   aca5c:	8fb7004c 	lw	s7,76(sp)
+   aca60:	8fb60048 	lw	s6,72(sp)
+   aca64:	8fb50044 	lw	s5,68(sp)
+   aca68:	8fb40040 	lw	s4,64(sp)
+   aca6c:	8fb3003c 	lw	s3,60(sp)
+   aca70:	8fb20038 	lw	s2,56(sp)
+   aca74:	8fb10034 	lw	s1,52(sp)
+   aca78:	8fb00030 	lw	s0,48(sp)
+   aca7c:	03e00008 	jr	ra
+   aca80:	27bd0058 	addiu	sp,sp,88
+   aca84:	8e02000c 	lw	v0,12(s0)
+   aca88:	00431023 	subu	v0,v0,v1
+   aca8c:	0056102b 	sltu	v0,v0,s6
+   aca90:	1040ffc4 	beqz	v0,ac9a4 <mgmt_msg_send_msg+0xa8>
+   aca94:	8f99810c 	lw	t9,-32500(gp)
+   aca98:	26240030 	addiu	a0,s1,48
+   aca9c:	0320f809 	jalr	t9
+   acaa0:	02002825 	move	a1,s0
+   acaa4:	8e220080 	lw	v0,128(s1)
+   acaa8:	8fdc0028 	lw	gp,40(s8)
+   acaac:	0056202b 	sltu	a0,v0,s6
+   acab0:	02c4100b 	movn	v0,s6,a0
+   acab4:	8f9981b4 	lw	t9,-32332(gp)
+   acab8:	0320f809 	jalr	t9
+   acabc:	00402025 	move	a0,v0
+   acac0:	8fdc0028 	lw	gp,40(s8)
+   acac4:	00408025 	move	s0,v0
+   acac8:	1000ffb6 	b	ac9a4 <mgmt_msg_send_msg+0xa8>
+   acacc:	ae220004 	sw	v0,4(s1)
+   acad0:	8e300004 	lw	s0,4(s1)
+   acad4:	0000b825 	move	s7,zero
+   acad8:	26560008 	addiu	s6,s2,8
+   acadc:	1600ffa3 	bnez	s0,ac96c <mgmt_msg_send_msg+0x70>
+   acae0:	8e220080 	lw	v0,128(s1)
+   acae4:	02c2202b 	sltu	a0,s6,v0
+   acae8:	8f9981b4 	lw	t9,-32332(gp)
+   acaec:	1000fff2 	b	acab8 <mgmt_msg_send_msg+0x1bc>
+   acaf0:	02c4100a 	movz	v0,s6,a0
+   acaf4:	8f999620 	lw	t9,-27104(gp)
+   acaf8:	02403025 	move	a2,s2
+   acafc:	0320f809 	jalr	t9
+   acb00:	02802825 	move	a1,s4
+   acb04:	1000ffc6 	b	aca20 <mgmt_msg_send_msg+0x124>
+   acb08:	8fdc0028 	lw	gp,40(s8)
+   acb0c:	02e03025 	move	a2,s7
+   acb10:	8f85803c 	lw	a1,-32708(gp)
+   acb14:	8f848028 	lw	a0,-32728(gp)
+   acb18:	8f99806c 	lw	t9,-32660(gp)
+   acb1c:	24e73810 	addiu	a3,a3,14352
+   acb20:	968a0000 	lhu	t2,0(s4)
+   acb24:	24a52748 	addiu	a1,a1,10056
+   acb28:	8e880010 	lw	t0,16(s4)
+   acb2c:	2484540c 	addiu	a0,a0,21516
+   acb30:	8e890014 	lw	t1,20(s4)
+   acb34:	2739c020 	addiu	t9,t9,-16352
+   acb38:	8e820008 	lw	v0,8(s4)
+   acb3c:	8e83000c 	lw	v1,12(s4)
+   acb40:	afaa0020 	sw	t2,32(sp)
+   acb44:	afa80018 	sw	t0,24(sp)
+   acb48:	afa9001c 	sw	t1,28(sp)
+   acb4c:	afa20010 	sw	v0,16(sp)
+   acb50:	0411fd33 	bal	ac020 <zlog_ref>
+   acb54:	afa30014 	sw	v1,20(sp)
+   acb58:	1000ff96 	b	ac9b4 <mgmt_msg_send_msg+0xb8>
+   acb5c:	8fdc0028 	lw	gp,40(s8)
+
+Disassembly of section .MIPS.stubs:
+
+Disassembly of section .fini:

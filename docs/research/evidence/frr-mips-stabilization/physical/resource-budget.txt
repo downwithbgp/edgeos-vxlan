@@ -1,0 +1,46 @@
+# Aggregate experimental resource budget (physical ER-X)
+
+Units: `/proc` and `df` values are KiB; MiB = KiB / 1024. The budget uses the
+same KiB base throughout.
+
+## Containment model
+
+`hard_containment=none`. The target 4.14 kernel exposes no cgroup memory
+controller (`/sys/fs/cgroup/memory` is absent and `/sys/fs/cgroup` is a
+read-only tmpfs). Containment is continuous monitoring plus device-local
+watchdog termination. This is a **measured threshold**, not a hard limit; a
+process can allocate between samples.
+
+## Thresholds
+
+| Guard | Value |
+|---|---:|
+| Watchdog interval | 5 s |
+| Aggregate PSS warning | 49,152 KiB (48 MiB) |
+| Aggregate PSS stop | 65,536 KiB (64 MiB) |
+| Aggregate RSS stop | 98,304 KiB (96 MiB) |
+| `MemAvailable` floor | 40,960 KiB (40 MiB) |
+| NAND free floor | 51,200 KiB (50 MiB) |
+| Experimental tmpfs log cap | 24,576 KiB (24 MiB) |
+| CPU stop | >50% sustained 60 s |
+| Log-growth stop | >1,024 KiB/min |
+| Other stops | daemon fault, SIGBUS, OOM, kernel error, production-state mutation, management loss |
+
+## Accounting notes
+
+* `MemAvailable` is a system-wide availability estimate. Aggregate PSS is the
+  proportional-share accounting of the experimental processes. They are not
+  disjoint memory pools and should not be added or subtracted as if they were.
+* H0: MemTotal 253,192 KiB (247.3 MiB), `MemAvailable` 101,012 KiB
+  (98.6 MiB), NAND free 127,616 KiB (124.6 MiB).
+* A 64 MiB aggregate PSS stop leaves substantial headroom, but the 40 MiB
+  `MemAvailable` floor is the binding guard because production memory use is
+  not fully measured.
+* Staging is ~20 MiB uncompressed on NAND; the 50 MiB free floor leaves NAND
+  headroom for production writes and firmware artifacts.
+* Logs are on tmpfs (`/tmp` 126,596 KiB at H0); the 24 MiB cap is independent
+  of NAND and below the Phase V 32 MiB cap.
+* Scope: one physical ER-X, one reference VTEP, VNI 5001 and one tenant prefix
+  during the two-hour stability run; 5- and 30-minute windows are sub-intervals
+  of that continuous run. No route churn or scaling ran during the two-hour
+  interval. This is not a claim of unlimited stability.

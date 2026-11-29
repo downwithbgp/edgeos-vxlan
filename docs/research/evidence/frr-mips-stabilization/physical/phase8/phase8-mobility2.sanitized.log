@@ -1,0 +1,123 @@
+=== bring A mobile up while B is active ===
+=== A route ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+BGP routing table entry for 10.0.0.12:2:[2]:[0]:[48]:[02:00:00:00:60:99]
+  Route [2]:[0]:[48]:[02:00:00:00:60:99] VNI 5001
+      Extended Community: RT:65010:5001 ET:8
+BGP routing table entry for 10.0.0.12:2:[2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[2001:db8:60::99]
+  Route [2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[2001:db8:60::99] VNI 5001
+      Extended Community: RT:65010:5001 ET:8
+BGP routing table entry for 10.0.0.12:2:[2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[fe80::ff:fe00:6099]
+  Route [2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[fe80::ff:fe00:6099] VNI 5001
+      Extended Community: RT:65010:5001 ET:8
+      Extended Community: RT:65010:5001 ET:8
+      Extended Community: RT:65010:5001 ET:8
+=== B route ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+BGP routing table entry for 10.0.0.13:2:[2]:[0]:[48]:[02:00:00:00:60:99]
+  Route [2]:[0]:[48]:[02:00:00:00:60:99] VNI 5001
+      Extended Community: RT:65010:5001 ET:8
+BGP routing table entry for 10.0.0.13:2:[2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[2001:db8:60::99]
+  Route [2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[2001:db8:60::99] VNI 5001
+      Extended Community: RT:65010:5001 ET:8
+BGP routing table entry for 10.0.0.13:2:[2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[fe80::ff:fe00:6099]
+  Route [2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[fe80::ff:fe00:6099] VNI 5001
+      Extended Community: RT:65010:5001 ET:8
+      Extended Community: RT:65010:5001 ET:8
+      Extended Community: RT:65010:5001 ET:8
+=== ER-X MAC selection ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+MAC               Type   Flags Intf/Remote ES/VTEP                     VLAN  Seq #'s
+02:00:00:00:60:99 remote       PREFIX::5e12                     0/0
+=== ER-X FDB ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+=== withdraw A ===
+=== after A withdrawal ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+MAC               Type   Flags Intf/Remote ES/VTEP                     VLAN  Seq #'s
+02:00:00:00:60:99 remote       PREFIX::5e13                     0/0
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+5 packets transmitted, 5 received, 0% packet loss, time 4013ms
+rtt min/avg/max/mdev = 0.665/0.826/0.889/0.087 ms
+PHASE8_MOBILITY2_DONE

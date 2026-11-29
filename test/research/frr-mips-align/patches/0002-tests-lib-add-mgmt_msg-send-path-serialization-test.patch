@@ -1,0 +1,222 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: EdgeOS VXLAN research <research@example.invalid>
+Date: Sun, 29 Nov 2026 18:36:05 +0000
+Subject: [PATCH 2/2] tests: lib: add mgmt_msg send-path serialization test
+
+Exercise message headers appended at every alignment residue class,
+verify byte-exact framing, and cover stream rotation at the maximum
+message size.  The previous implementation raises SIGBUS on
+strict-alignment MIPS and is reported by UBSan alignment checking on
+x86; the corrected implementation passes.
+
+---
+ tests/lib/subdir.am        |   7 ++
+ tests/lib/test_mgmt_msg.c  | 167 +++++++++++++++++++++++++++++++++++++++++++++
+ tests/lib/test_mgmt_msg.py |   9 +++
+ 3 files changed, 183 insertions(+)
+ create mode 100644 tests/lib/test_mgmt_msg.c
+ create mode 100644 tests/lib/test_mgmt_msg.py
+
+diff --git a/tests/lib/subdir.am b/tests/lib/subdir.am
+index aab5d6ae9..eaed85347 100644
+--- a/tests/lib/subdir.am
++++ b/tests/lib/subdir.am
+@@ -401,3 +401,10 @@ tests_lib_test_zlog_CPPFLAGS = $(TESTS_CPPFLAGS)
+ tests_lib_test_zlog_LDADD = $(ALL_TESTS_LDADD)
+ tests_lib_test_zlog_SOURCES = tests/lib/test_zlog.c
+ EXTRA_DIST += tests/lib/test_zlog.py
++
++check_PROGRAMS += tests/lib/test_mgmt_msg
++tests_lib_test_mgmt_msg_CFLAGS = $(TESTS_CFLAGS)
++tests_lib_test_mgmt_msg_CPPFLAGS = $(TESTS_CPPFLAGS)
++tests_lib_test_mgmt_msg_LDADD = $(ALL_TESTS_LDADD)
++tests_lib_test_mgmt_msg_SOURCES = tests/lib/test_mgmt_msg.c
++EXTRA_DIST += tests/lib/test_mgmt_msg.py
+diff --git a/tests/lib/test_mgmt_msg.c b/tests/lib/test_mgmt_msg.c
+new file mode 100644
+index 000000000..fd15afbc4
+--- /dev/null
++++ b/tests/lib/test_mgmt_msg.c
+@@ -0,0 +1,167 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*
++ * mgmt_msg send-path serialization test.
++ *
++ * Messages are appended to a shared output stream without padding, so a
++ * payload whose length is not a multiple of the header alignment leaves the
++ * next header at a misaligned offset.  The test exercises aligned and
++ * misaligned append points, stream rotation, and byte-exact framing.
++ */
++
++#include <zebra.h>
++
++#include "lib/mgmt_msg.h"
++#include "lib/stream.h"
++
++static uint32_t get_u32(const uint8_t *p)
++{
++	uint32_t v;
++
++	memcpy(&v, p, sizeof(v));
++	return v;
++}
++
++static void send_msg(struct mgmt_msg_state *ms, const void *payload, size_t len)
++{
++	assert(mgmt_msg_send_msg(ms, MGMT_MSG_VERSION_NATIVE, (void *)payload, len,
++				 NULL, false) == 0);
++}
++
++static void check_msg(struct stream *s, size_t off, const void *payload,
++		      size_t len)
++{
++	const uint8_t *data = STREAM_DATA(s);
++	size_t hdrlen = sizeof(struct mgmt_msg_hdr);
++
++	assert(off + hdrlen + len <= stream_get_endp(s));
++	assert(get_u32(data + off) == MGMT_MSG_MARKER(MGMT_MSG_VERSION_NATIVE));
++	assert(get_u32(data + off + offsetof(struct mgmt_msg_hdr, len)) ==
++	       hdrlen + len);
++	assert(memcmp(data + off + hdrlen, payload, len) == 0);
++}
++
++static void test_unaligned_appends(void)
++{
++	struct mgmt_msg_state ms;
++	uint8_t p1[] = {0x11};
++	uint8_t p2[] = {0x21, 0x22, 0x23};
++	uint8_t p3[] = {0x31, 0x32, 0x33, 0x34, 0x35};
++	uint8_t p4[] = {0x41, 0x42};
++	uint8_t p5[] = {0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57};
++	uint8_t p6[] = {0x61, 0x62, 0x63, 0x64};
++	const uint8_t *data;
++	size_t off;
++
++	mgmt_msg_init(&ms, 4096, 16, 4096, "test-mgmt-msg");
++	assert(ms.outs == NULL);
++
++	/* Naturally aligned first message. */
++	off = 0;
++	send_msg(&ms, p1, sizeof(p1));
++	data = STREAM_DATA(ms.outs);
++	assert(((uintptr_t)data % __alignof__(struct mgmt_msg_hdr)) == 0);
++	check_msg(ms.outs, off, p1, sizeof(p1));
++
++	/* 8-byte header + 1-byte payload: next header is misaligned. */
++	off = stream_get_endp(ms.outs);
++	assert(off == sizeof(struct mgmt_msg_hdr) + sizeof(p1));
++	assert((off % __alignof__(struct mgmt_msg_hdr)) != 0);
++	send_msg(&ms, p2, sizeof(p2));
++	check_msg(ms.outs, off, p2, sizeof(p2));
++
++	/* Additional odd/even payload lengths leave every residue class. */
++	off = stream_get_endp(ms.outs);
++	send_msg(&ms, p3, sizeof(p3));
++	check_msg(ms.outs, off, p3, sizeof(p3));
++
++	off = stream_get_endp(ms.outs);
++	send_msg(&ms, p4, sizeof(p4));
++	check_msg(ms.outs, off, p4, sizeof(p4));
++
++	off = stream_get_endp(ms.outs);
++	send_msg(&ms, p5, sizeof(p5));
++	check_msg(ms.outs, off, p5, sizeof(p5));
++
++	off = stream_get_endp(ms.outs);
++	send_msg(&ms, p6, sizeof(p6));
++	check_msg(ms.outs, off, p6, sizeof(p6));
++
++	assert(ms.ntxm == 6);
++	mgmt_msg_destroy(&ms);
++}
++
++static void test_exact_bytes(void)
++{
++	struct mgmt_msg_state ms;
++	struct mgmt_msg_hdr h1 = {
++		.marker = MGMT_MSG_MARKER(MGMT_MSG_VERSION_NATIVE),
++		.len = sizeof(struct mgmt_msg_hdr) + 1,
++	};
++	struct mgmt_msg_hdr h2 = {
++		.marker = MGMT_MSG_MARKER(MGMT_MSG_VERSION_NATIVE),
++		.len = sizeof(struct mgmt_msg_hdr) + 4,
++	};
++	uint8_t p1[] = {0xaa};
++	uint8_t p2[] = {0xbb, 0xcc, 0xdd, 0xee};
++	uint8_t expected[sizeof(h1) + sizeof(p1) + sizeof(h2) + sizeof(p2)];
++	size_t n = 0;
++
++	mgmt_msg_init(&ms, 4096, 16, 4096, "test-mgmt-msg-bytes");
++
++	memcpy(expected + n, &h1, sizeof(h1));
++	n += sizeof(h1);
++	memcpy(expected + n, p1, sizeof(p1));
++	n += sizeof(p1);
++	memcpy(expected + n, &h2, sizeof(h2));
++	n += sizeof(h2);
++	memcpy(expected + n, p2, sizeof(p2));
++	n += sizeof(p2);
++
++	send_msg(&ms, p1, sizeof(p1));
++	send_msg(&ms, p2, sizeof(p2));
++
++	assert(stream_get_endp(ms.outs) == n);
++	assert(memcmp(STREAM_DATA(ms.outs), expected, n) == 0);
++	mgmt_msg_destroy(&ms);
++}
++
++static void test_stream_rotation(void)
++{
++	struct mgmt_msg_state ms;
++	uint8_t big[56];	/* + 8-byte header = exact 64-byte stream */
++	uint8_t small[] = {0x99};
++	struct stream *queued;
++	int i;
++
++	/* 56 + sizeof(header) exactly fills the 64-byte stream. */
++	memset(big, 0x5a, sizeof(big));
++	mgmt_msg_init(&ms, 4096, 16, 64, "test-mgmt-msg-rotate");
++
++	for (i = 0; i < 3; i++) {
++		send_msg(&ms, big, sizeof(big));
++		assert(stream_get_endp(ms.outs) == 64);
++	}
++	assert(stream_fifo_count_safe(&ms.outq) == 2);
++
++	/* The full stream is queued; the new one starts at offset 0. */
++	send_msg(&ms, small, sizeof(small));
++	assert(stream_fifo_count_safe(&ms.outq) == 3);
++	assert(stream_get_endp(ms.outs) == sizeof(struct mgmt_msg_hdr) + 1);
++
++	while ((queued = stream_fifo_pop(&ms.outq)) != NULL) {
++		check_msg(queued, 0, big, sizeof(big));
++		stream_free(queued);
++	}
++	check_msg(ms.outs, 0, small, sizeof(small));
++
++	mgmt_msg_destroy(&ms);
++}
++
++int main(void)
++{
++	test_unaligned_appends();
++	test_exact_bytes();
++	test_stream_rotation();
++	printf("mgmt_msg tests passed\n");
++	return 0;
++}
+diff --git a/tests/lib/test_mgmt_msg.py b/tests/lib/test_mgmt_msg.py
+new file mode 100644
+index 000000000..431e75dfb
+--- /dev/null
++++ b/tests/lib/test_mgmt_msg.py
+@@ -0,0 +1,9 @@
++# SPDX-License-Identifier: GPL-2.0-or-later
++import frrtest
++
++
++class TestMgmtMsg(frrtest.TestMultiOut):
++    program = "./test_mgmt_msg"
++
++
++TestMgmtMsg.exit_cleanly()

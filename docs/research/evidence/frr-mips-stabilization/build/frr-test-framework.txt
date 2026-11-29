@@ -1,0 +1,35 @@
+# FRR test-framework execution of the MGMTd regression test
+
+The proposed `tests/lib/test_mgmt_msg.py` wrapper uses FRR's
+`frrtest.TestMultiOut`. It was executed through pytest from the harness build
+tree with the actual MIPS test ELF under qemu:
+
+```text
+build tree:  .../harness-work/frr-mgmtd/tests
+ELF:         tests/lib/.libs/test_mgmt_msg
+SHA-256:     2df5163a546337f56eccabb02fba1496f87fbf4c1f4dc9062d7acd58784e8734
+wrapper:     qemu-mipsel-static -L <staged runtime rootfs> <ELF>
+command:     PYTHONPATH=<build>/tests/helpers/python \
+             python3 -m pytest -q -p no:cacheprovider \
+             lib/test_mgmt_msg_mips.py
+output:      .                                                                        [100%]
+             1 passed in 0.13s
+```
+
+The wrapper class is the same shape as the committed
+`tests/lib/test_mgmt_msg.py`:
+
+```python
+import frrtest
+
+class TestMgmtMsgMips(frrtest.TestMultiOut):
+    program = "./test_mgmt_msg_mips"
+
+TestMgmtMsgMips.exit_cleanly()
+```
+
+The committed wrapper is registered in `tests/lib/subdir.am` via
+`check_PROGRAMS += tests/lib/test_mgmt_msg` and the `EXTRA_DIST` entry for
+`tests/lib/test_mgmt_msg.py`. This confirms the registration and the FRR
+pytest/`TestMultiOut` execution path, in addition to the direct MIPS ELF
+before/after runs.

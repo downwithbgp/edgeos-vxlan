@@ -1,0 +1,207 @@
+=== stop reference B bgpd ===
+=== ER-X after B withdrawal ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+BGP router identifier 10.0.0.11, local AS number 65010 VRF default vrf-id 0
+BGP table version 0
+RIB entries 3, using 264 bytes of memory
+Peers 2, using 44 KiB of memory
+
+Neighbor                  V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+PREFIX::5e12 4      65010       126       127        4    0    0 02:01:54            3        4 N/A
+PREFIX::5e13 4      65010         5         6        0    0    0 00:00:09       Active        0 N/A
+
+Total number of neighbors 2
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+VNI: 5001
+ Type: L2
+ Vlan: 1
+ Bridge: bre6
+ Tenant VRF: default
+ VxLAN interface: vxe6
+ VxLAN ifIndex: 4
+ SVI interface: bre6
+ SVI ifIndex: 3
+ Local VTEP IP: PREFIX::5e11
+ Mcast group: 0.0.0.0
+ Remote VTEPs for this VNI:
+  PREFIX::5e12 flood: HER
+ Number of MACs (local and remote) known for this VNI: 2
+ Number of ARPs (IPv4 and IPv6, local and remote) known for this VNI: 7
+ Advertise-gw-macip: No
+ Advertise-svi-macip: No
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+Number of MACs (local and remote) known for this VNI: 2
+Flags: N=sync-neighs, I=local-inactive, P=peer-active, X=peer-proxy
+MAC               Type   Flags Intf/Remote ES/VTEP                     VLAN  Seq #'s
+9e:63:c6:da:28:35 remote       PREFIX::5e12                     1/0
+46:a8:e5:8e:58:22 local        tne6                                          0/0
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+lladdr 3a:d3:97:d1:d3:b1 PERMANENT
+lladdr 52:df:93:b1:b9:a6 REACHABLE
+lladdr a6:88:bb:b0:1c:68 REACHABLE
+lladdr 3a:d3:97:d1:d3:b1 PERMANENT
+lladdr 9e:63:c6:da:28:35 REACHABLE
+lladdr 9e:63:c6:da:28:35 REACHABLE
+lladdr 52:b1:02:1d:57:7e REACHABLE
+??? lladdr 00:00:00:00:00:00 NOARP,PERMANENT
+??? lladdr 9e:63:c6:da:28:35 REACHABLE
+=== A still forwards ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+rtt min/avg/max/mdev = 0.895/1.031/1.246/0.153 ms
+=== B is gone ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+2 packets transmitted, 0 received, 100% packet loss, time 1002ms
+
+=== restart B bgpd ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+BGP router identifier 10.0.0.11, local AS number 65010 VRF default vrf-id 0
+BGP table version 0
+RIB entries 3, using 264 bytes of memory
+Peers 2, using 44 KiB of memory
+
+Neighbor                  V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+PREFIX::5e12 4      65010       127       128        9    0    0 02:02:14            3        4 N/A
+PREFIX::5e13 4      65010        10        12        9    0    0 00:00:10            3        4 N/A
+
+Total number of neighbors 2
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+VNI: 5001
+ Type: L2
+ Vlan: 1
+ Bridge: bre6
+ Tenant VRF: default
+ VxLAN interface: vxe6
+ VxLAN ifIndex: 4
+ SVI interface: bre6
+ SVI ifIndex: 3
+ Local VTEP IP: PREFIX::5e11
+ Mcast group: 0.0.0.0
+ Remote VTEPs for this VNI:
+  PREFIX::5e13 flood: HER
+  PREFIX::5e12 flood: HER
+ Number of MACs (local and remote) known for this VNI: 3
+ Number of ARPs (IPv4 and IPv6, local and remote) known for this VNI: 8
+ Advertise-gw-macip: No
+ Advertise-svi-macip: No
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+3 packets transmitted, 3 received, 0% packet loss, time 2006ms
+rtt min/avg/max/mdev = 0.909/1.057/1.135/0.104 ms
+PHASE8_WITHDRAW_DONE

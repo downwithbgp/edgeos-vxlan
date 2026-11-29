@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: EdgeOS VXLAN research <research@example.invalid>
+Date: Sun, 29 Nov 2026 18:36:05 +0000
+Subject: [PATCH 1/2] lib: mgmt_msg: avoid unaligned send-side header store
+
+mgmt_msg_send_msg() appends struct mgmt_msg_hdr at the current stream
+endp.  Messages are packed back-to-back with no padding, so a payload
+whose length is not a multiple of the header alignment leaves the next
+header at an unaligned offset.  Casting that address to struct
+mgmt_msg_hdr * and storing the fields is undefined behaviour and raises
+SIGBUS on strict-alignment architectures.  On MIPS32 the store of
+mhdr->len compiles to `sw s6,4(v0)` and faults when endp is not 4-byte
+aligned.
+
+Build the header in a naturally aligned local object and copy it into
+the stream with memcpy().  GCC lowers the 8-byte copy to swl/swr on
+MIPS, and the serialized bytes are unchanged.
+
+---
+ lib/mgmt_msg.c | 20 ++++++++++++++------
+ 1 file changed, 14 insertions(+), 6 deletions(-)
+
+diff --git a/lib/mgmt_msg.c b/lib/mgmt_msg.c
+index 8754e7b9d..ebbdc2762 100644
+--- a/lib/mgmt_msg.c
++++ b/lib/mgmt_msg.c
+@@ -283,11 +283,10 @@ int mgmt_msg_send_msg(struct mgmt_msg_state *ms, uint8_t version, void *msg,
+ 		      bool debug)
+ {
+ 	const char *dbgtag = debug ? ms->idtag : NULL;
+-	struct mgmt_msg_hdr *mhdr;
+ 	struct stream *s;
+ 	uint8_t *dstbuf;
+ 	size_t endp, n;
+-	size_t mlen = len + sizeof(*mhdr);
++	size_t mlen = len + sizeof(struct mgmt_msg_hdr);
+ 
+ 	if (mlen > ms->max_msg_sz)
+ 		MGMT_MSG_TRACE(dbgtag, "Sending large msg size %zu > max size %zu", mlen,
+@@ -325,10 +324,19 @@ int mgmt_msg_send_msg(struct mgmt_msg_state *ms, uint8_t version, void *msg,
+ 	}
+ 
+ 	/* We have a stream with space, pack the message into it. */
+-	mhdr = (struct mgmt_msg_hdr *)(STREAM_DATA(s) + s->endp);
+-	mhdr->marker = MGMT_MSG_MARKER(version);
+-	mhdr->len = mlen;
+-	stream_forward_endp(s, sizeof(*mhdr));
++	{
++		struct mgmt_msg_hdr hdr = {
++			.marker = MGMT_MSG_MARKER(version),
++			.len = mlen,
++		};
++
++		/*
++		 * The append point is not guaranteed 4-byte aligned after a
++		 * payload of non-multiple-of-4 length.
++		 */
++		memcpy(STREAM_DATA(s) + s->endp, &hdr, sizeof(hdr));
++	}
++	stream_forward_endp(s, sizeof(struct mgmt_msg_hdr));
+ 	endp = stream_get_endp(s);
+ 	dstbuf = STREAM_DATA(s) + endp;
+ 	if (packf)

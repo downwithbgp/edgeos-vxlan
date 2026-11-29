@@ -1,0 +1,2 @@
+CFLAGS=' -g -O2'
+CPPFLAGS='-I/usr/mipsel-linux-gnu/include'

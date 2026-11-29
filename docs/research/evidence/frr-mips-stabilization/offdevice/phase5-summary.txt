@@ -1,0 +1,35 @@
+# Phase 5 off-device runtime qualification (corrected MIPS MGMTd build)
+
+date_utc=2026-11-29
+runtime_rootfs=/lab/stage/rootfs-mgmt-stabilized-runtime
+libfrr_sha256=c86f4fdf3afe3973dbd007b6d24b13ee2eac31865a9911d2a3cc71f863b197e8
+evidence=phase5-evpn-run2.txt
+
+## Results
+mgmtd_start=PASS
+zebra_backend_registration=PASS (client-id 1)
+zebra_evpn_state=On
+netlink_receive_buffer=4194304
+vtysh_show_version=PASS (FRR 10.7.1)
+config_transaction=PASS (interface lo description mgmtd-restart-txn)
+config_persistence_after_zebra_restart=PASS
+config_persistence_after_mgmtd_restart=PASS
+zebra_restart_reconnect=PASS
+mgmtd_restart_reconnect=PASS
+ipv6_bgp_evpn_session=PASS (GoBGP 3.37.0, Established)
+evpn_type2_mac_ip_received=PASS (02:00:00:00:50:06 / 2001:db8:50::6)
+evpn_type3_received=PASS (2001:db8:aa::6)
+evpn_global_rib_prefixes=2
+zapi_operation=PASS (bgpd/zebra clients; show zebra and show bgp work)
+sigbus_events=0
+nb_op_change_errors=0
+be_client_errors=1 (single EOF when mgmtd was intentionally terminated for restart; no retry loop)
+
+## QEMU boundary
+A VXLAN/bridge in the qemu-user netns plus bgpd triggers
+`netlink-dp-in (NS 0) recvmsg overrun: Invalid argument`; FRR treats this as
+unrecoverable and exits.  This is the documented qemu-user netlink limitation,
+not the mgmt_msg alignment defect.  Zebra `-s 4194304` extends the window but
+does not remove it.  Overlay/FDB/dataplane qualification is therefore deferred
+to the physical 4.14.54-UBNT kernel; off-device evidence covers management,
+ZAPI and EVPN control plane.

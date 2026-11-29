@@ -1,0 +1,266 @@
+=== create mobile endpoints ===
+=== activate A, deactivate B ===
+=== wait for ER-X FDB via A ===
+t=1s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=2s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=3s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=4s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=5s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=6s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=7s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=8s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=9s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=10s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=11s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=12s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=13s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=14s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=15s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=16s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=17s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=18s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=19s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=20s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+=== start continuous tenant ping ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+=== move MAC to B ===
+2026-11-29T21:17:50Z
+=== wait for ER-X FDB via B ===
+t=1s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=2s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=3s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=4s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=5s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=6s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=7s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=8s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=9s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=10s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=11s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=12s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=13s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=14s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=15s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=16s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=17s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=18s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=19s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=20s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=21s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=22s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=23s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=24s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=25s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=26s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=27s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=28s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=29s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+t=30s lladdr 02:00:00:00:60:99 REACHABLE
+lladdr 02:00:00:00:60:99 REACHABLE
+??? lladdr 02:00:00:00:60:99 REACHABLE
+=== ER-X EVPN MAC state ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+Number of MACs (local and remote) known for this VNI: 4
+Flags: N=sync-neighs, I=local-inactive, P=peer-active, X=peer-proxy
+MAC               Type   Flags Intf/Remote ES/VTEP                     VLAN  Seq #'s
+8e:8a:a6:e4:60:2b remote       PREFIX::5e13                     1/0
+9e:63:c6:da:28:35 remote       PREFIX::5e12                     1/0
+46:a8:e5:8e:58:22 local        tne6                                          0/0
+02:00:00:00:60:99 remote       PREFIX::5e13                     0/0
+=== ER-X type 2 route ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+BGP table version is 4, local router ID is 10.0.0.11
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+                    Extended Community
+Route Distinguisher: 10.0.0.11:2
+ *>  [2]:[0]:[48]:[46:a8:e5:8e:58:22] RD 10.0.0.11:2
+                    PREFIX::5e11
+                                                         32768 i
+                    ET:8 RT:65010:5001
+ *>  [2]:[0]:[48]:[46:a8:e5:8e:58:22]:[128]:[2001:db8:60::1] RD 10.0.0.11:2
+                    PREFIX::5e11
+                                                         32768 i
+                    ET:8 RT:65010:5001
+ *>  [2]:[0]:[48]:[46:a8:e5:8e:58:22]:[128]:[fe80::44a8:e5ff:fe8e:5822] RD 10.0.0.11:2
+                    PREFIX::5e11
+                                                         32768 i
+                    ET:8 RT:65010:5001 ND:Router Flag
+Route Distinguisher: 10.0.0.12:2
+ *>i [2]:[0]:[48]:[9e:63:c6:da:28:35] RD 10.0.0.12:2
+                    PREFIX::5e12
+                                                    100      0 i
+                    RT:65010:5001 ET:8
+ *>i [2]:[0]:[48]:[9e:63:c6:da:28:35]:[128]:[2001:db8:60::2] RD 10.0.0.12:2
+                    PREFIX::5e12
+                                                    100      0 i
+                    RT:65010:5001 ET:8
+Route Distinguisher: 10.0.0.13:2
+ *>i [2]:[0]:[48]:[02:00:00:00:60:99] RD 10.0.0.13:2
+                    PREFIX::5e13
+                                                    100      0 i
+                    RT:65010:5001 ET:8
+ *>i [2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[2001:db8:60::99] RD 10.0.0.13:2
+                    PREFIX::5e13
+                                                    100      0 i
+                    RT:65010:5001 ET:8
+ *>i [2]:[0]:[48]:[02:00:00:00:60:99]:[128]:[fe80::ff:fe00:6099] RD 10.0.0.13:2
+                    PREFIX::5e13
+                                                    100      0 i
+                    RT:65010:5001 ET:8
+ *>i [2]:[0]:[48]:[8e:8a:a6:e4:60:2b] RD 10.0.0.13:2
+                    PREFIX::5e13
+                                                    100      0 i
+                    RT:65010:5001 ET:8
+ *>i [2]:[0]:[48]:[8e:8a:a6:e4:60:2b]:[128]:[2001:db8:60::3] RD 10.0.0.13:2
+                    PREFIX::5e13
+                                                    100      0 i
+                    RT:65010:5001 ET:8
+
+Displayed 10 prefixes (10 paths) (of requested type)
+=== wait for ping to finish ===

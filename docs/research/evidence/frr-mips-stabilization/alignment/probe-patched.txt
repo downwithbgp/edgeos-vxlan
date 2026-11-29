@@ -1,0 +1,6 @@
+sizeof(mgmt_msg_hdr)=8 align=4 marker=0 len=4
+sizeof(mgmt_msg_header)=24 align=8 refer_id=8 req_id=16
+sizeof(struct stream)=24 data_off=20 endp_off=8
+after msg1: base=0x55572060 endp=9 endp_mod4=1 next_hdr=0x55572069
+after msg2: endp=21 bytes=012323230900000041012323230c00000042434445
+patched_rc=0
