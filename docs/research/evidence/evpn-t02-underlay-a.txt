@@ -1,0 +1,30 @@
+# pcap: t02-underlay-a
+01:09:55.253032 IP6 (hlim 63, next-header UDP (17) payload length: 102) 2001:db8:ff:2::b.54763 > 2001:db8:ff:1::a.4789: [bad udp cksum 0x5dff -> 0x2741!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) fe80::ff:fe00:b > 2001:db8:100::a: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:100::a
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0b
+01:09:55.253148 IP6 (hlim 64, next-header UDP (17) payload length: 94) 2001:db8:ff:1::a.54763 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5df7 -> 0x2751!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 24) 2001:db8:100::a > fe80::ff:fe00:b: [icmp6 sum ok] ICMP6, neighbor advertisement, length 24, tgt is 2001:db8:100::a, Flags [solicited]
+01:09:56.276967 IP6 (hlim 63, next-header UDP (17) payload length: 102) 2001:db8:ff:3::c.54053 > 2001:db8:ff:1::a.4789: [bad udp cksum 0x5e01 -> 0x2a04!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) fe80::ff:fe00:c > 2001:db8:100::a: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:100::a
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0c
+01:09:56.277033 IP6 (hlim 64, next-header UDP (17) payload length: 94) 2001:db8:ff:1::a.54053 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5df9 -> 0x2a14!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 24) 2001:db8:100::a > fe80::ff:fe00:c: [icmp6 sum ok] ICMP6, neighbor advertisement, length 24, tgt is 2001:db8:100::a, Flags [solicited]
+01:09:56.681929 IP6 (hlim 64, next-header UDP (17) payload length: 102) 2001:db8:ff:1::a.48321 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5e01 -> 0x1035!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:100::a > ff02::1:ff00:b: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:100::b
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0a
+01:09:56.681942 IP6 (hlim 64, next-header UDP (17) payload length: 102) 2001:db8:ff:1::a.48321 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5dff -> 0x1037!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:100::a > ff02::1:ff00:b: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:100::b
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0a
+01:09:56.682080 IP6 (hlim 63, next-header UDP (17) payload length: 102) 2001:db8:ff:2::b.33214 > 2001:db8:ff:1::a.4789: [bad udp cksum 0x5dff -> 0x7b6e!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:100::b > 2001:db8:100::a: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:100::b, Flags [solicited, override]
+	  destination link-address option (2), length 8 (1): 02:00:00:00:00:0b
+01:09:56.682114 IP6 (hlim 64, next-header UDP (17) payload length: 84) 2001:db8:ff:1::a.55294 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x2a88 -> 0x55d1!] VXLAN, flags [I] (0x08), vni 100
+IP6 (flowlabel 0xa2456, hlim 64, next-header UDP (17) payload length: 14) 2001:db8:100::a.52237 > 2001:db8:100::b.19001: [bad udp cksum 0x5da6 -> 0x88ef!] UDP, length 6
+01:09:56.682177 IP6 (hlim 64, next-header UDP (17) payload length: 84) 2001:db8:ff:1::a.55294 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x2a88 -> 0x55d0!] VXLAN, flags [I] (0x08), vni 100
+IP6 (flowlabel 0xa2456, hlim 64, next-header UDP (17) payload length: 14) 2001:db8:100::a.52237 > 2001:db8:100::b.19001: [bad udp cksum 0x5da6 -> 0x88ee!] UDP, length 6
+01:09:56.682212 IP6 (hlim 64, next-header UDP (17) payload length: 84) 2001:db8:ff:1::a.55294 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x2a88 -> 0x55cf!] VXLAN, flags [I] (0x08), vni 100
+IP6 (flowlabel 0xa2456, hlim 64, next-header UDP (17) payload length: 14) 2001:db8:100::a.52237 > 2001:db8:100::b.19001: [bad udp cksum 0x5da6 -> 0x88ed!] UDP, length 6
+01:09:56.682242 IP6 (hlim 64, next-header UDP (17) payload length: 84) 2001:db8:ff:1::a.55294 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x2a88 -> 0x55ce!] VXLAN, flags [I] (0x08), vni 100
+IP6 (flowlabel 0xa2456, hlim 64, next-header UDP (17) payload length: 14) 2001:db8:100::a.52237 > 2001:db8:100::b.19001: [bad udp cksum 0x5da6 -> 0x88ec!] UDP, length 6
+01:09:56.682271 IP6 (hlim 64, next-header UDP (17) payload length: 84) 2001:db8:ff:1::a.55294 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x2a88 -> 0x55cd!] VXLAN, flags [I] (0x08), vni 100
+IP6 (flowlabel 0xa2456, hlim 64, next-header UDP (17) payload length: 14) 2001:db8:100::a.52237 > 2001:db8:100::b.19001: [bad udp cksum 0x5da6 -> 0x88eb!] UDP, length 6

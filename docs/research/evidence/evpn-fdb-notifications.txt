@@ -1,0 +1,36 @@
+02:00:00:00:00:99 dev vxlan100 extern_learn master br100
+02:00:00:00:00:99 dev vxlan100 vlan 1 extern_learn master br100
+02:00:00:00:00:99 dev vxlan100 dst 2001:db8:ff:2::b self extern_learn static
+02:00:00:00:00:99 dev vxlan100 self static
+02:00:00:00:00:99 dev vxlan100 dst 2001:db8:ff:3::c self extern_learn static
+02:00:00:00:00:99 dev vxlan100 self static
+Deleted 02:00:00:00:00:99 dev vxlan100 extern_learn master br100
+Deleted 02:00:00:00:00:99 dev vxlan100 vlan 1 extern_learn master br100
+Deleted 02:00:00:00:00:99 dev vxlan100 dst 2001:db8:ff:3::c self extern_learn static
+Deleted 02:00:00:00:00:99 dev vxlan100 self permanent
+Deleted 02:00:00:00:00:0c dev vxlan100 dst 2001:db8:ff:3::c self extern_learn static
+Deleted 02:00:00:00:00:0b dev vxlan100 dst 2001:db8:ff:2::b self extern_learn static
+Deleted 02:00:00:00:00:0b dev vxlan100 vlan 1 extern_learn master br100
+Deleted 02:00:00:00:00:0b dev vxlan100 extern_learn master br100
+Deleted 02:00:00:00:00:0c dev vxlan100 vlan 1 extern_learn master br100
+Deleted 02:00:00:00:00:0c dev vxlan100 extern_learn master br100
+Deleted d2:11:ea:6c:1c:a2 dev vxlan100 vlan 1 master br100 permanent
+Deleted d2:11:ea:6c:1c:a2 dev vxlan100 master br100 permanent
+Deleted 00:00:00:00:00:00 dev vxlan100 dst 2001:db8:ff:2::b self extern_learn static
+Deleted 00:00:00:00:00:00 dev vxlan100 dst 2001:db8:ff:3::c self extern_learn static
+fe:e5:35:61:09:b2 dev vxlan100 master br100 permanent
+fe:e5:35:61:09:b2 dev vxlan100 vlan 1 master br100 permanent
+02:00:00:00:00:0a dev a-ep master br100 static
+02:00:00:00:00:0a dev a-ep vlan 1 master br100 static
+02:00:00:00:00:0b dev vxlan100 extern_learn master br100
+02:00:00:00:00:0b dev vxlan100 vlan 1 extern_learn master br100
+02:00:00:00:00:0b dev vxlan100 dst 2001:db8:ff:2::b self extern_learn static
+02:00:00:00:00:0b dev vxlan100 self static
+02:00:00:00:00:0c dev vxlan100 extern_learn master br100
+02:00:00:00:00:0c dev vxlan100 vlan 1 extern_learn master br100
+02:00:00:00:00:0c dev vxlan100 dst 2001:db8:ff:3::c self extern_learn static
+02:00:00:00:00:0c dev vxlan100 self static
+00:00:00:00:00:00 dev vxlan100 dst 2001:db8:ff:2::b self extern_learn static
+00:00:00:00:00:00 dev vxlan100 self static
+00:00:00:00:00:00 dev vxlan100 dst 2001:db8:ff:3::c self extern_learn static
+00:00:00:00:00:00 dev vxlan100 self static

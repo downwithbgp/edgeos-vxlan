@@ -1,0 +1,38 @@
+# Target kernel and userspace lineage facts
+
+## Repository
+9414cd1e71f4923a6b784e888134aa1f9eedd0ba
+
+## Vendor kernel
+drivers/net/vxlan.c 161c0e8411d529473360d4f91e7c315d4466de3837c68fe58845b07cf75e8b02
+include/net/vxlan.h 158773e5a26185d983e1b7b0e83abd4286d1e54f95d4af3f8b2dca4363220dcf
+net/core/rtnetlink.c c2a7e77910a64cb6d5821864231340f1b86884c9fb82ab23f9a6829afce55382
+net/bridge/br_fdb.c 076643ff28bd6082be8d75416c75d53ef604b16cc0b544e5ab830e59f6e97f82
+include/uapi/linux/neighbour.h b514c67b4394b4787dfb81be6c457d233c36fa7650fd253440a28bef0f21f1dd
+CONFIG_NET_NS=y
+# CONFIG_MODVERSIONS is not set
+CONFIG_NET_UDP_TUNNEL=m
+CONFIG_IPV6=m
+CONFIG_BRIDGE=m
+CONFIG_VXLAN=m
+
+## Packaged module
+filename:       /home/vadim/edgeos-vxlan/modules/4.14.54-UBNT/vxlan.ko
+srcversion:     98E8B5D269BAC400B9FBF4F
+depends:        udp_tunnel,ip6_udp_tunnel
+vermagic:       4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT
+7c346342bf00202820e8581bfdfc28851add052d2b0e5dde1560819f90bf82b6  modules/4.14.54-UBNT/vxlan.ko
+6d58ee597d8ae50898efe90ec61a4803ae4f0549f29fba9c4132ca92260405cc  modules/4.14.54-UBNT/udp_tunnel.ko
+
+## Vendor userspace source
+383b1eb556e6892998cfcd715491284697d7b4c0bae636611c07f75c93d80bdf  /home/vadim/kernel_e50_v3rc9/source/ubnt-platform_0.1.18+t5753458.er.3.0.0.rc.9.7989d4f0.tar.gz
+
+## FRR
+3fcbae55ef03cd1786aaa027668f92368fd877ef
+frr-10.6.0
+10:AC_INIT([frr], [10.6.0], [https://github.com/frrouting/frr/issues])
+
+## Runtime
+Linux jayne 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:21:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+ip utility, iproute2-6.1.0, libbpf 1.3.0
+bridge utility, 6.1.0

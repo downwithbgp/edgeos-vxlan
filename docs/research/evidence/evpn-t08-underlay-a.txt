@@ -1,0 +1,27 @@
+# pcap: t08-underlay-a
+01:10:08.053078 IP6 (hlim 64, next-header UDP (17) payload length: 102) 2001:db8:ff:1::a.48210 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5e01 -> 0xa4a4!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) fe80::ff:fe00:a > fe80::c9b:dcff:fe14:8a80: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has fe80::c9b:dcff:fe14:8a80
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0a
+01:10:08.053101 IP6 (hlim 64, next-header UDP (17) payload length: 102) 2001:db8:ff:1::a.48210 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5dff -> 0xa4a6!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) fe80::ff:fe00:a > fe80::c9b:dcff:fe14:8a80: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has fe80::c9b:dcff:fe14:8a80
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0a
+01:10:08.053107 IP6 (hlim 64, next-header UDP (17) payload length: 102) 2001:db8:ff:1::a.34712 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5e01 -> 0xa5c0!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) fe80::ff:fe00:a > fe80::74dd:65ff:feb2:b98a: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has fe80::74dd:65ff:feb2:b98a
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0a
+01:10:08.053109 IP6 (hlim 64, next-header UDP (17) payload length: 102) 2001:db8:ff:1::a.34712 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5dff -> 0xa5c2!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) fe80::ff:fe00:a > fe80::74dd:65ff:feb2:b98a: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has fe80::74dd:65ff:feb2:b98a
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0a
+01:10:08.053332 IP6 (hlim 63, next-header UDP (17) payload length: 94) 2001:db8:ff:3::c.34712 > 2001:db8:ff:1::a.4789: [bad udp cksum 0x5df9 -> 0xa5d0!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 24) fe80::74dd:65ff:feb2:b98a > fe80::ff:fe00:a: [icmp6 sum ok] ICMP6, neighbor advertisement, length 24, tgt is fe80::74dd:65ff:feb2:b98a, Flags [solicited]
+01:10:08.053334 IP6 (hlim 63, next-header UDP (17) payload length: 94) 2001:db8:ff:2::b.48210 > 2001:db8:ff:1::a.4789: [bad udp cksum 0x5df7 -> 0xa4b6!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 24) fe80::c9b:dcff:fe14:8a80 > fe80::ff:fe00:a: [icmp6 sum ok] ICMP6, neighbor advertisement, length 24, tgt is fe80::c9b:dcff:fe14:8a80, Flags [solicited]
+01:10:09.424596 IP6 (hlim 64, next-header UDP (17) payload length: 76) 2001:db8:ff:1::a.43293 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5de7 -> 0xbf0b!] VXLAN, flags [I] (0x08), vni 100
+02:00:00:00:00:0a > 02:00:00:00:00:0b, ethertype Unknown (0x88b5), length 60:
+	0x0000:  6576 706e 2d72 6573 6561 7263 682d 6672  evpn-research-fr
+	0x0010:  616d 652e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e  ame.............
+	0x0020:  2e2e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e       ..............
+01:10:09.424607 IP6 (hlim 64, next-header UDP (17) payload length: 76) 2001:db8:ff:1::a.43293 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5de5 -> 0xbf0d!] VXLAN, flags [I] (0x08), vni 100
+02:00:00:00:00:0a > 02:00:00:00:00:0b, ethertype Unknown (0x88b5), length 60:
+	0x0000:  6576 706e 2d72 6573 6561 7263 682d 6672  evpn-research-fr
+	0x0010:  616d 652e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e  ame.............
+	0x0020:  2e2e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e       ..............

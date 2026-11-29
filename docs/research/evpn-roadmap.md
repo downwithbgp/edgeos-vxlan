@@ -1,0 +1,98 @@
+# EVPN/VXLAN research roadmap after Phase I
+
+**Status:** proposal, 2026-11-29.
+**Basis:** [`evpn-kernel-capabilities.md`](evpn-kernel-capabilities.md), base `9414cd1e71f4923a6b784e888134aa1f9eedd0ba`.
+**Authorized now:** Phase I and the limited Phase II dataplane proof of concept recorded on `research/evpn-kernel-capabilities`.
+**Not authorized by this proposal:** Phase III execution, ER-X hardware access, FRR installation on production, product template/reconciler changes, CI/release changes.
+
+## 1. Decision
+
+Proceed with Phase II (control-plane/dataplane integration in the lab) and prepare Phase III (external VTEP interoperability) for separate authorization.
+
+The first architecture is deliberately narrow:
+
+* traditional VXLAN interface per L2VNI;
+* one Linux bridge per L2VNI;
+* IPv6 local VTEP address; no fixed remote; no underlay multicast group;
+* head-end replication via the all-zero FDB entry;
+* FRR type 2/3 as the only control plane;
+* single-homed endpoints;
+* no IRB/L3VNI, no type 5, no anycast gateway, no EVPN multihoming, no SVD, no hardware offload.
+
+The target kernel source supports every primitive in that list. The unresolved questions are the control-plane integration, the ER-X resource/coexistence model and physical qualification — not the basic L2 FDB semantics.
+
+## 2. Phase II — FRR integration in an off-device lab
+
+### Goal
+
+Show that a pinned FRR build can drive the three-VTEP topology through real BGP EVPN type 2/3 routes, with the same FDB state and traffic behavior as the manual harness.
+
+### Reference version
+
+Use **FRR 10.6.2** for the first repetition of the 10.6 IPv6-VTEP work; diff the relevant paths against 10.6.0 (`3fcbae55ef03cd1786aaa027668f92368fd877ef`) and the current 10.7.1 before starting. Record the exact tag and commit. Do not use a rolling branch.
+
+### Tasks
+
+1. **Build a reproducible FRR lab image.** Pin the FRR tag, libyang version, compiler and container base. Record the artifact digest. Prefer an off-device x86_64 container for Phase II; do not cross-compile for MIPS yet.
+2. **Three VTEPs, one L2VNI.** Reuse the addressing and namespace topology from `test/research/vxlan-multipoint.sh`. Use one VXLAN device per VTEP, no fixed remote, IPv6 local VTEP, `nolearning`, bridge port `learning off`.
+3. **BGP transport.** Establish an IPv6 BGP session between the three FRR instances. Keep the BGP Identifier a 32-bit unique value; do not infer IPv4 connectivity from its dotted-decimal display.
+4. **Type 3 / head-end replication.** Verify that each VTEP advertises its type 3 route with a 16-octet Originating Router's IP and a VNI in the PMSI label field. Verify that receiving VTEPs program exactly one all-zero FDB destination per remote VTEP, with no duplicate destination.
+5. **Type 2 / known unicast.** Verify local MAC/IP advertisement, remote MAC installation through Zebra, and known-unicast delivery. Capture the `RTM_NEWNEIGH` bridge+self request or the resulting FDB state.
+6. **Withdrawal and mobility.** Withdraw a type 2 route and verify the remote FDB entry disappears. Move an endpoint between VTEPs and verify that the old destination is removed, the new one installed, and traffic follows the new VTEP. This is the control-plane version of the manual MAC-mobility experiment.
+7. **Failure and restart.** Restart a VTEP's FRR/Zebra process and a VXLAN interface. Verify reconciliation: no stale remote MAC, no duplicate flood destination, and no persistent partial bridge/self state. Include a negative test for the target's partial-programming behavior where bridge master add succeeds and VXLAN self add fails.
+8. **Kernel-contract check.** Record which netlink attributes FRR sends and which the kernel ignores (`NDA_PROTOCOL`, `NDA_FDB_EXT_ATTRS`, `NDA_EXT_FLAGS`, `NDA_NH_ID`). Verify that normal remote MACs and flood entries still install. Do not claim sticky MAC support: the target lacks `NTF_STICKY` and rejects `NUD_NOARP`-only VXLAN FDB entries.
+9. **Resource measurement (host only).** Measure RSS and binary/flash footprint of the FRR build used in the lab. Label it x86_64 reference data, not ER-X evidence. Use it only to bound the later native-port decision.
+
+### Phase II gates
+
+* exact FRR tag/commit and build inputs recorded;
+* BGP IPv6 session up and type 2/3 routes observed;
+* FDB state matches the manual harness, including one all-zero destination per remote VTEP;
+* traffic tests: known unicast, BUM, ND, multicast, withdrawal, mobility, restart;
+* negative controls: missing flood destination, stale FDB, VNI mismatch, duplicate destination, no IPv4 underlay;
+* no product repository file changed outside the research branch;
+* evidence classified as `N`/`N6`; no hardware claim.
+
+## 3. Phase III — external VTEP interoperability
+
+Phase III is separately authorized. The goal is to replace one lab VTEP with an independent implementation and prove that the wire format and FDB contract are not an artifact of one FRR instance.
+
+### Tasks
+
+1. Use an external Linux/FRR VTEP (different host or container) with an IPv6 underlay and a 16-octet IPv6 VTEP next hop.
+2. Verify type 3 interoperability: 4- and 16-octet Originating Router's IP, Ethernet Tag zero for VLAN-based service, VNI in the PMSI label field, and the BGP Encapsulation Extended Community.
+3. Verify type 2 interoperability: MAC-only and MAC/IP routes, RD/RT handling, VNI in Label1, withdrawal and MAC mobility.
+4. Verify outer IPv6 source/destination, UDP 4789, VNI, and inner Ethernet forwarding with captures on both sides.
+5. Run the same negative controls and a restart/reconciliation test.
+6. Record the exact external implementation, version, configuration and address plan.
+
+### Phase III gates
+
+* two independent control-plane implementations exchange type 2/3 routes;
+* IPv6 VTEP next hop and IPv6 outer encapsulation observed on the wire;
+* FDB and traffic behavior match the reference experiment;
+* no hardware, production or release change;
+* evidence classified and reproducible.
+
+## 4. Later phases (not authorized here)
+
+* **Phase IV:** full BGP EVPN/FRR feature assessment (route reflection, policy, multihoming, proxy ARP/ND).
+* **Phase V:** physical ER-X implementation and performance qualification, including module load, MIPS RSS, forwarding rate, MTU and hardware behavior.
+* **Phase VI:** L3VNI/IRB, type 5, anycast gateways, multihoming and neighbor suppression. VRF and bridge neighbor-suppression work would require a kernel rebuild or a different dataplane design; do not schedule it before Phase V.
+
+## 5. Open engineering decisions
+
+1. **Native FRR vs off-device FRR + local agent.** The target has no `CONFIG_NET_VRF`; EdgeOS already owns routes/FDB. The first lab should use off-device FRR plus a narrow local netlink agent for the selected VNI scope. A native port is gated on a measured MIPS build/RSS result and an explicit daemon-ownership design.
+2. **FDB ownership.** A control plane, an operator, and EdgeOS must not independently add/replace the same bridge/VXLAN FDB entries. Record which component owns local MAC learning, remote MAC state and flood lists.
+3. **Partial programming.** A combined `master self` request can leave a bridge entry if the VXLAN half fails. The agent/Zebra reconciliation must dump and repair state after errors, interface deletion and restart.
+4. **Sticky MAC.** Do not include sticky MAC in the initial feature set. The target lacks `NTF_STICKY` and rejects `NUD_NOARP`-only VXLAN FDB entries; a later backport or a different policy is required.
+5. **SVD.** Keep one device per VNI. The target's `COLLECT_METADATA` path is not a qualification of FRR's SVD behavior.
+6. **Underlay multicast.** Keep head-end replication. The target has IPv6 multicast support, but using it would add PIM/MLD and failure modes outside the initial architecture.
+
+## 6. Evidence and repository discipline
+
+* Research harness: `test/research/vxlan-multipoint.sh`.
+* Phase I record and evidence: `docs/research/evpn-kernel-capabilities.md`, `docs/research/evidence/evpn-*`.
+* Any Phase II/III work stays on a research branch until the maintainer authorizes promotion.
+* No production ER-X access, configuration, package installation, template/reconciler change, CI/release change or release asset change is implied by this roadmap.
+* Every future claim must state the evidence class (`I`, `A`, `N`, `N6`, `N6-R`, `H`, `L`, `—`) and the level (A–D) where IPv6-only is claimed.

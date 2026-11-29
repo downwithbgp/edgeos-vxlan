@@ -1,0 +1,6 @@
+# pcap: t11-withdrawn-c
+01:10:20.524436 IP6 (hlim 63, next-header UDP (17) payload length: 76) 2001:db8:ff:1::a.43293 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5de7 -> 0xbf0b!] VXLAN, flags [I] (0x08), vni 100
+02:00:00:00:00:0a > 02:00:00:00:00:0b, ethertype Unknown (0x88b5), length 60:
+	0x0000:  6576 706e 2d72 6573 6561 7263 682d 6672  evpn-research-fr
+	0x0010:  616d 652e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e  ame.............
+	0x0020:  2e2e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e       ..............

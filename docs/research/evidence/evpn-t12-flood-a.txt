@@ -1,0 +1,6 @@
+# pcap: t12-flood-a
+01:10:23.366561 IP6 (hlim 64, next-header UDP (17) payload length: 76) 2001:db8:ff:1::a.43293 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5de5 -> 0xc118!] VXLAN, flags [I] (0x08), vni 100
+02:00:00:00:00:0a > ff:ff:ff:ff:ff:ff, ethertype Unknown (0x88b5), length 60:
+	0x0000:  6576 706e 2d72 6573 6561 7263 682d 6672  evpn-research-fr
+	0x0010:  616d 652e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e  ame.............
+	0x0020:  2e2e 2e2e 2e2e 2e2e 2e2e 2e2e 2e2e       ..............
