@@ -176,8 +176,9 @@ Ordered by significance for the current documentation claims:
    be generalized to them. See [`ipv6-only-qualification.md`](ipv6-only-qualification.md).
 5. **Dynamic underlay addressing (SLAAC/DHCPv6) at boot** is not validated, including prefix-change
    and late-address-arrival timing.
-6. **PMTUD/ICMPv6 Packet Too Big interaction** is documented but not covered by a dedicated
-   automated or hardware test.
+6. **PMTUD/ICMPv6 Packet Too Big interaction** — off-device research and namespace experiments are
+   complete (ENG-IPV6-09; [research record](research/vxlan-pmtud.md)). The 4.14/ER-X physical
+   qualification remains outstanding, and the research harness is not part of mandatory CI.
 7. **Source-address selection with an unspecified `local-ip`** is kernel behaviour; no separate
    test covers asymmetric return paths.
 8. **Documentation example validation** is manual. There is no automated parser for the EdgeOS

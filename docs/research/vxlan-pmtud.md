@@ -1,7 +1,7 @@
 # VXLAN routed-underlay PMTUD, fragmentation and ICMPv6 Packet Too Big
 
 **Task:** ENG-IPV6-09
-**Status:** research record; no product code change
+**Status:** final research record; findings accepted; no product code change
 **Base commit:** `c2c557a1b17bb71d17f18ce762f0d7b692b25997` (`main`, 2026-11-28)
 **Research branch:** `research/vxlan-pmtud`
 **Target platform:** EdgeRouter X / ER-e50, EdgeOS 3.0.1, Linux `4.14.54-UBNT`, MIPS little-endian
@@ -59,6 +59,25 @@ The substantive finding is in the kernel dataplane on the supported 4.14 lineage
 The key observation is not “VXLAN is broken”. It is that **outer PMTU discovery is not the same
 thing as inner PMTU delivery**. On this kernel, the VTEP learns the outer PMTU, but an inner
 sender may not learn it from the packet that caused the discovery.
+
+### 1.1 Evidence boundary
+
+This record deliberately separates three kinds of evidence:
+
+* **N (runtime):** the matrix and packet captures were produced by general Linux network
+  namespaces on `6.8.0-149-generic`. They establish behavior of that contemporary kernel and its
+  VM/veth dataplane; they are not EdgeOS, not the MIPS kernel and not hardware.
+* **I/L (source-derived):** statements about the supported vendor `4.14.54-UBNT` kernel come from
+  the vendor GPL source and upstream stable comparison. They are expectations for the target,
+  not a substitute for executing it.
+* **H (hardware):** none. No physical ER-X was accessed. The physical qualification procedure in
+  §10 is proposed, not executed.
+
+The byte identity of `drivers/net/vxlan.c` is a strong source-lineage fact, but it is **not** proof
+that every dependent networking subsystem behaves identically. The vendor tree differs from
+upstream in `net/ipv6/ip6_output.c` and `net/ipv6/route.c`, the target is 4.14.54-UBNT while the
+runtime experiments are 6.8, and the MIPS module was not rebuilt in this session. PMTU behavior is
+a property of the whole stack; the 6.8 observations are used only for 6.8 claims.
 
 ---
 
@@ -173,6 +192,12 @@ For standard untagged Ethernet VXLAN the overhead is 70 bytes over IPv6 and 50 b
 
 The inner IP packet must fit in `underlay PMTU - overhead`.
 
+The 70-byte and 50-byte budgets assume one untagged outer Ethernet header, no outer 802.1Q tag,
+no PPPoE/IPsec/MPLS or other additional encapsulation, no IPv4 options, no IPv6 extension headers,
+one inner Ethernet header, and no inner 802.1Q tag. Each outer or inner VLAN tag adds 4 bytes; a
+PPPoE path whose MTU is already 1492 has already accounted for its own 8 bytes. These are
+ordinary-VXLAN budgets, not universal constants.
+
 * **Outer IPv6.** Routers do not fragment; only the source may fragment. RFC 7348 says the VTEP
   must not fragment, so a conformant VTEP must not source-fragment the outer IPv6 packet either.
   If the outer packet is too large, the correct outcomes are outer PMTUD plus inner signalling, or
@@ -188,7 +213,10 @@ The inner IP packet must fit in `underlay PMTU - overhead`.
   1280. The 4.14 source clamps a below-minimum candidate to 1280; the 6.8 comparison kernel
   rejects it and leaves no exception. Either way there is no valid 1210-byte IPv6 overlay link,
   so a 1210 MTU is not a solution. A 1280-byte inner IPv6 packet needs an underlay of at least
-  1350 bytes (and 1500 is recommended to leave room for additional headers).
+  1350 bytes (and 1500 is recommended to leave room for additional headers). This statement is
+  scoped to ordinary, unfragmented VXLAN carriage of Ethernet/IPv6. It does not qualify jumbo
+  underlays, alternative encapsulations, or deliberate lower-layer fragmentation; those are
+  outside the supported project scope and would need a separate design.
 
 ---
 
@@ -214,9 +242,12 @@ depends on `udp_tunnel,ip6_udp_tunnel`, and has SHA-256
 is the vendor module plus the documented CVE-2022-50405 `synchronize_rcu()` backport; its SHA-256
 is `6d58ee597d8ae50898efe90ec61a4803ae4f0549f29fba9c4132ca92260405cc`.
 
-This establishes the source-level lineage strongly. It does not rebuild the MIPS `vxlan.ko` in this
-session and it is not hardware evidence. The module binary is treated as the documented build of
-the identical source; the target runtime remains a qualification item.
+This establishes the source-level lineage strongly. The identity claim is limited to the listed
+files: it does not prove that every dependent networking subsystem is identical. The vendor tree
+has non-trivial deltas in `net/ipv6/ip6_output.c` and `net/ipv6/route.c`, the 6.8 runtime is a
+different kernel, and the MIPS `vxlan.ko` was not rebuilt in this session. The module binary is
+treated as the documented build of the identical VXLAN source; the target runtime remains a
+qualification item, and the 6.8 experiments are not a substitute for it.
 
 ### 4.2 Transmit path in 4.14.54
 
@@ -312,14 +343,21 @@ The target source therefore contains the outer-PMTU learning and the inner route
 the immediate translation of the outer signal to an inner error. The second is the RFC 4459 §3.2
 “host behaviour” step.
 
+This is not a claim that all subsequent traffic fails. Losing the first packet is the expected
+cost of discovering a smaller PMTU; the deficiency is that the VTEP does not send an inner PTB for
+that packet. Later packets can install and honor the inner exception, so a retransmitting transport
+can repair the loss. A one-shot datagram cannot, because there is no later packet to trigger the
+inner error. The distinction is between a first-packet loss and a persistent failure to inform the
+endpoint.
+
 ### 4.5 Upstream changes after 4.14
 
 | Commit | Version | Change | Target relevance |
 |---|---|---|---|
 | `a93bf0ff4490` | 2017 | vxlan: update skb dst PMTU on tx path — adds the unconditional `skb_dst_update_pmtu()` call | Present in 4.14.54 |
 | `f15ca723c1eb` | 2018 | net: don't call update_pmtu unconditionally — guard for dst_ops without the callback | Defensive helper shape |
-| `6b4f92af3d59` | 2018, v4.20 | geneve/vxlan: don't set exceptions if skb->len < mtu; adds GSO-aware `skb_tunnel_check_pmtu()` | **Absent in 4.14.54** |
-| `4cb47a8644cc` | 2020, v5.9 | tunnels: PMTU discovery support for directly bridged IP packets; builds ICMP/ICMPv6 replies for bridge ports | **Absent in 4.14.54** |
+| `6b4f92af3d59` | 2018, v4.20 | geneve/vxlan: don't set exceptions if skb->len < mtu; introduces `skb_tunnel_check_pmtu()` with a plain `skb->len`/encap-MTU check | **Absent in 4.14.54** |
+| `4cb47a8644cc` | 2020, v5.9 | tunnels: PMTU discovery support for directly bridged IP packets; adds the GSO-aware length check and ICMP/ICMPv6 replies for bridge ports | **Absent in 4.14.54** |
 | `fc68c99577cc` | 2020, v5.9 | vxlan: support PMTU discovery on directly bridged links; calls the helper with `netif_is_any_bridge_port(dev)` | **Absent in 4.14.54** |
 | `30a93d2b7d5a` | 2021 | do not modify shared tunnel info when a PMTU reply is built | Later robustness fix |
 | `94d166c5318c` | 2023 | correct VXLAN-GPE header length in the PMTU check | GPE only |
@@ -406,7 +444,7 @@ the calculated boundary.
 `test/research/vxlan-pmtud.sh` is a standalone research harness, not a qualification suite. The
 repository runner `test/run.sh` syntax-checks it through its recursive `find`, but CI does not
 execute it as a suite. It requires root/CAP_NET_ADMIN, iproute2, iputils-ping, iperf3, tcpdump,
-ethtool, Python 3, `sysctl`, and `iptables`/`ip6tables` for the suppression controls. It creates
+ethtool, Python 3, `sysctl`, `iptables`, and `ip6tables`. It creates
 only documented-address namespaces and cleans them up on exit. Environment controls include:
 
 ```
@@ -581,7 +619,8 @@ With an IPv4 underlay and VXLAN MTU 1450:
   permits intermediate-router fragmentation, but it incurs fragment overhead, loses the
   “no fragmentation” property, and is not PMTUD. If the VTEP's own underlay MTU were reduced, the
   VTEP itself would fragment, which RFC 7348 says it must not do; the project does not expose a
-  DF policy.
+  DF policy. This is not an interoperability guarantee: DF=1, fragment-filtering middleboxes,
+  reassembly limits, and still-smaller paths can break it. It is a fallback, not successful PMTUD.
 
 ### 6.6 PTB suppression, recovery and path changes
 
@@ -612,7 +651,9 @@ With an IPv4 underlay and VXLAN MTU 1450:
 * **TCP**: with a populated inner PMTU (`ss`: `pmtu:1380`, `mss:1308`) the connection completed at
   high throughput with 0 retransmits in m01. In a less populated run the same path cost 649
   retransmits before recovery. TCP's retransmissions are the recovery mechanism; a UDP or
-  one-shot application does not get it for free.
+  one-shot application does not get it for free. TCP completion is **not** evidence that PMTUD is
+  correct for all traffic; it shows only that a retransmitting transport can repair the first
+  loss.
 * **Offload**: disabling veth GSO/GRO/TSO did not change the one-shot pattern; TCP still
   completed but at lower throughput (1.19 Gbps in m11 vs multi-Gbps in m01, not a controlled
   throughput comparison). Capture text shows checksum-offload artifacts; treat the “bad UDP
@@ -718,9 +759,10 @@ IP (tos 0x0, ttl 63, id 47183, offset 1424, flags [none], proto UDP (17), length
 | O11 | Documentation does not state the routed one-packet/no-inner-PTB behavior (O2) or the 4.14 bridged no-reply behavior (O3) explicitly | **Project documentation gap** | Proposed text in §9.2 items 1-2; separate maintainer review |
 
 No **project userspace defect** and no **project kernel-module defect** was found. The vendor
-kernel deltas are unrelated to PMTU; the module source is upstream 4.14.54. The correct engineering
-response is to make the deployment constraint visible, not to change the product under a research
-assignment.
+deltas do not change the VXLAN PMTU logic, but they touch `net/ipv6/ip6_output.c`/`route.c` and the
+forward-MTU helper, so they are not proof that the target stack behaves exactly like upstream. The
+module source is upstream 4.14.54. The correct engineering response is to make the deployment
+constraint visible, not to change the product under a research assignment.
 
 ---
 
@@ -857,7 +899,8 @@ skipped/unsupported, not passed.
 * Base commit: `c2c557a1b17bb71d17f18ce762f0d7b692b25997`.
 * Branch: `research/vxlan-pmtud`.
 * Baseline `bash test/run.sh`: 376 checks, all passing.
-* Research harness: `test/research/vxlan-pmtud.sh`, `shellcheck` clean.
+* Research harness: `test/research/vxlan-pmtud.sh`; manual `shellcheck -S warning` clean, but not
+executed by CI (only `bash -n` through `test/run.sh`).
 * No product userspace, template, installer, package, kernel-module, CI or release file was
   changed.
 * `crane.txt` is preserved untracked.
@@ -895,8 +938,8 @@ Source and history:
   `net/ipv4/ip_output.c`, `net/ipv4/icmp.c`.
 * `a93bf0ff4490` (vxlan: update skb dst pmtu on tx path).
 * `6b4f92af3d59` (geneve, vxlan: don't set exceptions if skb->len < mtu; introduces the
-  GSO-aware helper).
-* `4cb47a8644cc` and `fc68c99577cc` (directly-bridged PMTU support).
+  `skb_tunnel_check_pmtu()` helper with a plain length check).
+* `4cb47a8644cc` and `fc68c99577cc` (GSO-aware check and directly-bridged PMTU support).
 * `30a93d2b7d5a` (shared tunnel-info fix).
 * Repository: `docs/architecture.md`, `docs/deployment.md` §8.1,
   `docs/address-family-support-matrix.md`, `docs/kernel-provenance.md`,

@@ -115,7 +115,6 @@ FAIL=0
 SKIP=0
 CAPTURE_PIDS=()
 CAPTURE_NS=()
-CREATED_NS=()
 CAPTURE_N=0
 SERVER_PIDS=()
 RESULTS="$EVIDENCE_DIR/results.tsv"
@@ -178,7 +177,6 @@ create_ns()
 {
     local ns=$1
     ip netns add "$ns" || die "cannot create $ns"
-    CREATED_NS+=("$ns")
     nsrun "$ns" ip link set lo up || die "cannot bring up lo in $ns"
     nsrun "$ns" sysctl -qw net.ipv6.conf.all.accept_ra=0
     nsrun "$ns" sysctl -qw net.ipv6.conf.all.autoconf=0

@@ -41,7 +41,7 @@ not change product runtime semantics, installer behavior or release assets.
 | ENG-IPV6-06 | Consistent IPv4 and IPv6 endpoint validation | P1 | No, the asymmetry is documented |
 | ENG-IPV6-07 | External VTEP qualification over real routed networks | P1 | No, external acceptance is not claimed |
 | ENG-IPV6-08 | Family-selective firewall state capture | P1 | No, provided the current limitation remains stated |
-| ENG-IPV6-09 | Routed-underlay PMTUD and ICMPv6 Packet Too Big qualification | P1 | No, provided the local-MTU limitation remains stated |
+| ENG-IPV6-09 | Routed-underlay PMTUD and ICMPv6 Packet Too Big qualification | P1 | No, provided the routed/bridged PMTUD limitation remains stated; research complete, 4.14/ER-X qualification outstanding |
 | ENG-IPV6-10 | Modern iproute2 JSON diagnostic tolerance | P2 | No, provided the supported-platform boundary remains stated |
 | ENG-IPV6-11 | Trusted release-candidate IPv6 qualification integration | P0 | **No — main-branch candidate qualified (`239d59f`); publication remains disabled** |
 
@@ -434,6 +434,19 @@ suite. No hardware is required for the namespace-level test; hardware PMTUD rema
 * Overlay TCP/UDP recovers via PMTUD or fails with an explicit, documented blackhole mode.
 * The local VXLAN-MTU test remains distinct from the routed-PMTUD test in the evidence record.
 * The new test is part of the authoritative CI qualification or explicitly listed as pending.
+
+**Research result (2026-11-28).** Research and off-device experiment are complete; no product code
+change is recommended. The [research record](research/vxlan-pmtud.md) and
+[`test/research/vxlan-pmtud.sh`](../test/research/vxlan-pmtud.sh) cover the routed/bridged IPv6
+and IPv4-underlay cases, the 1450/1400/1350/1280 egress sweep, TCP/UDP traffic, PTB suppression,
+PMTU change/recovery and packet evidence. Evidence classes are **N** on the 6.8 comparison kernel,
+**I/L** from the vendor 4.14.54 source, and no **H**. Findings: the routed first oversized packet
+can be lost without an inner PTB; the 4.14 bridged path has no directly-bridged PTB reply; a
+1280-byte IPv6 underlay cannot carry a full 1280-byte inner packet under ordinary VXLAN; IPv4
+underlays may fragment at intermediate routers; TCP can recover while one-shot UDP/ICMP may not.
+Physical EdgeOS 4.14/ER-X qualification remains outstanding: exact later-packet/TCP behavior,
+clamp-vs-reject at 1280, one-way asymmetric paths and second-destination PMTU scoping. The research
+harness is retained but is not part of mandatory CI; no workflow change is authorized.
 
 ---
 

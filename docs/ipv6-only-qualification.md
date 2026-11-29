@@ -361,8 +361,9 @@ delete arbitrary names by prefix. It does not flush host firewall rules, routes 
 7. **The host and CI runner are dual-stack.** Level B is a property of the isolated workload
    environment. Level D is not achieved.
 8. **No PMTUD/PTB test across a real routed path.** The MTU boundary is tested locally at the
-   VXLAN interface. Underlay PMTUD and ICMPv6 Packet Too Big remain covered by documentation and
-   hardware qualification records, not by this namespace test.
+   VXLAN interface. ENG-IPV6-09 records off-device routed-underlay research; physical 4.14/ER-X
+   qualification remains outstanding, and this namespace test is not that evidence. See the
+   [research record](research/vxlan-pmtud.md).
 9. **No production router access.** The maintainer's ER-X was not accessed, modified or used as a
    fixture for this work.
 10. **Modern iproute2 diagnostic.** The hosted runner's `ip -j -d` emits a non-JSON `info:` line
