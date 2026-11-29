@@ -9,6 +9,8 @@ Two-namespace self-contained test (N):
                          192.0.2.1/24 <-> 192.0.2.2/24
   Tenant IPv6 ping     : 5/5, 0% loss (0.43-1.05 ms); reverse 3/3, 0% loss
   Tenant IPv4 ping     : 5/5, 0% loss (0.37-0.87 ms)
+  Loss scope           : 0% loss for the named namespace/underlay pings only; not a physical-
+                         fabric forwarding claim
   VXLAN MTU            : 1430 (1500-byte underlay minus 70-byte IPv6 overhead)
   FDB                  : remote bridge/tenant MACs learned on the VXLAN ports;
                          all-zero flood entry present; local permanent entries present

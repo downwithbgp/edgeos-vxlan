@@ -134,6 +134,8 @@ Consequences:
 The separately authorized physical ER-X Phase V research dataplane used an IPv6 macvlan underlay
 and an IPv6 tenant network (VNI 5001, `2001:db8:50::/64`). The operator SSH path to the router and
 the dev-host reference container were reached over IPv4, consistent with AUD-20; the experiment
-did not add an IPv4 dataplane dependency and made no product/installer/CLI change. The 2026-11-27
-audit itself did not access the router; the Phase V session was separately authorized and is
-recorded in [`research/evpn-physical-erx.md`](research/evpn-physical-erx.md).
+did not add an IPv4 dataplane dependency and made no product/installer/CLI change. The hardware
+qualification is Level A (IPv6 dataplane over dual-stack infrastructure) with IPv4 management; the
+experiment used one physical ER-X, one reference VTEP and one L2VNI. The 2026-11-27 audit itself
+did not access the router; the Phase V session was separately authorized and is recorded in
+[`research/evpn-physical-erx.md`](research/evpn-physical-erx.md).

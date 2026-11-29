@@ -199,11 +199,15 @@ Ordered by significance for the current documentation claims:
     [ENG-IPV6-04](engineering-backlog.md#eng-ipv6-04-ipv6-underlay-bridged-ethernet-dataplane-validation).
 14. **Research-only native FRR EVPN on the physical ER-X (Phase V).** The separately authorized
     Phase V session (2026-11-29) demonstrated native MIPS FRR 10.7.1 IPv6 BGP EVPN, vendor-kernel
-    FDB programming and tenant IPv6 forwarding in one isolated namespace with one L2VNI and one
-    reference VTEP; it is H evidence at Level A. It is not a product/reconciler/package
-    qualification, not a stable management configuration (the `--disable-mgmtd` northbound loop),
-    and not Level C or D; do not read it as product support. See
-    [`research/evpn-physical-erx.md`](research/evpn-physical-erx.md).
+    FDB programming and tenant IPv6 forwarding in one isolated namespace with one physical ER-X,
+    one L2VNI and one reference VTEP; it is H evidence at Level A with IPv4 management (SSH). Both
+    VTEPs are FRR 10.7.1; this is not an independent-protocol or cross-implementation result. It is
+    not a product/reconciler/package qualification, is explicitly unsuitable for unbounded
+    operation (the `--disable-mgmtd` northbound loop), and the mgmtd `mgmt_msg_hdr` SIGBUS remains
+    an explicit engineering blocker. The RSS/PSS are no-MGMTd only and not a complete
+    MGMTd-enabled resource qualification; the 192 MB per-daemon cap is containment, not an
+    aggregate budget for the 256 MB device. It is not Level C or D; do not read it as product
+    support. See [`research/evpn-physical-erx.md`](research/evpn-physical-erx.md).
 
 ## 7. Reproducing the off-device evidence
 

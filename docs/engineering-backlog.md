@@ -678,21 +678,29 @@ qualification as the next step.
 
 **Phase V physical result (2026-11-29).** Phase V was executed on
 `research/physical-erx-evpn`; see [`evpn-physical-erx.md`](research/evpn-physical-erx.md). On the
-physical ER-X, native MIPS FRR 10.7.1 established IPv6 BGP EVPN with an independent FRR 10.7.1
-reference VTEP, originated and received type 3, type 2 MAC-only and type 2 MAC/IP routes,
+physical ER-X, native MIPS FRR 10.7.1 established IPv6 BGP EVPN with a separate FRR 10.7.1
+reference VTEP on a separate host (same implementation), each side originated and received type 3,
+type 2 MAC-only and type 2 MAC/IP routes (the record has a separate per-side origination/reception
+table),
 programmed the vendor 4.14 VXLAN/bridge FDB (remote MAC, all-zero flood, master/self), and
-forwarded tenant IPv6 ND/ICMP/TCP/UDP/multicast/broadcast over VNI 5001 with 0% loss. This is H
-evidence, Level A, in one isolated namespace with one L2VNI and one reference VTEP; it is not a
+forwarded tenant IPv6 ND/ICMP/TCP/UDP/multicast/broadcast over VNI 5001 with 0% loss on the
+tested flows. This is H evidence, Level A with IPv4 management (SSH), in one isolated namespace
+with one physical ER-X, one L2VNI and one reference VTEP (both FRR 10.7.1; not a
+cross-implementation result); it is not a
 product/reconciler/package qualification. The accepted `--disable-mgmtd` build exhibits a
 persistent northbound notification loop on the target (~13% CPU, ~38 KB/s log, 25.5 MB in ~11 min)
-and is not stable unbounded; the mgmtd+zebra stack remains blocked by the unaligned
-`mgmt_msg_hdr` SIGBUS. The primary next step is the `memcpy`/local-header correction plus a
+and is explicitly unsuitable for unbounded operation; the mgmtd+zebra stack remains blocked by
+the unaligned `mgmt_msg_hdr` SIGBUS, an explicit engineering blocker. The RSS/PSS cover the
+no-MGMTd build only and are not a complete MGMTd-enabled resource qualification; the 192 MB
+per-daemon cap is containment, not an aggregate budget for the 256 MB device. The primary next
+step is the `memcpy`/local-header correction plus a
 runtime-qualified mgmtd build, then a second reference VTEP/mobility/route-churn run and a target
 capture mechanism. Target-specific limitations recorded in the Phase V record:
 `RTNLGRP_TUNNEL`/`RTNLGRP_BRVLAN` EINVAL; no ethtool `NETLINK_GENERIC`; all-device AF_BRIDGE dump
 EINVAL; `ip -f bridge neigh del` MAC syntax; no tcpdump/strace/tc/ethtool; AF_PACKET on the
-switch0.65 macvlan captures 0; one non-fatal `RTM_DELNEIGH` ENOENT during re-add; 15 TX drops on
-`vxe5`. VXLAN/bridge interfaces were manual scaffolding; the MAC/IP NLRI used an identified
+production LAN VLAN macvlan captures 0; one non-fatal `RTM_DELNEIGH` ENOENT during re-add; 15 TX
+drops on `vxe5` (aggregate counter; relationship to tested flows unknown). VXLAN/bridge
+interfaces were manual scaffolding; the MAC/IP NLRI used an identified
 diagnostic SVI/static-neighbor input, not a manual remote FDB.
 
 **Dependencies.** A target-compatible MIPS toolchain/sysroot (the Debian 9.13 crossenv is close),

@@ -18,11 +18,28 @@ Routes (representative)
   Attributes            : ET:8, RT 65010:5001, IPv6 VTEP next hops,
                           PMSI tunnel type 6 (ingress replication)
 
+Origination vs reception
+  ER-X originated       : type 2 MAC-only 86:d8:cc:5d:07:6f;
+                          type 2 MAC/IP [2]:[0]:[48]:[86:d8:cc:5d:07:6f]:[128]:[2001:db8:50::1];
+                          type 3 [3]:[0]:[128]:[PREFIX::5e01]
+  ER-X received         : reference type 2 MAC-only da:69:50:1d:88:e4;
+                          type 2 MAC/IP [2]:[0]:[48]:[da:69:50:1d:88:e4]:[128]:[2001:db8:50::2];
+                          type 3 [3]:[0]:[128]:[PREFIX::5e02]
+  Reference originated  : type 2 MAC-only da:69:50:1d:88:e4;
+                          type 2 MAC/IP [2]:[0]:[48]:[da:69:50:1d:88:e4]:[128]:[2001:db8:50::2];
+                          type 3 [3]:[0]:[128]:[PREFIX::5e02]
+  Reference received    : ER-X type 2 MAC-only 86:d8:cc:5d:07:6f;
+                          type 2 MAC/IP [2]:[0]:[48]:[86:d8:cc:5d:07:6f]:[128]:[2001:db8:50::1];
+                          type 3 [3]:[0]:[128]:[PREFIX::5e01]
+  Implementation note   : both VTEPs run FRR 10.7.1; the reference is a separate host/instance,
+                          not an independent EVPN protocol implementation
+
 MAC/IP diagnostic input
   Each tenant bridge received an SVI address and a static neighbor for its local tenant MAC:
     bre5 2001:db8:50::fe/64 + static neighbor 2001:db8:50::1 -> 86:d8:cc:5d:07:6f
     brr5 2001:db8:50::ff/64 + static neighbor 2001:db8:50::2 -> da:69:50:1d:88:e4
-  This is a control-plane input for MAC/IP origination, not a remote FDB entry.
+  This is a control-plane input for MAC/IP origination, not a remote FDB entry. It is applied
+  separately on each side; the origination table above records the resulting per-side NLRI.
 
 Withdrawal / recovery
   Reference bgpd stop   : ER-X neighbor Active; remote prefixes removed (6 -> 3 local);
@@ -39,8 +56,12 @@ Real EVPN UPDATE messages (reference bgpd debug log excerpt)
   rcvd End-of-RIB for L2VPN EVPN from PREFIX::5e01
 
 Packet capture
-  Reference pcap        : TCP FIN/SYN/RST session interruption and VXLAN router-solicitation
-                          frames captured; UPDATE payload window not captured at packet level
-  Tenant traffic        : IPv6 ping 5/5 and 3/3, 0% loss; TCP/UDP tests in H5b
+  Reference pcap        : tcpdump inside the reference namespace on its production-LAN VLAN
+                          macvlan; TCP FIN/SYN/RST session interruption and VXLAN router-
+                          solicitation frames captured; UPDATE payload window not captured
+  ER-X capture          : no tcpdump/strace; AF_PACKET on mv5 returned 0; counters/FDB only
+  BGP UPDATE contents   : reference bgpd debug log, not a wire pcap; raw pcaps not committed
+  Tenant traffic        : IPv6 ping 5/5 and 3/3, 0% loss for those named ping tests; TCP/UDP
+                          tests in H5b
 
 The production /64 is written PREFIX; the tenant prefix is documentation addressing.

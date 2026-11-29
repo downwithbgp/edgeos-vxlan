@@ -6,8 +6,9 @@
 `4.14.54-UBNT`; reference FRR 10.7.1 in `evpn-frr-lab:10.7.1`.
 
 **Evidence classes:** H physical ER-X; N general Linux namespace; A off-device automated; I source.
-**IPv6 level:** A (IPv6 dataplane over dual-stack infrastructure). Management SSH was IPv4; this is
-not Level C or D.
+**Qualification level:** A (IPv6 dataplane over dual-stack infrastructure) with IPv4 management
+(SSH); this is not Level C or D. **Scope:** one physical ER-X, one reference VTEP and one L2VNI;
+both VTEPs run FRR 10.7.1, not independent protocol implementations.
 
 ## Contents
 
@@ -35,9 +36,13 @@ not Level C or D.
 
 ## Known limitations
 
-The no-MGMTd build has a persistent northbound notification loop on this target; all daemon runs
-were bounded with tmpfs logs, independent watchdogs and memory limits. VXLAN/bridge interfaces were
+The no-MGMTd build has a persistent northbound notification loop on this target and is explicitly
+unsuitable for unbounded operation; all daemon runs were bounded with tmpfs logs, independent
+watchdogs and memory limits. The RSS/PSS are no-MGMTd only and are not a complete MGMTd-enabled
+resource qualification; the 192 MB per-daemon cap is containment, not an aggregate budget. The
+mgmtd `mgmt_msg_hdr` SIGBUS remains an explicit engineering blocker. VXLAN/bridge interfaces were
 created as experimental scaffolding; FRR programmed the remote/flood FDB. The MAC/IP NLRI used an
 explicitly identified diagnostic SVI/static-neighbor input, not a manual remote FDB entry. The
-target has no tcpdump/strace/tc/ethtool; AF_PACKET on the production LAN VLAN macvlan captured 0 outer
-VXLAN frames. See the main record at [`../../evpn-physical-erx.md`](../../evpn-physical-erx.md).
+target has no tcpdump/strace/tc/ethtool; AF_PACKET on the production LAN VLAN macvlan captured 0
+outer VXLAN frames. See the main record at
+[`../../evpn-physical-erx.md`](../../evpn-physical-erx.md).

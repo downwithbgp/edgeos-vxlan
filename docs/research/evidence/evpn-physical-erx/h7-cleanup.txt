@@ -9,6 +9,8 @@ Cleanup actions
   /tmp                  : all research scripts/config/log outputs removed
   Reference container   : vxref5 removed; dev-host mvr5 absent; enp1s0 unchanged
   Unrelated assets      : sadr-* development namespaces and crane.txt preserved
+  Coexistence           : temporary and namespace-scoped; not a long-term production coexistence
+                          design or stability claim; no persistent service/package/config change
 
 Production verification
   Config                : /config/config.boot SHA-256

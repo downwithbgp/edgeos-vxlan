@@ -10,8 +10,11 @@ build, no FRR source patch).
 **Reference:** FRR 10.7.1 in the pinned `evpn-frr-lab:10.7.1` x86_64 image, in a dedicated
 dev-host network namespace.
 **Evidence classes:** **H** physical ER-X hardware, **N** general Linux namespace, **A** automated
-off-device, **I** source. **IPv6 qualification level:** A (IPv6 dataplane over dual-stack
-infrastructure). Management SSH to the router was IPv4; this is not Level C or D.
+off-device, **I** source. **Qualification level:** A (IPv6 dataplane over dual-stack
+infrastructure, with IPv4 management connectivity/SSH); this is not Level C or D.
+**Scope:** one physical ER-X, one Linux reference VTEP on a separate host, one L2VNI (VNI 5001).
+Both VTEPs run FRR 10.7.1; the reference is a separate FRR instance/host, not an independent EVPN
+protocol implementation.
 **Privacy:** the production LAN `/64`, Route64 endpoint/prefixes, the device serial and interface
 MACs, and production BGP peer addresses are withheld. Experimental underlay addresses are written
 `PREFIX::5e01` / `PREFIX::5e02`; tenant addresses use `2001:db8:50::/64`. Raw production
@@ -19,8 +22,10 @@ configuration, routing tables, firewall rules, private keys and packet captures 
 
 ## 1. Result
 
-The physical ER-X ran native MIPS FRR 10.7.1 and established an IPv6 BGP L2VPN EVPN session with an
-independent Linux FRR 10.7.1 VTEP. Both sides originated and received:
+The physical ER-X ran native MIPS FRR 10.7.1 and established an IPv6 BGP L2VPN EVPN session with a
+separate dev-host Linux reference running FRR 10.7.1. Both VTEPs use the same FRR implementation;
+the reference is not an independent EVPN protocol implementation. The experiment covers one
+physical ER-X, one reference VTEP and one L2VNI (VNI 5001). Both sides originated and received:
 
 * EVPN type 3 (IMET) routes with IPv6 Originating Router IP, RD, ET:8 and RT `65010:5001`;
 * EVPN type 2 MAC-only routes;
@@ -43,14 +48,16 @@ a closed mgmtd backend immediately at startup. The measured loop produced 28,364
 14,181 `BE-client` errors in 173 s, a 6.5 MB log, and ~13% CPU; a later bounded run produced
 25.5 MB of log in ~11 minutes at ~38 KB/s. This is a target-specific management-build limitation,
 not a forwarding failure. The physical EVPN experiment therefore used bounded windows (24–32 MB
-tmpfs logs, 120/600 s independent watchdogs, 192 MB per-daemon virtual-memory limits) and stopped
-at the log-growth threshold. The no-MGMTd configuration must not be deployed as a stable service
-until the MGMTd/northbound defect is corrected.
+tmpfs logs, 120/600 s independent watchdogs, and 192 MB per-daemon virtual-memory caps—containment
+per daemon, not an aggregate memory budget for the 253 MB RAM device) and stopped at the
+log-growth threshold. The no-MGMTd configuration is explicitly unsuitable for unbounded operation
+and must not be deployed as a stable service until the MGMTd/northbound defect is corrected.
 
 Not claimed:
 
 * a stable production daemon configuration or a production deployment;
-* mgmtd operation (the coherent mgmtd+zebra stack remains blocked by the MIPS alignment SIGBUS);
+* mgmtd operation (the coherent mgmtd+zebra stack remains blocked by the explicit
+  `mgmt_msg_hdr` alignment SIGBUS);
 * VXLAN/bridge interface creation by FRR (the interfaces were created as experimental scaffolding;
   zebra programmed the remote and flood FDB state);
 * product package, installer, template or reconciler integration;
@@ -76,6 +83,10 @@ into the research network namespace; the default namespace never had an address 
 default-namespace route or firewall exception was added. Tenant traffic was encapsulated to the
 experimental VTEP only (VNI 5001, `2001:db8:50::/64`). The production state was backed up and
 verified before the experiment and re-verified after cleanup.
+
+The coexistence with the EdgeOS stack was temporary and namespace-scoped; it is not a long-term
+production coexistence design, service lifecycle or stability claim. The reference container and
+research namespace were removed; no persistent service, package or configuration change was made.
 
 ## 3. Hardware and repository baseline (H0)
 
@@ -158,7 +169,7 @@ The target kernel supports the required primitives at runtime:
 
 A two-namespace test used an IPv6-only veth underlay (`2001:db8:5::/64`), VNI 5001, bridges and
 tenant veth endpoints. The underlay ping passed 3/3; tenant IPv6 passed 5/5 and 3/3; tenant IPv4
-passed 5/5, all with 0% loss. The VXLAN auto-MTU was 1430 (1500-byte underlay minus 70 bytes of
+passed 5/5, all with 0% loss for those namespace tests. The VXLAN auto-MTU was 1430 (1500-byte underlay minus 70 bytes of
 IPv6 VXLAN overhead). Remote MACs were learned on the VXLAN ports and the all-zero flood entry was
 present.
 
@@ -189,7 +200,8 @@ Native zebra, bgpd and vtysh ran inside the chroot/netns:
 * ZAPI worked (bgpd received interface and VNI state from zebra).
 
 Measured at startup/idle: zebra RSS 7,964 kB, PSS 7,360 kB, 7 threads, 47 fds, ~13.5% CPU;
-bgpd RSS 9,760 kB, PSS 8,792 kB, 4 threads, 24 fds, ~0.8% CPU.
+bgpd RSS 9,760 kB, PSS 8,792 kB, 4 threads, 24 fds, ~0.8% CPU. These are no-MGMTd measurements;
+they are not a complete MGMTd-enabled resource qualification.
 
 **No-MGMTd loop.** At startup zebra immediately entered a northbound operational-data notification
 loop against a closed mgmtd backend. The first log lines were:
@@ -206,9 +218,11 @@ In the first unbounded observation: 28,364 `NB_OP_CHANGE` and 14,181 `BE-client`
 a 6.5 MB log, and ~12.8% CPU. A 12 s sample produced 2,032/1,015 errors; the loop writes at
 ~38 KB/s. A 25.5 MB tmpfs log accumulated in ~11 minutes. The daemons remained vtysh/ZAPI
 responsive and handled TERM cleanly (`Terminating on signal`, `Zebra final shutdown`, bridge
-cleanup; bgpd EVPN route uninstall/VRF deletion), but the configuration is not stable unbounded.
-The bounded runs used 24–32 MB tmpfs logs, 120/600 s independent watchdogs, and a 192 MB
-per-daemon virtual-memory limit; the watchdog did not fire.
+cleanup; bgpd EVPN route uninstall/VRF deletion), but the configuration is explicitly unsuitable
+for unbounded operation. The bounded runs used 24–32 MB tmpfs logs, 120/600 s independent
+watchdogs, and a 192 MB per-daemon virtual-memory cap. The cap is containment per daemon, not an
+aggregate budget for the 253 MB/256 MB device: two daemons could each reach 192 MB virtual, and the
+measured RSS/PSS—not the cap—are the resource evidence. The watchdog did not fire.
 
 Netlink/startup observations on the target: `NETLINK_ROUTE` works; membership in
 `RTNLGRP_TUNNEL` and `RTNLGRP_BRVLAN` returns EINVAL (non-fatal); the 4.14 vendor kernel has no
@@ -239,16 +253,29 @@ were:
 [2]:[0]:[48]:[da:69:50:1d:88:e4]:[128]:[2001:db8:50::2]   (reference tenant)
 ```
 
+Origination and reception are recorded separately:
+
+| Side | Originated | Received/imported |
+|---|---|---|
+| ER-X | type 2 MAC-only `86:d8:cc:5d:07:6f`; type 2 MAC/IP `[2]:[0]:[48]:[86:d8:cc:5d:07:6f]:[128]:[2001:db8:50::1]`; type 3 `PREFIX::5e01` | reference type 2 MAC-only `da:69:50:1d:88:e4`; type 2 MAC/IP `[2]:[0]:[48]:[da:69:50:1d:88:e4]:[128]:[2001:db8:50::2]`; type 3 `PREFIX::5e02` |
+| Reference | type 2 MAC-only `da:69:50:1d:88:e4`; type 2 MAC/IP `[2]:[0]:[48]:[da:69:50:1d:88:e4]:[128]:[2001:db8:50::2]`; type 3 `PREFIX::5e02` | ER-X type 2 MAC-only `86:d8:cc:5d:07:6f`; type 2 MAC/IP `[2]:[0]:[48]:[86:d8:cc:5d:07:6f]:[128]:[2001:db8:50::1]`; type 3 `PREFIX::5e01` |
+
+Both VTEPs implement FRR 10.7.1; the reference is a separate host/instance, not an independent EVPN
+protocol implementation. This is not cross-implementation evidence; the Phase III FRR/GoBGP work
+covers that separately.
+
 To create the local MAC/IP association without manually touching remote FDB entries, each tenant
 bridge received a diagnostic SVI address (`2001:db8:50::fe/64` on `bre5`,
 `2001:db8:50::ff/64` on `brr5`) and a static neighbor entry pointing at its local tenant MAC. This
-is an explicitly identified control-plane diagnostic input, not an EVPN FDB entry. The remote
-MAC-only and MAC/IP routes were then originated and imported normally.
+is an explicitly identified control-plane diagnostic input, not an EVPN FDB entry. The local
+MAC/IP origination on each side is recorded separately in the table above; the other side's route
+is reception/import.
 
 Withdrawal/recovery: stopping the reference bgpd moved the ER-X neighbor to Active, removed the
 three remote prefixes (6→3 local), removed the remote VTEP, and removed the remote/all-zero FDB
 entries. Restarting the reference bgpd restored the session, all 6 prefixes, the remote VTEP, the
-`extern_learn` remote MAC and the flood entries; tenant ping recovered 3/3 (0% loss).
+`extern_learn` remote MAC and the flood entries; the specific 3-packet ICMPv6 test recovered 3/3
+(0% loss for that test).
 
 Real EVPN UPDATE messages are retained in the reference bgpd debug log, including send/receive
 records for MAC-only, MAC/IP and type 3 NLRI and End-of-RIB; examples:
@@ -262,6 +289,17 @@ send UPDATE RD 10.0.0.6:2 [3]:[0]:[128]:[PREFIX::5e02] label 5001 l2vpn evpn
 The reference-side pcap captured the TCP FIN/SYN/RST session interruption and VXLAN router
 solicitation frames; the UPDATE payload window was not captured at the packet level. The daemon
 update log is the retained real-message record.
+
+**Capture locations and limitations.**
+
+* Reference VTEP: tcpdump inside the reference namespace on its production-LAN VLAN macvlan
+  captured the tenant VXLAN outer/inner packets and the BGP TCP FIN/SYN/RST; it did not capture
+  the BGP UPDATE payload window.
+* ER-X: no tcpdump/strace; the AF_PACKET probe on `mv5` returned 0 (the macvlan does not expose
+  the outer VXLAN frames). ER-X `vxe5`/`mv5` counters and FDB state were used instead; no
+  ER-X-side packet capture exists.
+* BGP UPDATE contents are from the reference bgpd `debug bgp updates` log, not a wire pcap. Raw
+  packet captures are not committed.
 
 Details: [`h4-evpn.txt`](evidence/evpn-physical-erx/h4-evpn.txt).
 
@@ -312,7 +350,7 @@ Details: [`h5-fdb.txt`](evidence/evpn-physical-erx/h5-fdb.txt).
 
 ## 10. Physical IPv6 VXLAN forwarding (H5b)
 
-The reference-side tcpdump on the production LAN VLAN macvlan captured every test as:
+The reference-side tcpdump inside the reference namespace on its production-LAN VLAN macvlan captured the tenant VXLAN tests as:
 
 ```text
 IPv6 PREFIX::5e01 -> PREFIX::5e02, UDP 4789, VXLAN VNI 5001,
@@ -331,12 +369,19 @@ IPv6 PREFIX::5e02 -> PREFIX::5e01, UDP 4789, VXLAN VNI 5001,
 | TCP | HTTP GET and HTTP/1.0 200 over VXLAN, inner TCP 8080 |
 | UDP | inner UDP 9999 echo, `hello-udp` |
 
+The zero-loss figures are scoped to the specific tested flows above: the 5/5 and 3/3 ICMPv6
+pings, one TCP HTTP GET/200, one UDP echo, the multicast probe, and the broadcast/ARP probes (which
+correctly had no replies). They are not a loss-under-load, throughput or long-duration claim.
+
 ER-X counters at the end of the bounded run: `vxe5` 58 RX/51 TX, 0 errors, 15 TX drops; `mv5`
-720 RX/145 TX, 0 errors, 568 multicast. The AF_PACKET probe on `mv5` returned 0 packets despite
-the successful pings; the EdgeOS production LAN VLAN macvlan does not expose the VXLAN outer frames to
-AF_PACKET in the namespace. The reference capture plus ER-X counters/FDB are the physical evidence.
-Production networks did not receive tenant traffic: all tenant frames were encapsulated to VNI 5001
-between the experimental VTEP addresses.
+720 RX/145 TX, 0 errors, 568 multicast. The 15 TX drops are an aggregate `vxe5` counter; they were
+not attributed to the tested flows and were not investigated further, so their relationship to
+application delivery is unknown. The tested flows still passed. The AF_PACKET probe on `mv5`
+returned 0 packets despite the successful pings; the EdgeOS production LAN VLAN macvlan does not
+expose the VXLAN outer frames to AF_PACKET in the namespace. The reference capture plus ER-X
+counters/FDB are the physical evidence; no ER-X-side packet capture exists, and raw pcaps are not
+committed. Production networks did not receive tenant traffic: all tenant frames were encapsulated
+to VNI 5001 between the experimental VTEP addresses.
 
 Details: [`h5b-forwarding.txt`](evidence/evpn-physical-erx/h5b-forwarding.txt).
 
@@ -353,7 +398,12 @@ The zebra loop dominates CPU and log growth (~38 KB/s; 12–14% of one core). Th
 stop thresholds were not reached: `MemAvailable` < 40 MB, NAND < 50 MB, CPU > 50% sustained, OOM,
 kernel error, daemon exit, production BGP/forwarding change, management loss. No route churn,
 saturation benchmark or long-duration test was performed. The measured RSS/PSS are native MIPS
-values, not qemu-emulator values.
+values, not qemu-emulator values, and are for the no-MGMTd build only. They are not a complete
+MGMTd-enabled resource qualification: the mgmtd-enabled build has a larger footprint (Phase IV:
+20,181,074 bytes vs 19,286,108 bytes minimal stripped; mgmtd/staticd/libmgmt_be_nb) and cannot be
+resource-qualified until the alignment fault is fixed. The 192 MB per-daemon cap is a containment
+limit, not an aggregate memory budget for the 253 MB/256 MB device; the measured RSS/PSS are the
+resource evidence.
 
 Details: [`h6-resources.txt`](evidence/evpn-physical-erx/h6-resources.txt).
 
@@ -367,17 +417,21 @@ architecture-independent regression test.
 
 This experiment did not patch FRR and did not start the known-faulting mgmtd+zebra combination on
 the router. It did establish the complementary target result: the accepted `--disable-mgmtd`
-baseline loops on the northbound notification path against a missing mgmtd backend and is not
-stable unbounded. The next engineering assignment is therefore the alignment fix plus a
-runtime-qualified mgmtd build: start mgmtd, start zebra against it, verify no SIGBUS, verify the
-northbound loop is gone, measure RSS/CPU/log growth, and only then consider a stable management
-configuration. Until then, no-MGMTd daemon operation is limited to bounded research windows.
+baseline loops on the northbound notification path against a missing mgmtd backend and is
+explicitly unsuitable for unbounded operation. The unaligned `mgmt_msg_hdr` store is an explicit
+engineering blocker; no FRR patch was applied and the mgmtd-enabled stack remains unqualified. The
+next engineering assignment is therefore the alignment fix plus a runtime-qualified mgmtd build:
+start mgmtd, start zebra against it, verify no SIGBUS, verify the northbound loop is gone, measure
+RSS/CPU/log growth, and only then consider a stable management configuration. Until then, no-MGMTd
+daemon operation is limited to bounded research windows.
 
 ## 13. Target-specific limitations
 
-1. **No-MGMTd northbound loop** (primary): persistent NB/BE errors, ~12–14% CPU, ~38 KB/s log,
-   not stable unbounded. Bounded runs only.
-2. **MGMTd SIGBUS** remains; no FRR patch was applied.
+1. **No-MGMTd northbound loop** (explicit blocker for unbounded operation): persistent NB/BE
+   errors, ~12–14% CPU, ~38 KB/s log. The configuration is explicitly unsuitable for unbounded
+   operation; bounded research runs only.
+2. **MGMTd SIGBUS** is an explicit engineering blocker; no FRR patch was applied; the
+   mgmtd-enabled resource qualification is incomplete.
 3. `RTNLGRP_TUNNEL` (34) and `RTNLGRP_BRVLAN` membership return EINVAL; non-fatal.
 4. The 4.14 vendor kernel has no ethtool `NETLINK_GENERIC` family; one fallback log. No
    `EOPNOTSUPP`/overrun target signature.
@@ -389,14 +443,18 @@ configuration. Until then, no-MGMTd daemon operation is limited to bounded resea
 9. AF_PACKET on the production LAN VLAN macvlan captures 0 outer VXLAN frames; use reference-side capture
    and ER-X counters/FDB.
 10. One non-fatal `RTM_DELNEIGH` ENOENT during the reference VTEP re-add; final state correct.
-11. 15 TX drops on `vxe5`; pings/TCP/UDP still passed; not investigated further in this run.
+11. 15 TX drops on `vxe5` are an aggregate counter; they were not attributed to the tested flows
+    and were not investigated further, so their relationship to application delivery is unknown.
+    The tested flows passed.
 12. VXLAN/bridge scaffolding was manual; FRR programmed the remote/flood FDB, not the interfaces.
 13. MAC/IP origination used a diagnostic SVI/static-neighbor control; the remote FDB was not
     manually populated.
 14. The production underlay was the LAN VLAN; the experimental VNI/addresses were unique, but the
     outer VXLAN packets used the production L2 segment. No production route/firewall change was
     made.
-15. One reference VTEP, one L2VNI, no mobility/route-churn/saturation; these are future work.
+15. One physical ER-X, one reference FRR instance/host and one L2VNI; no mobility/route-churn/
+    saturation. Both VTEPs are FRR 10.7.1; this is not a cross-implementation result. These are
+    future work.
 
 ## 14. Cleanup and production restoration (H7)
 
@@ -407,6 +465,10 @@ After the bounded run:
 * `/root.dev/vxres-20261129` staging and all `/tmp` research files removed;
 * reference container removed; the dev-host `mvr5` interface absent; `enp1s0` unchanged;
 * unrelated `sadr-*` development namespaces and `crane.txt` preserved.
+
+The coexistence was temporary and namespace-scoped; it is not a long-term production coexistence
+design or a stability claim. The reference container and research namespace were removed; no
+persistent service, package or configuration change was made.
 
 Production verification:
 

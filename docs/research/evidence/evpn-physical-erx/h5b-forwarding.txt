@@ -1,6 +1,6 @@
 === H5b — physical IPv6 VXLAN forwarding (sanitized) ===
 
-Reference-side tcpdump on the production LAN VLAN macvlan (PREFIX = production LAN /64)
+Reference-side tcpdump inside the reference namespace on its production-LAN VLAN macvlan (PREFIX = production LAN /64)
   IPv6 PREFIX::5e01.57769 > PREFIX::5e02.4789: VXLAN, vni 5001
     inner IPv6 2001:db8:50::1 > 2001:db8:50::2: ICMP6 echo request
   IPv6 PREFIX::5e02.42781 > PREFIX::5e01.4789: VXLAN, vni 5001
@@ -20,16 +20,22 @@ Forwarding classes
                          payload "hello-udp"
   TCP server log       : 2001:db8:50::1 - "GET /hello.txt HTTP/1.1" 200
   UDP server log       : got b'hello-udp' from 2001:db8:50::1:50583
+  Loss scope           : 0% loss only for the named ICMPv6/TCP/UDP/multicast/broadcast tests;
+                         no loss-under-load, throughput or long-duration claim
 
 ER-X counters
-  vxe5                 : 58 RX / 51 TX packets, 0 errors, 15 TX drops
+  vxe5                 : 58 RX / 51 TX packets, 0 errors, 15 TX drops (aggregate counter; not
+                         attributed to the tested flows; relationship to delivery unknown;
+                         tested flows passed)
   mv5                  : 720 RX / 145 TX packets, 0 errors, 568 multicast
   VNI 5001             : 2 MACs, 5 ARPs, 1 remote VTEP
 
 Capture limitation
-  ER-X AF_PACKET on mv5 returned 0 packets despite the 5/5 pings; the EdgeOS production LAN VLAN
-  macvlan does not expose the VXLAN outer frames to AF_PACKET in the namespace. The
-  reference-side capture plus the ER-X counters/FDB are the physical evidence.
+  Reference capture    : tcpdump inside the reference namespace on its production-LAN VLAN
+                         macvlan; tenant VXLAN outer/inner only; BGP UPDATE payload not captured
+  ER-X capture         : AF_PACKET on mv5 returned 0 despite the 5/5 pings; no ER-X-side capture;
+                         ER-X vxe5/mv5 counters and FDB are the physical-side evidence
+  Raw pcaps            : not committed
 
 Causal chain
   local MAC learning (86:d8:cc:5d:07:6f on tne5)

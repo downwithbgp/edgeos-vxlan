@@ -15,6 +15,7 @@ Startup / management
 Metrics (startup/idle, native MIPS)
   zebra                 : RSS 7,964 kB; PSS 7,360 kB; 7 threads; 47 fds; ~13.5% CPU
   bgpd                  : RSS 9,760 kB; PSS 8,792 kB; 4 threads; 24 fds; ~0.8% CPU
+  Scope                 : no-MGMTd build only; not a complete MGMTd-enabled resource qualification
 
 No-MGMTd northbound loop
   First error           : BE-client: msg_conn_send_msg: can't send message on closed connection
@@ -25,8 +26,10 @@ No-MGMTd northbound loop
   12 s sample           : 2,032 NB_OP_CHANGE, 1,015 BE-client errors
   Log rate              : ~38 KB/s; 25.5 MB in ~11 minutes (32 MB tmpfs cap)
   Containment           : 24-32 MB tmpfs logs; 120/600 s independent watchdogs;
-                          192 MB per-daemon virtual-memory limit; watchdog never fired
-  Impact                : daemons remain vtysh/ZAPI responsive; not stable unbounded
+                          192 MB per-daemon virtual-memory cap (containment, not an aggregate
+                          budget for the 253 MB/256 MB device); watchdog never fired
+  Impact                : daemons remain vtysh/ZAPI responsive; explicitly unsuitable for
+                          unbounded operation; bounded research only
 
 Netlink/startup observations
   NETLINK_ROUTE         : works
@@ -39,5 +42,9 @@ Netlink/startup observations
   AF_BRIDGE lines       : 25 in the H3 sample, 44 in the H5 sample
   RTM_ lines            : 66 in the sampled log
   Tooling               : ip -d link VXLAN decode unreliable; use ip link/ip -f bridge
+
+MGMTd note
+  The unaligned mgmt_msg_hdr store (lib/mgmt_msg.c:330) remains an explicit engineering blocker;
+  no FRR patch was applied and the mgmtd-enabled stack is unqualified.
 
 All daemon runs were bounded; no production routing/firewall object was used.

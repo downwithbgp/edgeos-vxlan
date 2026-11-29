@@ -6,6 +6,12 @@
 | FRR startup/idle (H3) | zebra 7,964 / 7,360 kB; bgpd 9,760 / 8,792 kB | 7/47; 4/24 | ~13.5% / 0.8% | NAND 116,768 kB free after 13.7 MB staging |
 | BGP + one VNI + 6 prefixes + traffic (H6) | zebra 7,876 / 7,002 kB; bgpd 9,512 / 8,750 kB | 7/47; 4/25 | 12.0% / 0.3% | MemAvailable 71,344 kB; Shmem 29,508 kB (25.5 MB tmpfs log); Slab 30,200 kB; SUnreclaim 19,132 kB; NAND 117,968 kB free; load 1.73; no OOM |
 
+Scope                  : no-MGMTd build only; not a complete MGMTd-enabled resource qualification;
+                         the mgmtd-enabled footprint is larger and is unqualified until the
+                         alignment fault is fixed
+Cap semantics          : 192 MB per-daemon virtual-memory cap; containment, not an aggregate
+                         budget for the 253 MB/256 MB device; measured RSS/PSS are the evidence
+
 Additional H6 observations
   VmHWM                : zebra 8,424 kB; bgpd 10,156 kB
   CPU idle/softirq     : 95.1% idle, 4.2% softirq (2 CPUs)
@@ -28,4 +34,5 @@ Stop thresholds and outcome
 
 The no-MGMTd zebra northbound loop dominates CPU and log growth (~38 KB/s); the core EVPN and
 forwarding work is not the resource limiter. The measured RSS/PSS values are native MIPS values,
-not qemu-emulator values.
+not qemu-emulator values, and are for the no-MGMTd build only; they are not a complete
+MGMTd-enabled resource qualification.

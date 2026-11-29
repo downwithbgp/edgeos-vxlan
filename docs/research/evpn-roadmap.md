@@ -22,14 +22,18 @@ written.
 
 **Physical Phase V (2026-11-29):** Phase V was executed on `research/physical-erx-evpn`; see
 [`evpn-physical-erx.md`](evpn-physical-erx.md). The physical ER-X ran native MIPS FRR 10.7.1,
-established IPv6 BGP EVPN with an independent FRR 10.7.1 reference VTEP, originated and received
+established IPv6 BGP EVPN with a separate FRR 10.7.1 reference VTEP on a separate host (the same
+FRR implementation, not an independent EVPN protocol implementation), originated and received
 type 3, type 2 MAC-only and type 2 MAC/IP routes, programmed the vendor 4.14 VXLAN/bridge FDB
 (remote MAC, all-zero flood, master/self), and forwarded tenant IPv6
-ND/ICMP/TCP/UDP/multicast/broadcast over VNI 5001 with 0% loss. This is H evidence, Level A, in
-one isolated namespace with one L2VNI and one reference VTEP. It is not a product/reconciler/
+ND/ICMP/TCP/UDP/multicast/broadcast over VNI 5001 with 0% loss on the tested flows. This is H
+evidence, Level A with IPv4 management connectivity (SSH), in
+one isolated namespace with one physical ER-X, one L2VNI and one reference VTEP. It is not a product/reconciler/
 package qualification. The accepted `--disable-mgmtd` build exhibits a persistent northbound
-notification loop on the target (~13% CPU, ~38 KB/s log, 25.5 MB in ~11 min) and is not stable
-unbounded; the mgmtd+zebra stack remains blocked by the unaligned `mgmt_msg_hdr` SIGBUS. The
+notification loop on the target (~13% CPU, ~38 KB/s log, 25.5 MB in ~11 min) and is explicitly
+unsuitable for unbounded operation; the mgmtd+zebra stack remains blocked by the unaligned
+`mgmt_msg_hdr` SIGBUS, an explicit engineering blocker. The RSS/PSS measurements are no-MGMTd only
+and are not a complete MGMTd-enabled resource qualification. The
 primary next step is the alignment correction plus a runtime-qualified mgmtd build, then a second
 reference VTEP/mobility/route-churn run and a target capture mechanism. No stable management or
 production configuration is claimed.
@@ -177,18 +181,22 @@ the product and release scope.
 | H0 | Device/firmware/ABI/resource baseline; production config backed up and hash-verified; production routing/BGP/Route64/firewall captured privately. **PASS** |
 | H1 | Accepted Phase IV archive reused (SHA-256 `47da51f4…`, 5,673,121 bytes; 60 files/15 symlinks); hashes verified on NAND; native loader/libc execution. **PASS** |
 | H2 | Namespace, veth, bridge, VXLAN, IPv6 underlay/tenant and AF_BRIDGE FDB capability verified; macvlan on the production VLAN moved into the research namespace. **PASS** |
-| H3 | zebra/bgpd/vtysh, ZAPI, VNI 5001 and local type 3 route operational; clean TERM shutdown. The `--disable-mgmtd` northbound loop is persistent (28,364 errors/173 s; ~13% CPU; ~38 KB/s log), so only bounded runs are stable. **PASS within the bounded-management limitation** |
-| H4 | IPv6 BGP EVPN Established with an independent FRR 10.7.1 VTEP; type 3, type 2 MAC-only and type 2 MAC/IP originated/received with IPv6 next hops, RT 65010:5001 and ET:8; withdrawal and recovery. **PASS** |
+| H3 | zebra/bgpd/vtysh, ZAPI, VNI 5001 and local type 3 route operational; clean TERM shutdown. The `--disable-mgmtd` northbound loop is persistent (28,364 errors/173 s; ~13% CPU; ~38 KB/s log); the configuration is explicitly unsuitable for unbounded operation, so only bounded research runs. **PASS within the bounded-management limitation** |
+| H4 | IPv6 BGP EVPN Established with a separate FRR 10.7.1 VTEP on a separate host (same implementation); type 3, type 2 MAC-only and type 2 MAC/IP originated/received with IPv6 next hops, RT 65010:5001 and ET:8; per-side origination/reception table in the record; withdrawal and recovery. **PASS** |
 | H5 | Vendor 4.14 kernel FDB programmed with remote tenant MAC, all-zero flood and master/self entries; decoded `RTM_NEWNEIGH`/`RTM_DELNEIGH` evidence; no manual remote FDB. **PASS** |
-| H5b | Tenant IPv6 ND, known unicast, unknown-unicast/ARP, broadcast, IPv6 multicast, TCP and UDP forwarded over VNI 5001 with 0% loss; reference-side IPv6 VXLAN capture. **PASS** |
-| H6 | Native RSS/PSS, CPU, memory, NAND and log behavior measured; stop thresholds established; no saturation. **PASS** |
+| H5b | Tenant IPv6 ND, known unicast, unknown-unicast/ARP, broadcast, IPv6 multicast, TCP and UDP forwarded over VNI 5001 with 0% loss on the tested flows; reference-side IPv6 VXLAN capture; no ER-X-side capture. **PASS** |
+| H6 | Native no-MGMTd RSS/PSS, CPU, memory, NAND and log behavior measured; not a complete MGMTd-enabled resource qualification; 192 MB per-daemon cap is containment, not aggregate; stop thresholds established; no saturation. **PASS** |
 | H7 | Experimental namespace/interfaces/staging/reference container removed; production config, routing, BGP, Route64, policy and firewall verified unchanged. **PASS** |
 
-The physical result is H evidence at Level A (IPv6 dataplane over dual-stack infrastructure; one
-L2VNI, one reference VTEP; management over IPv4). It is not a product/reconciler/package
-qualification and not a stable production daemon configuration. The primary next assignment is the
-`mgmt_msg_hdr` alignment correction plus a runtime-qualified mgmtd build; then a second reference
-VTEP/mobility/route-churn run and a target capture mechanism. See the record for the full
-limitation list, including the no-MGMTd loop, RTNLGRP_TUNNEL/BRVLAN EINVAL, absent ethtool
-NETLINK_GENERIC, all-device AF_BRIDGE dump EINVAL, `ip -f bridge neigh del` MAC syntax, AF_PACKET
-macvlan capture limitation, one non-fatal `RTM_DELNEIGH` ENOENT, and 15 TX drops on `vxe5`.
+The physical result is H evidence at Level A (IPv6 dataplane over dual-stack infrastructure, with
+IPv4 management/SSH; one physical ER-X, one L2VNI and one reference VTEP; both VTEPs FRR 10.7.1,
+not a cross-implementation result). It is not a product/reconciler/package qualification and not a
+stable production daemon configuration. The RSS/PSS are no-MGMTd only; the 192 MB per-daemon cap
+is containment, not an aggregate budget for the 253 MB/256 MB device; the mgmtd `mgmt_msg_hdr`
+SIGBUS remains an explicit engineering blocker. The primary next assignment is the alignment
+correction plus a runtime-qualified mgmtd build; then a second reference VTEP/mobility/route-churn
+run and a target capture mechanism. See the record for the full limitation list, including the
+no-MGMTd loop, RTNLGRP_TUNNEL/BRVLAN EINVAL, absent ethtool NETLINK_GENERIC, all-device AF_BRIDGE
+dump EINVAL, `ip -f bridge neigh del` MAC syntax, AF_PACKET macvlan capture limitation, one
+non-fatal `RTM_DELNEIGH` ENOENT, and 15 TX drops on `vxe5` (aggregate counter; relationship to
+tested flows unknown).
