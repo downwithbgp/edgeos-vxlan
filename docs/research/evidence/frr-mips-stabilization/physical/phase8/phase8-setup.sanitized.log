@@ -1,0 +1,29 @@
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+
+Hello, this is FRRouting (version 10.7.1).
+Copyright 1996-2005 Kunihiro Ishiguro, et al.
+
+EdgeRouter-X-5-Port# conf t
+EdgeRouter-X-5-Port(config)# router bgp 65010
+EdgeRouter-X-5-Port(config-router)# < neighbor PREFIX::5e13 remote-as 65010
+EdgeRouter-X-5-Port(config-router)# <eighbor PREFIX::5e13 update-source mv6
+EdgeRouter-X-5-Port(config-router)#  address-family l2vpn evpn
+EdgeRouter-X-5-Port(config-router-af)# <-af)#   neighbor PREFIX::5e13 activate
+EdgeRouter-X-5-Port(config-router-af)#  exit-address-family
+EdgeRouter-X-5-Port(config-router)# end
+EdgeRouter-X-5-Port# 
+ERX_NEIGHBOR_ADDED
+PHASE8_SETUP_DONE

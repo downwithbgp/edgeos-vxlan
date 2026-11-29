@@ -1,0 +1,16 @@
+# Harness-built regression test
+
+The extended harness rebuilt FRR from the pinned 10.7.1 source plus both
+patches, then built `tests/lib/test_mgmt_msg` from the same tree.
+
+```text
+tests/lib/.libs/test_mgmt_msg  ELF 32-bit LSB MIPS ...
+libfrr.so.0.0.0                harness-rootfs artifact
+LD_LIBRARY_PATH=/tmp/harness-lib chroot <runtime> \
+  qemu-mipsel-static /tmp/test_mgmt_msg_harness
+mgmt_msg tests passed
+rc=0
+```
+
+This confirms the retained patches and test compile and pass in the
+reproducible harness, not only in the ad-hoc lab tree.

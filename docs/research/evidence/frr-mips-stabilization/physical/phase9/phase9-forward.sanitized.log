@@ -1,0 +1,194 @@
+=== inject 1000 synthetic MAC/IP routes ===
+inject_seconds=126
+=== full snapshot with 1000 routes installed ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+BGP router identifier 10.0.0.11, local AS number 65010 VRF default vrf-id 0
+BGP table version 0
+RIB entries 4, using 352 bytes of memory
+Peers 3, using 66 KiB of memory
+
+Neighbor                  V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+PREFIX::5e12 4      65010       153       146     3220    0    0 02:19:56            3        3 N/A
+PREFIX::5e13 4      65010        35        30     3220    0    0 00:17:52            3        3 N/A
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+Displayed 1009 out of 1009 total prefixes
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+ Remote VTEPs for this VNI:
+  PREFIX::5e14 flood: -
+ Number of MACs (local and remote) known for this VNI: 1003
+remote_mac_rows=1002
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+fdb_lines=3011
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+MemAvailable:      83248 kB
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+1795988076 pids=3 pss_kb=19951 rss_kb=23160 memavail_kb=84556 nand_free_kb=117316 log_kb=12 cpu_pct=4
+=== actual forwarding under load ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+3 packets transmitted, 3 received, 0% packet loss, time 2006ms
+rtt min/avg/max/mdev = 0.839/0.941/0.993/0.076 ms
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+3 packets transmitted, 3 received, 0% packet loss, time 2006ms
+rtt min/avg/max/mdev = 0.918/1.251/1.869/0.438 ms
+=== withdraw 1000 ===
+withdraw_seconds=125
+=== residual after withdrawal ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+BGP router identifier 10.0.0.11, local AS number 65010 VRF default vrf-id 0
+BGP table version 0
+RIB entries 4, using 352 bytes of memory
+Peers 3, using 66 KiB of memory
+
+Neighbor                  V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+PREFIX::5e12 4      65010       156       149     3220    0    0 02:22:17            3        3 N/A
+PREFIX::5e13 4      65010        39        33     3220    0    0 00:20:13            6        3 N/A
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+ Remote VTEPs for this VNI:
+ Number of MACs (local and remote) known for this VNI: 4
+remote_mac_rows=3
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://MANAGEMENT) and agree to be bound by its terms.
+
+fdb_lines=14
+PHASE9_FORWARD_DONE

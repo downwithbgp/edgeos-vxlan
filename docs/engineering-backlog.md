@@ -657,7 +657,9 @@ qualification as the next step.
   `lib/mgmt_msg.c:330` (`sw s6,4(v0)`), which raises SIGBUS on strict-alignment MIPS; native x86 is
   healthy. The research-only `memcpy` correction is not adopted or runtime-qualified. mgmtd alone is
   stable; the accepted operational baseline remains no-mgmtd. See
-  [`frr-mips-mgmtd-followup.md`](research/frr-mips-mgmtd-followup.md).
+  [`frr-mips-mgmtd-followup.md`](research/frr-mips-mgmtd-followup.md). Superseded by the Phase VI
+  result below: the correction is retained as an upstream-format patch and the coherent MGMTd build
+  is physically qualified.
 * qemu-user cannot create a `NETLINK_GENERIC` socket (errno 120) and selected `NETLINK_ROUTE`
   messages return `EOPNOTSUPP`; AF_BRIDGE/FDB and VXLAN forwarding are unqualified. Generic-netlink
   failure is not evidence that FDB programming is blocked.
@@ -702,6 +704,28 @@ production LAN VLAN macvlan captures 0; one non-fatal `RTM_DELNEIGH` ENOENT duri
 drops on `vxe5` (aggregate counter; relationship to tested flows unknown). VXLAN/bridge
 interfaces were manual scaffolding; the MAC/IP NLRI used an identified
 diagnostic SVI/static-neighbor input, not a manual remote FDB.
+
+**Phase VI stabilization result (2026-11-29).** Phase VI was executed on
+`research/frr-mips-stabilization`; see
+[`frr-mips-stabilization.md`](research/frr-mips-stabilization.md). The send-side
+`mgmt_msg_hdr` store was reproduced as a minimal real-`libfrr` SIGBUS
+(`sw s6,4(v0)` at stream offset 9), corrected with an aligned local header and
+`memcpy()` (MIPS `swl`/`swr`), and covered by an upstream-format regression
+test that fails on strict-alignment MIPS and under UBSan and passes with the
+patch. A coherent `--enable-mgmtd` MIPS build from the pinned 10.7.1 source
+plus both patches was qualified off-device for mgmtd/zebra/bgpd/vtysh,
+configuration transactions, ZAPI, IPv6 BGP EVPN with GoBGP, and restart, then
+deployed privately to the ER-X. On the physical target the MGMTd stack
+registers zebra as backend client 1, the no-MGMTd `NB_OP_CHANGE`/`BE-client`
+loop is absent, an IPv6 BGP EVPN session with a separate Linux VTEP is
+established, zebra programs the vendor FDB, and tenant IPv6 forwarding works.
+Five- and thirty-minute stability milestones passed with 0 SIGBUS/loop
+events, ~24 MB aggregate PSS, and a large `MemAvailable` margin; the
+two-hour milestone and the multipoint/mobility/route-scaling extension are
+recorded in the Phase VI record. Remaining limitations are the target capture
+mechanism, the aggregate-only resource guard (the 4.14 kernel exposes no
+cgroup memory controller), and the research-only packaging/coexistence
+boundary.
 
 **Dependencies.** A target-compatible MIPS toolchain/sysroot (the Debian 9.13 crossenv is close),
 readline/ncurses for `mipsel`, FRR 10.7.1 source, the target 4.14.54-UBNT kernel, and an authorized

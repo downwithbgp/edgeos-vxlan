@@ -1,0 +1,69 @@
+# FRR MIPS stabilization build identities
+date_utc=2026-11-29T18:42:08Z
+frr_base_commit=f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1
+frr_release=10.7.1
+patch_repo_head=cf43a6285b598451e86edf0079807c5993da29b6
+patch_commit=cf43a6285b598451e86edf0079807c5993da29b6 tests: lib: add mgmt_msg send-path serialization test
+patch_commit=d9f798d7f1a683e5e74f499659c53a47006e00fa lib: mgmt_msg: avoid unaligned send-side header store
+patch_sha256=189f78ebc828a9f17540184e3ed21ca7b2e4034049253634eebe95eb4898b599 0001-lib-mgmt_msg-avoid-unaligned-send-side-header-store.patch
+patch_sha256=397234554685efc6c0a60eb4396e1104ee6b2275ab92164140ae40fa571c2bed 0002-tests-lib-add-mgmt_msg-send-path-serialization-test.patch
+
+## configure
+configure_args=ac_cs_config="'--host=mipsel-linux-gnu' '--build=x86_64-linux-gnu' '--prefix=/usr' '--sysconfdir=/etc/frr' '--localstatedir=/var' '--sbindir=/usr/lib/frr' '--libdir=/usr/lib/mipsel-linux-gnu' '--enable-user=root' '--enable-group=root' '--disable-capabilities' '--disable-doc' '--disable-watchfrr' '--disable-ospfapi' '--disable-ospfd' '--disable-ospf6d' '--disable-ripd' '--disable-ripngd' '--disable-isisd' '--disable-pimd' '--disable-pbrd' '--disable-nhrpd' '--disable-ldpd' '--disable-eigrpd' '--disable-babeld' '--disable-vrrpd' '--disable-bfdd' '--disable-pathd' '--disable-fabricd' '--disable-protobuf' '--with-crypto=internal' '--enable-vtysh' '--enable-mgmtd' 'build_alias=x86_64-linux-gnu' 'host_alias=mipsel-linux-gnu' 'PKG_CONFIG_LIBDIR=/usr/mipsel-linux-gnu/lib/pkgconfig' 'LDFLAGS=-L/usr/mipsel-linux-gnu/lib' 'CPPFLAGS=-I/usr/mipsel-linux-gnu/include' 'PYTHON=/opt/python3.8/bin/python3'"
+
+## compiler and flags
+compiler=mipsel-linux-gnu-gcc (Debian 6.3.0-18) 6.3.0 20170516
+producer=<c>   DW_AT_producer    : (indirect string, offset: 0x2ba): GNU C11 6.3.0 20170516 -mel -march=mips32r2 -mfpxx -mllsc -mno-lxc1-sxc1 -mno-madd4 -mips32r2 -mabi=32 -g -O2 -std=gnu11 -fms-extensions -fno-omit-frame-pointer -funwind-tables -fPIC
+
+## artifacts
+usr/lib/frr/zebra size=7659880 sha256=2648f6cc63d3d66edcb9d6ff40ed6d22a3f58f6854b2cf0ea746b386ce74fc3d build_id=289c242c607da1ae99177f8d0fdd7bcdced805f2
+usr/lib/frr/bgpd size=14129868 sha256=27d87a56823313e36028e0c8a78ea1937455a66e8b6e1fcc29fbb122cad97fc3 build_id=262cb076319c0b0cf80f59a0a283bfad599f6644
+usr/lib/frr/mgmtd size=1080208 sha256=eb1772f68044a8257f767a8a73aaa138d9a928117e5d25da7460b8043454841a build_id=7d0d8aa609061da865bc7ce6885389460c4a1aee
+usr/lib/frr/staticd size=978232 sha256=2bdd4a2743f2760e7a9f4f3865fa1cdd35f2dd46a7a43606b0612b79675c5c36 build_id=53b71d5c9117d79f1637cbe7d54bf91f6fd54ab8
+usr/bin/vtysh size=13736276 sha256=afde8580c5f32e726007e93e23f1426f2f7ffb997f16be9cef0e9b05429666cb build_id=341f397b33a4842ce3bbbedfe3c3602935c1057e
+usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0 size=7756416 sha256=c86f4fdf3afe3973dbd007b6d24b13ee2eac31865a9911d2a3cc71f863b197e8 build_id=391d411922b3d90d98c10148b4be471bab884d5a
+usr/lib/mipsel-linux-gnu/libmgmt_be_nb.so.0.0.0 size=712988 sha256=06f5a2a71581b49abf8736c5f4c0e1c7421d5d14dfa402203762aa0d3b47116a build_id=97fffaa47ad30056fc102f8d3affdbda8dd6e50c
+
+## ELF / ABI
+elf_Class:                             ELF32
+elf_Data:                              2's complement, little endian
+elf_Machine:                           MIPS R3000
+elf_Flags:                             0x70001007, noreorder, pic, cpic, o32, mips32r2
+abi_Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+max_glibc=GLIBC_2.19
+
+## loader / libc (target)
+loader=32dc3b34742909db3e2d09628fcc7c6f80c466b6a4a9b4f89d78d3541e4748b1  /lab/stage/rootfs/lib/ld.so.1
+libc=c26dc6ea24c572e118bfc6d7c2ee410cc7c520825c860a1d1dfb287759a5aa78  /lab/stage/rootfs/lib/mipsel-linux-gnu/libc-2.24.so
+
+## staged payloads
+minimal-stripped.tar.gz size=5673121 sha256=47da51f40abd9c623ae671905c869cac9fd677bf03be36691400c66d37c33a0a
+minimal-mgmt-stripped2.tar.gz size=5924302 sha256=c8458da6c1e0115dd6a352ce599a497ac4f0a31f842a55ff845cac5028caab03
+minimal-mgmt-stabilized-stripped.tar.gz size=6368017 sha256=128fb825cd06a861795cb66806dca400a6c118abd8c16fe96da0f550ee037e32
+rootfs-mgmt-stabilized.tar.gz size=24198282 sha256=cb941fda8bb1f2b97e4a7de1f60f61a798e0e0de04a86d2f56b7ee5c8423b91e
+
+## minimal footprint
+accepted_no_mgmtd_minimal_stripped_bytes=19286108
+failing_mgmtd_minimal_stripped_bytes=20181074
+stabilized_minimal_stripped_bytes=20943293
+stabilized_minimal_files=86
+stabilized_compressed_tar_bytes=6368017
+target_library_closure=libm,librt,libdl,libpthread,libcrypt,libnss_files added as real files
+
+## staged copies (preserved)
+baseline_no_mgmtd_dir=/lab/stage/rootfs
+baseline_no_mgmtd_libfrr_sha256=afa3054647c10bd21b9c4a6eb67425ef023e3c2a263044deb3384cd9f61bba31
+baseline_no_mgmtd_archive=/lab/stage/minimal-stripped.tar.gz
+failing_mgmtd_dir=/lab/stage/rootfs-mgmt-test
+failing_mgmtd_install=/lab/stage/rootfs-mgmt
+failing_mgmtd_libfrr_sha256=d6b63d5453859195c2238c8ad3c44d6af519784d4164db2947c9fb4649494e68
+failing_mgmtd_archive=/lab/stage/minimal-mgmt-stripped2.tar.gz
+corrected_mgmtd_dir=/lab/stage/rootfs-mgmt-stabilized
+corrected_mgmtd_runtime=/lab/stage/rootfs-mgmt-stabilized-runtime
+corrected_mgmtd_libfrr_sha256=c86f4fdf3afe3973dbd007b6d24b13ee2eac31865a9911d2a3cc71f863b197e8
+corrected_mgmtd_archive=/lab/stage/minimal-mgmt-stabilized-stripped.tar.gz
+
+## ABI symbol comparison (failing vs corrected libfrr)
+failing_exported_symbols=2180
+corrected_exported_symbols=2180
+symbol_name_diff_lines=0

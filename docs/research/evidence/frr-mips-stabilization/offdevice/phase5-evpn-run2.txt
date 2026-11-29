@@ -1,0 +1,163 @@
+bgp_established=1
+=== vtysh show version ===
+FRRouting 10.7.1 (d651ded8c879) on Linux(6.8.0-149-generic).
+Copyright 1996-2005 Kunihiro Ishiguro, et al.
+=== show zebra (EVPN/buffer) ===
+Zebra started at time Sun Nov 29 18:56:29 2026
+ EVPN                           On                         
+ Kernel socket buffer size      4194304                    
+=== show bgp summary ===
+BGP router identifier 10.0.0.5, local AS number 65010 VRF default vrf-id 0
+BGP table version 0
+RIB entries 0, using 0 bytes of memory
+Peers 1, using 22 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8::2     4      65010         2         3        0    0    0 00:00:01            0        0 GoBGP/3.37.0
+
+Total number of neighbors 1
+=== show bgp neighbor state ===
+  BGP version 4, remote router ID 10.0.0.6, local router ID 10.0.0.5
+  BGP state = Established, up for 00:00:01
+=== gobgp neighbor ===
+Peer           AS  Up/Down State       |#Received  Accepted
+2001:db8::1 65010 00:00:02 Establ      |        0         0
+=== add GoBGP EVPN routes ===
+=== MIPS EVPN RIB ===
+BGP table version is 0, local router ID is 10.0.0.5
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.0.0.6:2
+   i [2]:[0]:[48]:[02:00:00:00:50:06]:[128]:[2001:db8:50::6]
+                    2001:db8:aa::6                100      0 ?
+                    RT:65010:5001 ET:8
+   i [3]:[0]:[128]:[2001:db8:aa::6]
+                    2001:db8:aa::6                100      0 ?
+                    RT:65010:5001 ET:8
+
+Displayed 2 out of 2 total prefixes
+=== MIPS EVPN type 3 ===
+BGP table version is 0, local router ID is 10.0.0.5
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+                    Extended Community
+Route Distinguisher: 10.0.0.6:2
+   i [3]:[0]:[128]:[2001:db8:aa::6] RD 10.0.0.6:2
+                    2001:db8:aa::6                100      0 ?
+                    RT:65010:5001 ET:8
+
+Displayed 1 prefixes (1 paths) (of requested type)
+=== MIPS EVPN type 2 ===
+BGP table version is 0, local router ID is 10.0.0.5
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+                    Extended Community
+Route Distinguisher: 10.0.0.6:2
+   i [2]:[0]:[48]:[02:00:00:00:50:06]:[128]:[2001:db8:50::6] RD 10.0.0.6:2
+                    2001:db8:aa::6                100      0 ?
+                    RT:65010:5001 ET:8
+
+Displayed 1 prefixes (1 paths) (of requested type)
+=== config transaction before restart ===
+Interface lo is up, line protocol is up
+  Description: mgmtd-restart-txn
+=== restart zebra ===
+zebra_restart_alive=yes
+Interface lo is up, line protocol is up
+  Description: mgmtd-restart-txn
+=== restart mgmtd ===
+mgmtd_restart_alive=yes
+FRRouting 10.7.1 (d651ded8c879) on Linux(6.8.0-149-generic).
+Copyright 1996-2005 Kunihiro Ishiguro, et al.
+Interface lo is up, line protocol is up
+  Description: mgmtd-restart-txn
+=== error scans ===
+sigbus=0
+nb_op_change=0
+be_client=1
+=== mgmtd log ===
+2026/11/29 18:56:28 MGMTD: [T83RR-8SM5G] mgmtd 10.7.1 starting: vty@0
+2026/11/29 18:56:28 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//zebra.conf
+2026/11/29 18:56:28 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//staticd.conf
+2026/11/29 18:56:28 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//mgmtd.conf
+2026/11/29 18:56:28 MGMTD: [G7SRG-ASAYW] mgmtd: finished reading config files
+2026/11/29 18:56:28 MGMTD: [TKR4Z-MFN07] Backend daemon: mgmtd registers with mgmtd (client-id: 0)
+2026/11/29 18:56:30 MGMTD: [TKR4Z-MFN07] Backend daemon: zebra registers with mgmtd (client-id: 1)
+2026/11/29 18:56:40 MGMTD: [VD0EC-3NZGB] BE-adapter: mgmt_msg_read: got EOF/disconnect on fd 16
+2026/11/29 18:56:44 MGMTD: [TKR4Z-MFN07] Backend daemon: zebra registers with mgmtd (client-id: 1)
+2026/11/29 18:56:48 MGMTD: [J2RAS-MZ95C] Terminating on signal
+--- restart log ---
+2026/11/29 18:56:52 MGMTD: [T83RR-8SM5G] mgmtd 10.7.1 starting: vty@0
+2026/11/29 18:56:52 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//zebra.conf
+2026/11/29 18:56:52 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//staticd.conf
+2026/11/29 18:56:52 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//mgmtd.conf
+2026/11/29 18:56:52 MGMTD: [G7SRG-ASAYW] mgmtd: finished reading config files
+2026/11/29 18:56:52 MGMTD: [TKR4Z-MFN07] Backend daemon: zebra registers with mgmtd (client-id: 1)
+2026/11/29 18:56:52 MGMTD: [TKR4Z-MFN07] Backend daemon: mgmtd registers with mgmtd (client-id: 0)
+=== zebra log tail ===
+2026/11/29 18:56:30 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:30 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:30 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:30 ZEBRA: [K55SV-YMF8X] Sweeping the RIB for stale routes...
+2026/11/29 18:56:33 ZEBRA: [V98V0-MTWPF] client 34 says hello and bids fair to announce only vnc routes vrf=0
+2026/11/29 18:56:33 ZEBRA: [V98V0-MTWPF] client 29 says hello and bids fair to announce only bgp routes vrf=0
+2026/11/29 18:56:33 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:33 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:34 ZEBRA: [V98V0-MTWPF] client 41 says hello and bids fair to announce only bgp routes vrf=0
+2026/11/29 18:56:40 ZEBRA: [XVBTQ-5QTVQ] Terminating on signal
+2026/11/29 18:56:40 ZEBRA: [YDZ55-W3VM6] release_daemon_table_chunks: Released 0 table chunks
+2026/11/29 18:56:40 ZEBRA: [JPSA8-5KYEA] client 29 disconnected 0 bgp routes removed from the rib
+2026/11/29 18:56:40 ZEBRA: [S929C-NZR3N] client 29 disconnected 0 bgp nhgs removed from the rib
+2026/11/29 18:56:40 ZEBRA: [YDZ55-W3VM6] release_daemon_table_chunks: Released 0 table chunks
+2026/11/29 18:56:40 ZEBRA: [JPSA8-5KYEA] client 34 disconnected 0 vnc routes removed from the rib
+2026/11/29 18:56:40 ZEBRA: [S929C-NZR3N] client 34 disconnected 0 vnc nhgs removed from the rib
+2026/11/29 18:56:40 ZEBRA: [YDZ55-W3VM6] release_daemon_table_chunks: Released 0 table chunks
+2026/11/29 18:56:40 ZEBRA: [JPSA8-5KYEA] client 41 disconnected 0 bgp routes removed from the rib
+2026/11/29 18:56:40 ZEBRA: [S929C-NZR3N] client 41 disconnected 0 bgp nhgs removed from the rib
+2026/11/29 18:56:40 ZEBRA: [QS0NJ-H5QKJ] Zebra final shutdown
+--- restart log ---
+2026/11/29 18:56:44 ZEBRA: [ZP5X2-8KRMD][EC 100663299] Can't open generic-netlink-cmd (NS 0) socket: Protocol not supported
+2026/11/29 18:56:44 ZEBRA: [G1H7Z-M5CS4] Failure to create generic-netlink-cmd (NS 0) socket
+2026/11/29 18:56:44 ZEBRA: [QBKSZ-0KHCW][EC 4043309138] Disabling MPLS support (no kernel support)
+2026/11/29 18:56:44 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:44 ZEBRA: [T83RR-8SM5G] zebra 10.7.1 starting: vty@0
+2026/11/29 18:56:44 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:44 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:44 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:44 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:44 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:44 ZEBRA: [K55SV-YMF8X] Sweeping the RIB for stale routes...
+2026/11/29 18:56:45 ZEBRA: [V98V0-MTWPF] client 33 says hello and bids fair to announce only vnc routes vrf=0
+2026/11/29 18:56:45 ZEBRA: [V98V0-MTWPF] client 29 says hello and bids fair to announce only bgp routes vrf=0
+2026/11/29 18:56:45 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:45 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 18:56:48 ZEBRA: [VD0EC-3NZGB] BE-client: mgmt_msg_read: got EOF/disconnect on fd 28
+=== bgpd log tail ===
+2026/11/29 18:56:33 BGP: [T83RR-8SM5G] bgpd 10.7.1 starting: vty@0, bgp@<all>:179
+2026/11/29 18:56:33 BGP: [GNTN9-G7K6J] BGP-LS: Module initialized for instance VRF default
+2026/11/29 18:56:34 BGP: [SKDH2-JPXCG][EC 33554502] 2001:db8::2 Unexpected afi/safi/next-hop afi: l2vpn/evpn/2 in Extended Next-hop capability, ignoring
+PHASE5_DONE

@@ -1,0 +1,2 @@
+mgmt_msg tests passed
+patched_rc=0

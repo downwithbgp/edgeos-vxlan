@@ -1,0 +1,27 @@
+# Aggregate experimental resource budget (physical ER-X)
+# H0: MemTotal 253,192 kB; MemAvailable 101,012 kB; NAND free 127,616 kB.
+
+hard_containment=none
+reason=target kernel exposes no cgroup memory controller (/sys/fs/cgroup/memory absent, /sys/fs/cgroup is ro tmpfs)
+containment=continuous monitoring + device-local watchdog termination; this is a measured threshold, not a hard limit
+
+watchdog_interval_seconds=5
+aggregate_pss_warn_kB=49152
+aggregate_pss_stop_kB=65536
+aggregate_rss_stop_kB=98304
+memavailable_floor_kB=40960
+nand_free_floor_kB=51200
+tmpfs_experiment_log_cap_kB=24576
+cpu_stop_percent=50 (sustained 60 s)
+log_growth_stop_kB_per_min=1024
+stop_on=daemon fault, SIGBUS, OOM, kernel error, production state mutation, management loss
+
+rationale:
+- baseline MemAvailable is 101 MB; a 64 MB aggregate PSS ceiling leaves ~37 MB plus the
+  unmeasured production working set, so the 40 MB MemAvailable floor is the binding guard.
+- staging is ~20 MB uncompressed on NAND with 127 MB free; a 50 MB free floor leaves
+  >50 MB for production writes and firmware artifacts.
+- logs live on tmpfs (/tmp 126 MB); a 24 MB cap is below the Phase V 32 MB cap and is
+  independent of NAND.
+- the measured no-MGMTd zebra loop was ~13% CPU; the corrected stack is expected to be
+  well below the 50% sustained guard.

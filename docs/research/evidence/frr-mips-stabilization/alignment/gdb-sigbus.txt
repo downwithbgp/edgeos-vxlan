@@ -1,0 +1,43 @@
+Python Exception <class 'ModuleNotFoundError'>: No module named 'gdb'
+gdb-multiarch: warning: 
+Could not load the Python gdb module from `/usr/share/gdb/python'.
+Limited Python support is available from the _gdb module.
+Suggest passing --data-directory=/path/to/gdb/data-directory.
+The target architecture is set to "mips".
+Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+0x2b2b0c40 in ?? () from /lab/stage/rootfs-sigbus/lib/ld.so.1
+
+Program received signal SIGBUS, Bus error.
+Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+mgmt_msg_send_msg (ms=0x2b2abcc8, Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+version=<optimized out>, msg=0x2b2abd50, len=4, packf=0x0, debug=false) at /lab/build/frr-src/lib/mgmt_msg.c:330
+330		mhdr->len = mlen;
+Unable to read siginfo
+          zero       at       v0       v1       a0       a1       a2       a3
+ R0   00000000 00000001 55572069 23232300 55572040 00000008 2b2abd50 00000004 
+            t0       t1       t2       t3       t4       t5       t6       t7
+ R8   00000000 2b9bf7b8 00000000 00002500 2b9be000 00000000 00000020 00000000 
+            s0       s1       s2       s3       s4       s5       s6       s7
+ R16  55572040 2b2abcc8 00000004 00000000 2b2abd50 00000001 0000000c 00000000 
+            t8       t9       k0       k1       gp       sp       s8       ra
+ R24  00000000 2b3dfa74 00000000 00000000 2b513040 2b2abc50 2b2abc50 55550a78 
+            sr       lo       hi      bad    cause       pc
+      24000010 cccccccd 00000000 00000000 00000000 2b3909d4 
+           fsr      fir
+      00000000 00739300 
+   0x2b3909b4 <mgmt_msg_send_msg+184>:	lw	v1,8(s0)
+   0x2b3909b8 <mgmt_msg_send_msg+188>:	li	a1,8
+   0x2b3909bc <mgmt_msg_send_msg+192>:	lw	v0,20(s0)
+   0x2b3909c0 <mgmt_msg_send_msg+196>:	move	a0,s0
+   0x2b3909c4 <mgmt_msg_send_msg+200>:	lw	t9,-31976(gp)
+   0x2b3909c8 <mgmt_msg_send_msg+204>:	addu	v0,v0,v1
+   0x2b3909cc <mgmt_msg_send_msg+208>:	lui	v1,0x2323
+   0x2b3909d0 <mgmt_msg_send_msg+212>:	addiu	v1,v1,8960
+=> 0x2b3909d4 <mgmt_msg_send_msg+216>:	sw	s6,4(v0)
+   0x2b3909d8 <mgmt_msg_send_msg+220>:	or	s5,s5,v1
+   0x2b3909dc <mgmt_msg_send_msg+224>:	jalr	t9
+   0x2b3909e0 <mgmt_msg_send_msg+228>:	sw	s5,0(v0)
+Python Exception <class 'ModuleNotFoundError'>: No module named 'gdb'
+#0  mgmt_msg_send_msg (ms=0x2b2abcc8, version=<optimized out>, msg=0x2b2abd50, len=4, packf=0x0, debug=false) at /lab/build/frr-src/lib/mgmt_msg.c:330
+#1  0x55550a78 in main () at mgmt_align_probe.c:45
+Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
