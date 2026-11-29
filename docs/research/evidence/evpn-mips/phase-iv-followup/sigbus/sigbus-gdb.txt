@@ -1,0 +1,80 @@
+Python Exception <class 'ModuleNotFoundError'>: No module named 'gdb'
+gdb-multiarch: warning:
+Could not load the Python gdb module from `/usr/share/gdb/python'.
+Limited Python support is available from the _gdb module.
+Suggest passing --data-directory=/path/to/gdb/data-directory.
+The target architecture is set to "mips".
+Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+0x2b2b0c40 in ?? () from /lab/stage/rootfs-sigbus/lib/ld.so.1
+[New Thread 34.143]
+[New Thread 34.144]
+[New Thread 34.145]
+
+Thread 1 received signal SIGBUS, Bus error.
+Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+mgmt_msg_send_msg (ms=0x559dc488, Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+version=<optimized out>, msg=0x55a33774, len=233, packf=0x0, debug=false) at /lab/build/frr-src/lib/mgmt_msg.c:330
+330		mhdr->len = mlen;
+
+=== STOPPED ===
+Python Exception <class 'ModuleNotFoundError'>: No module named 'gdb'
+#0  mgmt_msg_send_msg (ms=0x559dc488, version=<optimized out>, msg=0x55a33774, len=233, packf=0x0, debug=false) at /lab/build/frr-src/lib/mgmt_msg.c:330
+#1  0x2b391d0c in msg_conn_send_msg (conn=0x559dc480, Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+version=<optimized out>, msg=0x55a33774, mlen=233, packf=0x0, short_circuit_ok=false) at /lab/build/frr-src/lib/mgmt_msg.c:590
+#2  0x2b388e90 in be_client_send_native_msg (short_circuit_ok=false, len=<optimized out>, msg=<optimized out>, client_ctx=0x559dc480) at /lab/build/frr-src/lib/mgmt_be_client.c:82
+#3  __send_notification (client=0x559dc480, xpath=0x55a31fd8 "/frr-interface:lib/interface[name=\"lo\"]/state", tree=0x559926a0, Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+op=<optimized out>, refer_id=0) at /lab/build/frr-src/lib/mgmt_be_client.c:239
+#4  0x2b38c22c in mgmt_be_send_ds_replace_notification (Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+path=<optimized out>, tree=<optimized out>, refer_id=<optimized out>) at /lab/build/frr-src/lib/mgmt_be_client.c:285
+#5  0x2b3ad260 in oper_walk_done (tree=0x55a33774, arg=0x0, ret=1436748576) at /lab/build/frr-src/lib/northbound_notif.c:589
+Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+#6  0x2b3b4534 in nb_oper_walk (Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+xpath=<optimized out>, translator=<optimized out>, flags=725278072, should_batch=<optimized out>, cb=0x0, cb_arg=0x0, finish=0x2b3ad1c8 <oper_walk_done>, finish_arg=0x557a8610) at /lab/build/frr-src/lib/northbound_oper.c:2297
+#7  0x2b3add78 in timer_walk_continue (Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+event=<optimized out>) at /lab/build/frr-src/lib/northbound_notif.c:667
+#8  0x2b3f1f58 in event_call (event=0x2b2abb10) at /lab/build/frr-src/lib/event.c:2744
+Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+#9  0x2b373a80 in frr_run (loop=0x55792d68) at /lab/build/frr-src/lib/libfrr.c:1258
+Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+#10 0x55598c1c in main (argc=<optimized out>, argv=0x2b2abd84) at /lab/build/frr-src/zebra/main.c:580
+Python Exception <class 'NameError'>: Installation error: gdb._execute_unwinders function is missing
+          zero       at       v0       v1       a0       a1       a2       a3
+ R0   00000000 00000001 55a325f5 23232300 55a30b20 00000008 55a33774 000000e9
+            t0       t1       t2       t3       t4       t5       t6       t7
+ R8   55a31f90 2b8687b8 00000001 2b2ab5b0 0000000d 00000000 00000020 00000000
+            s0       s1       s2       s3       s4       s5       s6       s7
+ R16  55a30b20 559dc488 000000e9 00000000 55a33774 00000001 000000f1 00000000
+            t8       t9       k0       k1       gp       sp       s8       ra
+ R24  00000001 2b3dfa74 00000000 00000000 2b513040 2b2ab800 2b2ab800 2b391d0c
+            sr       lo       hi      bad    cause       pc
+      24000010 00029ecd 000003f3 00000000 00000000 2b3909d4
+           fsr      fir
+      00000000 00739300
+=> 0x2b3909d4 <mgmt_msg_send_msg+216>:	sw	s6,4(v0)
+   0x2b3909d8 <mgmt_msg_send_msg+220>:	or	s5,s5,v1
+   0x2b3909dc <mgmt_msg_send_msg+224>:	jalr	t9
+   0x2b3909e0 <mgmt_msg_send_msg+228>:	sw	s5,0(v0)
+   0x2b3909e4 <mgmt_msg_send_msg+232>:	lw	gp,40(s8)
+   0x2b3909e8 <mgmt_msg_send_msg+236>:	lw	t9,-29476(gp)
+   0x2b3909ec <mgmt_msg_send_msg+240>:	jalr	t9
+   0x2b3909f0 <mgmt_msg_send_msg+244>:	move	a0,s0
+   0x2b3909f4 <mgmt_msg_send_msg+248>:	lw	a0,20(s0)
+   0x2b3909f8 <mgmt_msg_send_msg+252>:	move	s5,v0
+   0x2b3909fc <mgmt_msg_send_msg+256>:	lw	gp,40(s8)
+   0x2b390a00 <mgmt_msg_send_msg+260>:	beqz	s3,0x2b390af4 <mgmt_msg_send_msg+504>
+   0x2b390a04 <mgmt_msg_send_msg+264>:	addu	a0,a0,v0
+From        To          Syms Read   Shared Object Library
+0x2b2b09d0  0x2b2ceb30  Yes (*)     /lab/stage/rootfs-sigbus/lib/ld.so.1
+0x2b322de0  0x2b428080  Yes         /lab/stage/rootfs-sigbus/usr/lib/mipsel-linux-gnu/libfrr.so.0
+0x2b51dcd0  0x2b668f00  Yes (*)     /lab/stage/rootfs-sigbus/usr/lib/mipsel-linux-gnu/libyang.so.3
+0x2b6a2c80  0x2b6a93d0  Yes         /lab/stage/rootfs-sigbus/usr/lib/mipsel-linux-gnu/libjson-c.so.2
+0x2b6bc4c0  0x2b6befb0  Yes (*)     /lab/stage/rootfs-sigbus/usr/lib/mipsel-linux-gnu/libatomic.so.1
+0x2b6d3880  0x2b6d7e10  Yes (*)     /lab/stage/rootfs-sigbus/lib/mipsel-linux-gnu/librt.so.1
+0x2b6ee720  0x2b701380  Yes (*)     /lab/stage/rootfs-sigbus/lib/mipsel-linux-gnu/libpthread.so.0
+0x2b72fd10  0x2b859370  Yes (*)     /lab/stage/rootfs-sigbus/lib/mipsel-linux-gnu/libc.so.6
+0x2b89d980  0x2b8a4220  Yes (*)     /lab/stage/rootfs-sigbus/lib/mipsel-linux-gnu/libcrypt.so.1
+0x2b8deb80  0x2b8dfd50  Yes (*)     /lab/stage/rootfs-sigbus/lib/mipsel-linux-gnu/libdl.so.2
+0x2b8f4da0  0x2b93d780  Yes (*)     /lab/stage/rootfs-sigbus/lib/mipsel-linux-gnu/libm.so.6
+0x2b985730  0x2b9be170  Yes (*)     /lab/stage/rootfs-sigbus/usr/lib/mipsel-linux-gnu/libpcre2-8.so.0
+0x2b9f5a60  0x2b9fe170  Yes (*)     /lab/stage/rootfs-sigbus/lib/mipsel-linux-gnu/libnss_files.so.2
+(*): Shared library is missing debugging information.

@@ -1,0 +1,20 @@
+=== native processes ===
+173 /usr/bin/qemu-mipsel-static /usr/lib/frr/mgmtd -i /var/run/frr/mgmtd.pid -P 0 --log file:/var/log/frr/mgmtd.log
+205 /usr/lib/frr/mgmtd -i /var/run/frr/mgmtd.pid -P 0 --log file:/tmp/native-mgmt/mgmtd.log
+207 /usr/lib/frr/zebra -f /etc/frr/zebra.conf -z /var/run/frr/zserv.api -i /var/run/frr/zebra.pid -P 0 --log file:/tmp/native-mgmt/zebra.log
+=== native zebra log ===
+2026/11/29 15:56:37 ZEBRA: [SAPXX-HP5B5][EC 4043309108] Extended Error: failed to retrieve link settings
+2026/11/29 15:56:37 ZEBRA: [WVJCK-PPMGD][EC 4043309093] generic-netlink-cmd (NS 0) error: Operation not supported, type=RTM_GETADDR(22), seq=3, pid=207
+2026/11/29 15:56:37 ZEBRA: [QBKSZ-0KHCW][EC 4043309138] Disabling MPLS support (no kernel support)
+2026/11/29 15:56:37 ZEBRA: [T83RR-8SM5G] zebra 10.7.1 starting: vty@0
+2026/11/29 15:56:37 ZEBRA: [SAPXX-HP5B5][EC 4043309108] Extended Error: failed to retrieve link settings
+2026/11/29 15:56:37 ZEBRA: [WVJCK-PPMGD][EC 4043309093] generic-netlink-cmd (NS 0) error: Operation not supported, type=RTM_GETADDR(22), seq=4, pid=207
+2026/11/29 15:56:37 ZEBRA: [K55SV-YMF8X] Sweeping the RIB for stale routes...
+=== native mgmtd log ===
+2026/11/29 15:56:34 MGMTD: [T83RR-8SM5G] mgmtd 10.7.1 starting: vty@0
+2026/11/29 15:56:34 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//zebra.conf
+2026/11/29 15:56:34 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//staticd.conf
+2026/11/29 15:56:34 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//mgmtd.conf
+2026/11/29 15:56:34 MGMTD: [G7SRG-ASAYW] mgmtd: finished reading config files
+2026/11/29 15:56:34 MGMTD: [TKR4Z-MFN07] Backend daemon: mgmtd registers with mgmtd (client-id: 0)
+2026/11/29 15:56:37 MGMTD: [TKR4Z-MFN07] Backend daemon: zebra registers with mgmtd (client-id: 1)

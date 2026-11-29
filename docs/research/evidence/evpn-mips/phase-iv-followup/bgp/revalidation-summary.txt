@@ -1,0 +1,37 @@
+=== summary ===
+
+IPv6 Unicast Summary:
+BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 1
+RIB entries 1, using 88 bytes of memory
+Peers 2, using 44 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:1::2   4      65002        30        30        1    0    0 00:19:35            1        1 N/A
+2001:db8:3::2   4      65003         0         0        0    0    0    never       Active        0 N/A
+
+Total number of neighbors 2
+
+L2VPN EVPN Summary:
+BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 0
+RIB entries 1, using 88 bytes of memory
+Peers 2, using 44 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:1::2   4      65002        30        30       13    0    0 00:19:35            1        1 N/A
+2001:db8:3::2   4      65003         0         0        0    0    0    never       Active        0 N/A
+
+Total number of neighbors 2
+=== ipv6 rib ===
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>  2001:db8:100::/64
+                    fe80::bca6:f2ff:feb8:31dc
+                                               0             0 65002 i
+
+Displayed 1 routes and 1 total paths
+=== variant backtrace log ===
+11:ZEBRA: Received signal 10 at 1795967781 (si_addr 0x55a32591); aborting...
+-rw------- 1 root root 2274 Nov 29 15:56 /lab/stage/rootfs-mgmt-test/var/log/frr/zebra.log

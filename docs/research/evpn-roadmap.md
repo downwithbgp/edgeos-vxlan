@@ -141,3 +141,11 @@ The measured build is viable at the protocol level, but no production claim is m
 (dedicated network namespace) is the recommended next qualification path; option A requires a
 demonstrated ownership boundary; option C using only the investigated existing interfaces is not
 viable without a custom agent; option D remains a substantial new dataplane implementation.
+
+**Follow-up (2026-11-29):** [`frr-mips-mgmtd-followup.md`](frr-mips-mgmtd-followup.md) records the
+MGMTd investigation. `mgmtd` is built unconditionally in FRR 10.7.1; `--disable-mgmtd` only gates the
+test-client path. The coherent mgmtd+zebra stack is blocked by a demonstrated unaligned 32-bit header
+store at `lib/mgmt_msg.c:330` (SIGBUS on strict-alignment MIPS; native x86 is healthy). mgmtd alone is
+stable; the accepted no-mgmtd baseline remains the operational off-device baseline. The mgmtd-enabled
+minimal stripped deployment is 20,181,074 bytes (5,924,302 compressed), and the revised Phase V gates
+are H0-H7 in the follow-up document.

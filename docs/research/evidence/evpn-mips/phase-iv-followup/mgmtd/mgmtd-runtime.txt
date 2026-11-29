@@ -1,0 +1,34 @@
+=== mgmtd pid=229 sockets ===
+total 4
+-rw-r--r-- 1 root root 4 Nov 29 16:01 mgmtd.pid
+srwxrwx--- 1 root root 0 Nov 29 16:01 mgmtd.vty
+srwx------ 1 root root 0 Nov 29 16:01 mgmtd_be.sock
+srwx------ 1 root root 0 Nov 29 16:01 mgmtd_fe.sock
+srwx------ 1 root root 0 Nov 29 15:57 zserv.api
+=== vtysh to mgmtd ===
+FRRouting 10.7.1 (d47dd28bf31c) on Linux(6.8.0-149-generic).
+Copyright 1996-2005 Kunihiro Ishiguro, et al.
+configured with:
+    '--host=mipsel-linux-gnu' '--build=x86_64-linux-gnu' '--prefix=/usr' '--sysconfdir=/etc/frr' '--localstatedir=/var' '--sbindir=/usr/lib/frr' '--libdir=/usr/lib/mipsel-linux-gnu' '--enable-vtysh' '--enable-user=root' '--enable-group=root' '--disable-capabilities' '--disable-doc' '--disable-watchfrr' '--disable-mgmtd' '--disable-ospfapi' '--disable-ospfd' '--disable-ospf6d' '--disable-ripd' '--disable-ripngd' '--disable-isisd' '--disable-pimd' '--disable-pbrd' '--disable-nhrpd' '--disable-ldpd' '--disable-eigrpd' '--disable-babeld' '--disable-vrrpd' '--disable-bfdd' '--disable-pathd' '--disable-fabricd' '--disable-protobuf' '--with-crypto=internal' 'build_alias=x86_64-linux-gnu' 'host_alias=mipsel-linux-gnu' 'PKG_CONFIG_LIBDIR=/usr/mipsel-linux-gnu/lib/pkgconfig' 'PYTHON=/opt/python3.8/bin/python3'
+=== steady state 12s ===
+sample 1 rss=25080 logbytes=519
+sample 2 rss=25080 logbytes=519
+sample 3 rss=25080 logbytes=519
+=== mgmtd log ===
+2026/11/29 16:01:21 MGMTD: [T83RR-8SM5G] mgmtd 10.7.1 starting: vty@0
+2026/11/29 16:01:21 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//zebra.conf
+2026/11/29 16:01:21 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//staticd.conf
+2026/11/29 16:01:21 MGMTD: [HRMQR-4N25N] mgmtd: reading config file: /etc/frr//mgmtd.conf
+2026/11/29 16:01:21 MGMTD: [G7SRG-ASAYW] mgmtd: finished reading config files
+2026/11/29 16:01:21 MGMTD: [TKR4Z-MFN07] Backend daemon: mgmtd registers with mgmtd (client-id: 0)
+=== stop/restart ===
+total 4
+-rw-r--r-- 1 root root 4 Nov 29 16:01 mgmtd.pid
+srwxrwx--- 1 root root 0 Nov 29 16:01 mgmtd.vty
+srwx------ 1 root root 0 Nov 29 16:01 mgmtd_be.sock
+srwx------ 1 root root 0 Nov 29 16:01 mgmtd_fe.sock
+srwx------ 1 root root 0 Nov 29 15:57 zserv.api
+restarted pid=255
+FRRouting 10.7.1 (d47dd28bf31c) on Linux(6.8.0-149-generic).
+Copyright 1996-2005 Kunihiro Ishiguro, et al.
+configured with:

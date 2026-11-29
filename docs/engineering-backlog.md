@@ -652,17 +652,28 @@ qualification as the next step.
 
 **Known Phase IV limitations.**
 
-* `--disable-mgmtd` leaves a zebra northbound notification loop; starting the mgmtd binary from that
-  build caused a zebra SIGBUS. A supported mgmtd configuration is not qualified.
-* qemu-user returns `EOPNOTSUPP` for generic netlink and shows netlink overrun messages; MIPS
-  zebra-controlled VNI/FDB/VXLAN programming and forwarding are not qualified.
-* MIPS bgpd requires `update-source` for a directly connected IPv6 link-local next hop, and FRR 10
-  requires `no bgp ebgp-requires-policy` or an explicit policy.
+* `mgmtd` is built unconditionally in FRR 10.7.1; `--disable-mgmtd` only changes an unused automake conditional/define; the test client is gated by `HAVE_MGMTD_TESTC`.
+  The coherent mgmtd+zebra stack is blocked by a demonstrated unaligned 32-bit store in
+  `lib/mgmt_msg.c:330` (`sw s6,4(v0)`), which raises SIGBUS on strict-alignment MIPS; native x86 is
+  healthy. The research-only `memcpy` correction is not adopted or runtime-qualified. mgmtd alone is
+  stable; the accepted operational baseline remains no-mgmtd. See
+  [`frr-mips-mgmtd-followup.md`](research/frr-mips-mgmtd-followup.md).
+* qemu-user cannot create a `NETLINK_GENERIC` socket (errno 120) and selected `NETLINK_ROUTE`
+  messages return `EOPNOTSUPP`; AF_BRIDGE/FDB and VXLAN forwarding are unqualified. Generic-netlink
+  failure is not evidence that FDB programming is blocked.
+* MIPS bgpd's `update-source` requirement is ordinary FRR peer-interface association for a directly
+  connected IPv6 link-local next hop, not a MIPS portability defect; `no bgp ebgp-requires-policy` is
+  a laboratory-only simplification.
+* The mgmtd-enabled minimal stripped deployment is 20,181,074 bytes (5,924,302 compressed), an
+  894,966-byte delta over the accepted 19,286,108-byte minimal deployment. The 5,988/6,384/5,924 KiB
+  values are guest `show memory` mallinfo values, not complete process memory; qemu RSS is
+  emulator-inclusive and is not ER-X RSS.
 * The cross kernel headers are 4.9.25; the target is 4.14.54-UBNT. Host Python 3.8 is a build-only
   requirement. The exact target glibc patch level (`2.24-11+deb9u4`) differs from the sysroot
   (`2.24-10`); symbol-version compatibility is verified, patch-level behavior is not.
 * No MIPS-controlled VXLAN forwarding, ER-X RSS/flash measurement, production package or EdgeOS
-  coexistence result exists.
+  coexistence result exists. The Phase V H0-H7 gates are in
+  [`frr-mips-mgmtd-followup.md`](research/frr-mips-mgmtd-followup.md).
 
 **Dependencies.** A target-compatible MIPS toolchain/sysroot (the Debian 9.13 crossenv is close),
 readline/ncurses for `mipsel`, FRR 10.7.1 source, the target 4.14.54-UBNT kernel, and an authorized

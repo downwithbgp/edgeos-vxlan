@@ -1,0 +1,21 @@
+# Accepted Phase IV baseline identities
+date_utc=2026-11-29T15:48:50Z
+branch=research/frr-mips-feasibility
+head=fa967305eed34cf392f65176c8aaa955ad13d37b
+
+bdc2153c36538e6db17d1de6e36f1db78f85c3c827d15cc8ef7bba9add6e095e  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/bgpd
+3150b176de403838b0a2343c8d54172983efdfe490e6abcd0340f43864b9bda7  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/zebra
+57e34959b5dde43eb74a515511332dc4dc63bb922d6d440bac6accbc07dc3cbc  /home/vadim/frr-mips-lab/stage/rootfs/usr/bin/vtysh
+368199196325c3fde75092c2e10703f00f30210c954231961848a25422f85507  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/mgmtd
+8bbc5ab9338c93a2fee140577404dc531c88513ad673e8a804485f56f0f30da6  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/staticd
+afa3054647c10bd21b9c4a6eb67425ef023e3c2a263044deb3384cd9f61bba31  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0
+
+build_config=
+
+## runtime closure library hashes
+69b2b17f6898b36cbed5ccd92719514b3bcb3d886754005e40e8183c89cea34b  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libyang.so.3.9.14
+e99bc020652330a24e724be6416ebfddeec43341643317ee71c33cf0da93a5b1  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libjson-c.so.2.0.2
+08f2175f88c7153108e9e4e51ce3e7ac8da7b27da3cc8ff29a5c93678cb50bee  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libpcre2-8.so.0.11.2
+9a9e8ff81c8b0a99fa74a3b77f0d63a51fb7180df0bd79e3805fe9a92018aefd  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libreadline.so.8.2
+96d5b02fa8a468c87372ebaf36d562636ecdf69ca2f51a638187ee2a89a4efae  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libncursesw.so.6.4
+6e38eb52b5a31da526f18d3a0595f62fb5db7e19827cfe6f17c48c843a88c0b9  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libtinfow.so.6.4

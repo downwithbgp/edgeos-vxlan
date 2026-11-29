@@ -1,0 +1,73 @@
+=== variant zebra log tail ===
+2026/11/29 16:03:08 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="lo"]/state: generic error
+2026/11/29 16:03:08 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/11/29 16:03:08 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="lo"]/state
+2026/11/29 16:03:08 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="lo"]/state: generic error
+2026/11/29 16:03:08 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/11/29 16:03:08 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="lo"]/state
+2026/11/29 16:03:08 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="lo"]/state: generic error
+2026/11/29 16:03:08 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/11/29 16:03:08 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="lo"]/state
+2026/11/29 16:03:08 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="lo"]/state: generic error
+2026/11/29 16:03:08 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/11/29 16:03:08 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="lo"]/state
+2026/11/29 16:03:08 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="lo"]/state: generic error
+2026/11/29 16:03:08 ZEBRA: [ZG5HV-P06V2][EC 4043309091] netlink-dp-in (NS 0) recvmsg overrun: Invalid argument
+2026/11/29 16:03:08 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/11/29 16:03:08 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="lo"]/state
+2026/11/29 16:03:08 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="lo"]/state: generic error
+2026/11/29 16:03:08 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/11/29 16:03:08 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="lo"]/state
+2026/11/29 16:03:08 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="lo"]/state: generic error
+=== mgmtd sockets ===
+=== BEFORE withdrawal ===
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.0.0.2:2
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[2001:db8:200::1]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[fe80::ff:fe00:101]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [3]:[0]:[128]:[2001:db8:1::2]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+
+Displayed 4 out of 4 total prefixes
+=== AFTER ten-n down ===
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.0.0.2:2
+ *>  [3]:[0]:[128]:[2001:db8:1::2]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+
+Displayed 1 out of 1 total prefixes
+=== AFTER restore ===
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.0.0.2:2
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[2001:db8:200::1]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[fe80::ff:fe00:101]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [3]:[0]:[128]:[2001:db8:1::2]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+
+Displayed 4 out of 4 total prefixes

@@ -572,3 +572,34 @@ configuration are recorded in
 
 Detailed evidence index:
 [`evidence/evpn-mips/phase-iv/README.md`](evidence/evpn-mips/phase-iv/README.md).
+
+## 19. Post-acceptance follow-up (2026-11-29)
+
+The follow-up is recorded in
+[`frr-mips-mgmtd-followup.md`](frr-mips-mgmtd-followup.md). Corrections and
+additional results that supersede the corresponding earlier statements:
+
+* `--disable-mgmtd` in FRR 10.7.1 does not remove `mgmtd` or `libmgmt_be_nb`;
+  the daemon is built unconditionally and the option only gates the test-client
+  path. The accepted baseline therefore already contained `mgmtd`.
+* The mgmtd/zebra SIGBUS is a demonstrated unaligned 32-bit header store at
+  `lib/mgmt_msg.c:330` (`sw s6,4(v0)`, unaligned `v0`), not a build/ABI
+  inconsistency. It reproduces with both baseline and coherent mgmtd builds;
+  native x86 stays healthy. The full mgmtd+zebra stack remains blocked.
+* The stable operational baseline remains zebra + bgpd + vtysh without a live
+  mgmtd.
+* The mgmtd-enabled minimal stripped deployment is 20,181,074 bytes
+  (5,924,302 compressed), an 894,966-byte delta over the accepted 19,286,108
+  byte minimal deployment.
+* The accepted 5,988/6,384/5,924 KiB figures are guest `show memory` mallinfo
+  values, not complete process memory; qemu RSS is emulator-inclusive. The
+  follow-up gives explicit KiB/MiB/MB conversions and mgmtd/bgpd/zebra
+  comparative values.
+* `NETLINK_GENERIC` is unavailable under qemu-user; `NETLINK_ROUTE` works with
+  selected `EOPNOTSUPP` messages. AF_BRIDGE/FDB and forwarding remain
+  unqualified; generic-netlink failure is not evidence that FDB is blocked.
+* The `update-source` IPv6 requirement is ordinary FRR peer-interface
+  association, not a MIPS-specific defect. `no bgp ebgp-requires-policy` is a
+  laboratory-only simplification.
+* The revised Phase V gates are H0-H7 in the follow-up document. No hardware
+  execution was performed.

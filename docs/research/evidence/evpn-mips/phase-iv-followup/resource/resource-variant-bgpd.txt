@@ -1,0 +1,28 @@
+bgpd_pid=12745
+Rss:               31104 kB
+Pss:               31100 kB
+Shared_Clean:          4 kB
+Shared_Dirty:          0 kB
+Private_Clean:     11508 kB
+Private_Dirty:     19592 kB
+Anonymous:         19592 kB
+VmSize:	 2506240 kB
+VmRSS:	   31104 kB
+Threads:	5
+fds=22
+Memory statistics for bgpd:
+System allocator statistics:
+  Total heap allocated:  5856 KiB
+  Holding block headers: 0 bytes
+  Used small blocks:     0 bytes
+  Used ordinary blocks:  5524 KiB
+  Free small blocks:     1384 bytes
+  Free ordinary blocks:  332 KiB
+  Ordinary blocks:       7
+  Small blocks:          69
+  Holding blocks:        0
+(see system documentation for 'mallinfo' for meaning)
+--- qmem libfrr ---
+Type                          : Current#   Size       Total     Max#  MaxBytes
+Buffer data                   :        1   4108        4108        1      4108
+Buffer                        :        5     12          68        5        68

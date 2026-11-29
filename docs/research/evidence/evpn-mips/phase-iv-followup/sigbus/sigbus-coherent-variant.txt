@@ -1,0 +1,7 @@
+=== variant mgmtd sockets ===
+total 4
+-rw-r--r-- 1 root root 4 Nov 29 15:56 mgmtd.pid
+srwxrwx--- 1 root root 0 Nov 29 15:56 mgmtd.vty
+srwx------ 1 root root 0 Nov 29 15:56 mgmtd_be.sock
+srwx------ 1 root root 0 Nov 29 15:56 mgmtd_fe.sock
+bash: line 29:   177 Bus error               timeout 12 ip netns exec mgmtvariant chroot /lab/stage/rootfs-mgmt-test /usr/bin/qemu-mipsel-static /usr/lib/frr/zebra -f /etc/frr/zebra.conf -z /var/run/frr/zserv.api -i /var/run/frr/zebra.pid -P 0 --log file:/var/log/frr/zebra.log > /tmp/variant-zebra.out 2>&1

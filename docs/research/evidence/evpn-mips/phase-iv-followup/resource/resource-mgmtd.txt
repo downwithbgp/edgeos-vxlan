@@ -1,0 +1,28 @@
+pid=287
+Rss:               25048 kB
+Pss:               25044 kB
+Shared_Clean:          4 kB
+Shared_Dirty:          0 kB
+Private_Clean:      8672 kB
+Private_Dirty:     16372 kB
+Anonymous:         16368 kB
+VmSize:	 2308212 kB
+VmRSS:	   25048 kB
+Threads:	2
+fds=16
+Memory statistics for mgmtd:
+System allocator statistics:
+  Total heap allocated:  3104 KiB
+  Holding block headers: 0 bytes
+  Used small blocks:     0 bytes
+  Used ordinary blocks:  2935 KiB
+  Free small blocks:     888 bytes
+  Free ordinary blocks:  169 KiB
+  Ordinary blocks:       4
+  Small blocks:          48
+  Holding blocks:        0
+(see system documentation for 'mallinfo' for meaning)
+--- qmem libfrr ---
+Type                          : Current#   Size       Total     Max#  MaxBytes
+Buffer data                   :        1   4108        4108        1      4108
+Buffer                        :        2     12          24        2        24
