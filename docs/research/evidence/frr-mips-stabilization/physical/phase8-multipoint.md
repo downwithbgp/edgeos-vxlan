@@ -32,23 +32,38 @@ all-zero flood entry; A forwarding 3/3; B forwarding 0/2 (100% loss). Restarting
 B restored both neighbors (3 prefixes each), both remote VTEPs and B
 forwarding 3/3.
 
-## MAC mobility
+## MAC mobility: relocation and FDB replacement
 
 A dedicated `02:00:00:00:60:99` endpoint moved from reference A to reference
-B. Two variants were exercised:
+B. Two variants were exercised.
 
-1. **Withdraw then advertise:** A's mobile port and neighbor were removed,
-   then B's were activated. The ER-X changed the remote FDB destination to B,
-   removed A's stale route/VTEP state, and a continuous tenant ping completed
-   150 packets with 149 replies and 0% reported loss.
-2. **Duplicate detection:** A and B advertised the same MAC/IP simultaneously.
-   Both routes carried sequence 0; the ER-X selected A while both were
-   present and moved to B after A was withdrawn. Forwarding remained 5/5.
+### Variant 1: deactivate A, then activate B
 
-**Limitation:** FRR did not originate a MAC Mobility extended community in
-either variant (`Seq #'s 0/0`; the route's extended communities were
-`RT:65010:5001 ET:8` only). Remote route selection, FDB replacement, stale
-state removal and forwarding recovery were observed, but the MAC Mobility
-extended-community origination result is **not claimed**. This is a
-reference-FRR behavior/limitation for the tested local-MAC move, not a
-failure to move or forward traffic.
+A's mobile port and neighbor were removed before B's were activated. The
+post-move ER-X type-2 table contained no mobile MAC under A's RD and only B's
+RD for the MAC; the remote FDB destination changed to B and A's stale
+route/VTEP state was removed. A continuous tenant ping reported **150
+transmitted, 149 replies: one missing response (~0.67% loss)**. The `ping`
+summary printed `0% packet loss`; the reply count, not that summary, is used
+for this correction.
+
+The exact BGP withdrawal timestamp relative to B's local learning was not
+captured. The retained route/FDB state is consistent with withdrawal before or
+around the new advertisement, but it does not prove that ordering at
+sub-second precision.
+
+### Variant 2: competing advertisements
+
+A and B advertised the same MAC/IP simultaneously. Both routes carried
+sequence 0. The ER-X selected A while both were present and moved to B after
+A was withdrawn. Forwarding remained 5/5. This is path selection/withdrawal
+behavior, not RFC 7432 MAC Mobility sequence processing.
+
+### Limitation
+
+FRR did not originate a MAC Mobility extended community in either variant
+(`Seq #'s 0/0`; route extended communities were `RT:65010:5001 ET:8` only).
+Endpoint relocation, remote route selection, FDB replacement, stale-state
+removal and forwarding recovery are claimed. MAC Mobility sequence increments
+and competing-advertisement resolution are **not** claimed and remain a future
+targeted protocol experiment.

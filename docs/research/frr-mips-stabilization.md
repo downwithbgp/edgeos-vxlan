@@ -7,7 +7,8 @@ explicitly not claimed.
 **Base:** `9d4d8839b69f96534791939b764ccb316778f895` (PR #17 merge, `origin/main`).
 **Branch:** `research/frr-mips-stabilization`.
 **Target:** EdgeRouter X (`ER-e50`), EdgeOS 3.0.1 build 5862409, Linux
-`4.14.54-UBNT`, MIPS 1004Kc, 253,192 kB RAM, 220,080 kB NAND.
+`4.14.54-UBNT`, MIPS 1004Kc, 253,192 KiB (247.3 MiB) RAM, 220,080 KiB
+(214.9 MiB) NAND.
 **FRR:** 10.7.1, pinned commit `f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1`,
 plus the two portability patches in `test/research/frr-mips-align/patches/`.
 **Reference:** two separate dev-host containers running native FRR 10.7.1
@@ -80,8 +81,8 @@ serial, MACs and BGP peer addresses are withheld from this record.
 | Platform | EdgeRouter X, `ER-e50`; MIPS 1004Kc |
 | Firmware | EdgeOS 3.0.1, build 5862409 |
 | Kernel | Linux `4.14.54-UBNT`, 4 CPUs |
-| RAM | 253,192 kB total; 101,012 kB `MemAvailable`; no swap |
-| NAND / `/tmp` | 127,616 kB free / 126,572 kB free |
+| RAM | 253,192 KiB (247.3 MiB) total; 101,012 KiB (98.6 MiB) `MemAvailable`; no swap |
+| NAND / `/tmp` | 127,616 KiB (124.6 MiB) free / 126,572 KiB (123.6 MiB) free |
 | Load | 1.93 / 1.53 / 1.48 |
 | Production config | `/config/config.boot`, 51,840 bytes, SHA-256 `92aaf640…c174cd` |
 | Production BGP | 2 neighbors, 1 Established |
@@ -302,19 +303,39 @@ log growth were present.
 
 The aggregate budget and watchdog are recorded in
 [`evidence/frr-mips-stabilization/physical/resource-budget.txt`](evidence/frr-mips-stabilization/physical/resource-budget.txt).
-The target has no cgroup memory controller, so containment is a measured
-threshold plus device-local watchdog, not a hard limit.
+The target 4.14 kernel exposes no cgroup memory controller, so there is **no
+hard aggregate containment**: the watchdog is a monitoring-and-termination
+guard. Units are KiB; MiB = KiB / 1024.
+
+| Guard | Value |
+|---|---:|
+| Watchdog interval | 5 s |
+| Aggregate PSS warning | 49,152 KiB (48 MiB) |
+| Aggregate PSS stop | 65,536 KiB (64 MiB) |
+| Aggregate RSS stop | 98,304 KiB (96 MiB) |
+| `MemAvailable` floor | 40,960 KiB (40 MiB) |
+| NAND free floor | 51,200 KiB (50 MiB) |
+| Experimental tmpfs log cap | 24,576 KiB (24 MiB) |
+| CPU stop | >50% sustained 60 s |
+| Log-growth stop | >1,024 KiB/min |
+
+`MemAvailable` is a system-wide availability estimate; aggregate PSS is
+proportional shared-process accounting for the experimental processes. They
+are not disjoint allocations and are not summed here.
 
 | Milestone | Result |
 |---|---|
-| Five-minute functional run | PASS; 11/11 tenant probes, BGP Established, 0 SIGBUS/NB/BE; max PSS 24,314 kB, max RSS 33,680 kB, min `MemAvailable` 85,116 kB, max log 12 kB |
-| Thirty-minute run | PASS; 70/70 tenant probes, BGP Established (up 36:31 at collection), 0 SIGBUS/NB/BE; max PSS 24,314 kB, max RSS 33,680 kB, min `MemAvailable` 79,304 kB, min NAND 117,468 kB, max log 12 kB, steady-state CPU 0%; production config SHA-256 unchanged |
-| Two-hour run | PASS; 234/234 tenant probes over 2:00:36 continuous uptime, BGP Established, 0 SIGBUS/NB/BE; max PSS 24,314 kB, max RSS 33,680 kB, min `MemAvailable` 79,004 kB, min NAND 117,328 kB, max log 12 kB, steady-state CPU ≤1%; production config SHA-256 unchanged |
+| Five-minute functional run | PASS; 11/11 tenant probes, BGP Established, 0 SIGBUS/NB/BE; max PSS 24,314 KiB (23.7 MiB), max RSS 33,680 KiB (32.9 MiB), min `MemAvailable` 85,116 KiB (83.1 MiB), max log 12 KiB |
+| Thirty-minute run | PASS; 70/70 tenant probes, BGP Established (up 36:31 at collection), 0 SIGBUS/NB/BE; max PSS 24,314 KiB (23.7 MiB), max RSS 33,680 KiB (32.9 MiB), min `MemAvailable` 79,304 KiB (77.4 MiB), min NAND 117,468 KiB (114.7 MiB), max log 12 KiB, steady-state CPU 0%; production config SHA-256 unchanged |
+| Two-hour run | PASS; 234/234 tenant probes over a continuous 2:00:36 interval, BGP Established, 0 SIGBUS/NB/BE; max PSS 24,314 KiB (23.7 MiB), max RSS 33,680 KiB (32.9 MiB), min `MemAvailable` 79,004 KiB (77.2 MiB), min NAND 117,328 KiB (114.6 MiB), max log 12 KiB, steady-state CPU ≤1%; production config SHA-256 unchanged |
 
-The five-minute CPU maximum of 52% is the startup sample; steady-state
-samples are 0%. The daemon RSS values (mgmtd ~8.3 MB, zebra ~9.3 MB,
-bgpd ~12.9 MB) are the native MIPS process sizes; PSS accounts for shared
-libfrr/libyang pages once.
+The five- and thirty-minute observations are sub-intervals of the continuous
+two-hour run. Scope: one physical ER-X, one reference VTEP, VNI 5001 and one
+tenant prefix, with no route churn or scaling during the two-hour interval.
+This is not a claim of unlimited stability. The five-minute CPU maximum of 52%
+is the startup sample; steady-state samples are 0–1%. The daemon RSS values
+(mgmtd ~8,276 KiB, zebra ~9,336 KiB, bgpd ~12,880 KiB) are native MIPS process
+sizes; PSS accounts for shared libfrr/libyang pages proportionally.
 
 ## 12. Multipoint, mobility and route scaling
 
@@ -338,48 +359,70 @@ and VTEP: the ER-X kept one remote VTEP (`::5e12`), one all-zero destination,
 A forwarding 3/3, and B forwarding 0/2 (100% loss). Restarting B restored
 both neighbors, both VTEPs and B forwarding 3/3.
 
-**MAC mobility.** A dedicated `02:00:00:00:60:99` endpoint moved from A to B.
-The remote FDB destination changed to B, A's stale route/VTEP state was
-removed, and a continuous tenant ping completed 150 packets with 149 replies
-and 0% reported loss. A duplicate-detection variant kept both VTEPs
-advertising while the endpoint was active; the ER-X selected A while both
-routes existed and moved to B after A was withdrawn.
+**MAC relocation and FDB replacement.** A dedicated
+`02:00:00:00:60:99` endpoint moved from A to B. In the first variant A's
+mobile port and neighbor were removed before B's were activated; the post-move
+ER-X type-2 table contained no mobile MAC under A's RD and only B's RD for the
+MAC. The remote FDB destination changed to B, A's stale route/VTEP state was
+removed, and a continuous tenant ping reported **150 transmitted, 149 replies:
+one missing response (~0.67% loss)**. The `ping` summary printed `0% packet
+loss`; the reply count is used for this correction. In the duplicate-detection
+variant both VTEPs advertised the same MAC/IP with sequence 0; the ER-X
+selected A while both were present and moved to B after A was withdrawn.
 
-**Limitation.** FRR advertised sequence 0 and did **not** originate a MAC
-Mobility extended community in either variant (route extended communities
-were `RT:65010:5001 ET:8`). Route selection, FDB replacement, stale-state
-removal and forwarding recovery are claimed; MAC Mobility extended-community
-origination is explicitly **not** claimed. This is a reference-FRR behavior
-limitation for the tested local-MAC move.
+The exact BGP withdrawal timestamp relative to B's local learning was not
+captured. The retained route/FDB state is consistent with withdrawal before or
+around the new advertisement, but it does not prove that ordering at sub-second
+precision. FRR did not originate a MAC Mobility extended community in either
+variant (`Seq #'s 0/0`; extended communities were `RT:65010:5001 ET:8` only).
+Endpoint relocation, remote route selection, FDB replacement, stale-state
+removal and forwarding recovery are claimed. MAC Mobility sequence increments
+and competing-advertisement resolution are **not** claimed and remain a future
+targeted protocol experiment.
 
 **Route scaling.** Real BGP EVPN MAC/IP routes were injected by GoBGP 3.37.0
-over the IPv6 session at `PREFIX::5e14`:
+over the IPv6 session at `PREFIX::5e14`. The injection and withdrawal durations
+are wall-clock times for a loop of one `gobgp` CLI invocation per route; they
+include controller-side generation, per-route CLI process startup, gRPC
+submission and loop overhead, with no deliberate pacing. They do not isolate
+BGP transmission, ER-X `bgpd` processing, netlink programming or kernel
+convergence, and are **not** intrinsic ER-X route-processing capacity.
+Convergence was polled once per second; `1 s` is the first poll that observed
+the target count, not a precise convergence time.
 
-| Workload | Inject | Converge | VNI MACs | Remote rows | FDB lines | Withdraw |
+| Workload | Injection wall time | First poll | VNI MACs | Remote rows | FDB lines on `vxe6` | Withdrawal wall time |
 |---|---:|---:|---:|---:|---:|---:|
 | 10 | 1 s | 1 s | 14 | 13 | 47 | 1 s |
 | 100 | 12 s | 1 s | 104 | 103 | 315 | 12 s |
 | 1,000 | 124 s | 1 s | 1,004 | 1,003 | 3,015 | 126 s |
 
-At the 1,000-route snapshot `show bgp l2vpn evpn` displayed 1,009 global EVPN
-prefixes, the imported VNI held 1,003 MACs, and the bridge/VXLAN had 3,011
-FDB lines. With those routes installed, real tenant forwarding remained 3/3
-to A and 3/3 to B at 0% loss; `MemAvailable` was 83,248 kB, aggregate PSS
-19,951 kB, RSS 23,160 kB, log 12 kB and sampled CPU 4%. After withdrawal the
-VNI returned to 4 MACs / 3 remote and the FDB to 14 lines. These are
-control-plane/FDB scaling results with a forwarding sanity check, not a
-throughput benchmark.
+Counts are different objects. At the 1,000-route snapshot `show bgp l2vpn evpn`
+displayed 1,009 aggregate global EVPN prefixes (synthetic plus real), the
+imported VNI reported 1,003–1,004 MACs including the local tenant with
+1,002–1,003 remote rows, and the per-`vxe6` FDB count was 3,011–3,015 lines
+including VXLAN self/remote/flood representations (bridge-master entries on
+`bre6` are separate). The FDB line count is not a unique-remote-MAC count; the
+full peak listing was not retained, so its self/master/remote composition
+cannot be reconstructed.
+
+With the 1,000 synthetic routes installed, real tenant forwarding remained 3/3
+to A and 3/3 to B at 0% loss; `MemAvailable` was 83,248 KiB (81.3 MiB),
+aggregate PSS 19,951 KiB (19.5 MiB), RSS 23,160 KiB (22.6 MiB), log 12 KiB and
+sampled CPU 4%. After withdrawal the VNI returned to 4 MACs / 3 remote and the
+per-device FDB to 14 lines. These are control-plane/FDB scaling results with a
+forwarding sanity check, not a throughput benchmark.
 
 ## 13. Target capture and kernel compatibility
 
 The target has no `tcpdump`, `tc`, `ethtool` or `strace`; Python 2.7 with
-AF_NETLINK/AF_PACKET is available. A text AF_PACKET helper captured **0**
-outer VXLAN frames on both the production-LAN macvlan `mv6` and the VXLAN
-interface `vxe6`. This reproduces the Phase V limitation: the macvlan does not
-expose the outer frames to AF_PACKET in the namespace, and `vxe6` carries
-inner tenant frames rather than outer UDP/4789. Reference-side `tcpdump`
-remains the outer-packet evidence; no global library or target utility was
-replaced.
+AF_NETLINK/AF_PACKET is available. The text AF_PACKET helper filters for outer
+IPv6/UDP/4789. On `vxe6`, a VXLAN L2 device, AF_PACKET observes inner Ethernet
+frames rather than the outer IPv6/UDP encapsulation, so zero outer matches is
+expected and is **not** a capture failure; no inner-Ethernet-specific capture
+was attempted. On the underlay macvlan `mv6`, the same helper captured zero
+outer frames, reproducing the Phase V macvlan/AF_PACKET limitation.
+Reference-side `tcpdump` on the underlay remains the outer-packet evidence; no
+global library or target utility was replaced.
 
 Kernel observations rechecked on the physical target:
 
@@ -388,8 +431,9 @@ Kernel observations rechecked on the physical target:
 * no ethtool `NETLINK_GENERIC` family, one fallback log;
 * one generic-netlink `RTM_NEWLINK` `ENOENT`, non-fatal;
 * `recvmsg overrun`: 0; the qemu-user signature is absent on the target;
-* `vxe6`: 1,278 RX / 1,235 TX packets, 0 errors, 20 aggregate TX drops
-  (counter not attributed to the tested flows);
+* `vxe6`: 1,278 RX / 1,235 TX packets, 0 errors, 20 aggregate TX drops. The
+  drops are not attributed to any flow, capture, scaling batch or cause
+  without further evidence;
 * kernel OOM/alignment/call-trace/watchdog scan: 0.
 
 No kernel change was made.
@@ -401,11 +445,22 @@ The package in `test/research/frr-mips-align/` contains:
 * patch 0001: the portable library correction;
 * patch 0002: the regression test and test registration;
 * `mgmt_align_probe.c`: minimal real-library reproduction;
+* `PATCH-REVIEW.md`: independent C/alignment and test-framework review;
+* `UPSTREAM-SUBMISSION-PLAN.md`: target branch, DCO, test and attribution plan;
+* `PR-DESCRIPTION.md`: proposed upstream PR description;
 * README with build/run instructions and observed fault data.
 
-The patches are formatted as upstream commits with a placeholder author and
-`Signed-off-by` for maintainer review. No public fork, issue or pull request
-was created.
+The patch headers use a transparent placeholder author and intentionally
+contain **no `Signed-off-by` or DCO certification**. The maintainer must
+re-author, certify the DCO and add their own sign-off before submission; no
+public fork, issue or pull request was created.
+
+The defect was rechecked on 2026-11-29 against upstream `master`
+`cdca061f7a2762b74de636571cdafb43eab14183` and `stable/10.7`
+`8e39202719216cad359e95f1b510544f1fb4dc19`; the send-side store remains. The
+GitHub issue search found no send-side duplicate; #20985/#21651 are the
+receive-side work. The regression wrapper was executed through FRR's
+`TestMultiOut`/pytest path with the MIPS ELF under qemu (`1 passed`).
 
 ## 15. Cleanup and production restoration
 
@@ -422,16 +477,27 @@ helpers were removed.
 | Experimental interfaces/addresses/processes/staging | none | none |
 | Production BGP | 2 neighbors, 1 Established | 2 / 1 |
 | IPv4 / IPv6 routes | 11 / 18 (2 BGP) | 11 / 18 (2 BGP) |
-| Firewall rules / ipsets | 157 IPv4, 141 IPv6 / 35 | 157 / 141 / 35 |
-| `MemAvailable` | 101,012 kB | 102,436 kB |
-| NAND free | 127,616 kB | 127,432 kB |
+| Firewall `-A` rules / ipsets | 157 IPv4, 141 IPv6 / 35 | 157 / 141 / 35 |
+| `MemAvailable` | 101,012 KiB (98.6 MiB) | 102,436 KiB (100.0 MiB) |
+| NAND free | 127,616 KiB (124.6 MiB) | 127,432 KiB (124.4 MiB) |
 | Kernel OOM/alignment/call-trace/watchdog lines | 0 | 0 |
 | Management SSH | working | working |
 
-The counter-inclusive firewall hashes differ because counters changed; rule
-counts and ipsets match. No historical snapshot was applied over current
-production state. No unresolved cleanup condition remains. Details:
-[`evidence/frr-mips-stabilization/physical/cleanup.md`](evidence/frr-mips-stabilization/physical/cleanup.md).
+**Firewall reconciliation limitation.** Phase V reported 203 IPv4 + 178 IPv6
+rules after stripping counters; Phase VI's H0 and cleanup checks both used
+`iptables-save | grep -c '^-A'` and returned 157 IPv4 + 141 IPv6 plus 35
+ipsets. Phase V's exact counting command and raw rules are not retained in
+this repository, so the 203/178 and 157/141 figures cannot be reconciled from
+retained evidence. The difference either predates Phase VI (counting method or
+state at Phase V) or reflects a change between sessions; it **cannot be
+attributed to Phase VI**. Phase VI's own pre/post counts match.
+
+`/config/config.boot` hash identity is not proof of runtime firewall identity.
+The counter-inclusive hashes changed because counters changed, and a
+counter-stripped pre/post comparison was not retained; exact runtime byte
+identity is therefore not established. No corrective production mutation was
+initiated. No unresolved condition remains for the owned experimental
+resources.
 
 ## 16. Evidence and repository state
 

@@ -15,3 +15,14 @@ captures and sysroots are retained privately off-repository.
 | `physical/phase9/` | Sanitized 10/100/1,000-route scaling and forwarding-under-load logs. |
 | `upstream/` | Upstream defect status with exact revisions, PRs and refs. |
 | `SHA256SUMS` | Checksums of the committed evidence files. |
+
+Precision notes:
+
+* MAC relocation and remote FDB replacement are distinct from RFC 7432 MAC
+  Mobility sequence processing; the latter was not observed and is not claimed.
+* Route-scaling wall times include controller/CLI overhead and are not intrinsic
+  ER-X capacity; global RIB, imported VNI and per-device FDB lines are different
+  aggregate objects.
+* `vxe6` AF_PACKET observations are inner Ethernet; outer IPv6/UDP capture is
+  only expected on the underlay, and reference-side capture is the outer evidence.
+* The aggregate watchdog is monitoring/termination, not hard cgroup containment.

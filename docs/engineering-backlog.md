@@ -720,11 +720,17 @@ registers zebra as backend client 1, the no-MGMTd `NB_OP_CHANGE`/`BE-client`
 loop is absent, an IPv6 BGP EVPN session with a separate Linux VTEP is
 established, zebra programs the vendor FDB, and tenant IPv6 forwarding works.
 Five- and thirty-minute stability milestones passed with 0 SIGBUS/loop
-events, ~24 MB aggregate PSS, and a large `MemAvailable` margin; the
-two-hour milestone and the multipoint/mobility/route-scaling extension are
-recorded in the Phase VI record. Remaining limitations are the target capture
-mechanism, the aggregate-only resource guard (the 4.14 kernel exposes no
-cgroup memory controller), and the research-only packaging/coexistence
+events, ~24,314 KiB (~23.7 MiB) aggregate PSS, and a large `MemAvailable`
+margin; the two-hour milestone and the multipoint/mobility/route-scaling
+extension are recorded in the Phase VI record. Endpoint relocation and remote
+FDB replacement are claimed, but MAC Mobility extended-community sequence
+processing was not observed and is not claimed. Route-scaling wall times
+include controller/CLI overhead and are not intrinsic ER-X capacity; the
+global-RIB, imported-VNI and per-device FDB counts are different aggregate
+objects. Remaining limitations are the target capture mechanism (inner Ethernet
+on `vxe6` versus outer packets on the underlay), the aggregate-only resource
+guard (the 4.14 kernel exposes no cgroup memory controller), the Phase V/VI
+firewall-count reconciliation, and the research-only packaging/coexistence
 boundary.
 
 **Dependencies.** A target-compatible MIPS toolchain/sysroot (the Debian 9.13 crossenv is close),
