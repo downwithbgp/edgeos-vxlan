@@ -9,7 +9,6 @@ message size.  The previous implementation raises SIGBUS on
 strict-alignment MIPS and is reported by UBSan alignment checking on
 x86; the corrected implementation passes.
 
-Signed-off-by: EdgeOS VXLAN research <research@example.invalid>
 ---
  tests/lib/subdir.am        |   7 ++
  tests/lib/test_mgmt_msg.c  | 167 +++++++++++++++++++++++++++++++++++++++++++++

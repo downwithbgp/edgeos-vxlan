@@ -2,9 +2,14 @@
 
 **Title:** `lib: mgmt_msg: avoid unaligned send-side header store`
 
-**Base:** `FRRouting/frr` `stable/10.7` at `8e39202719216cad359e95f1b510544f1fb4dc19`
-(or current `master`); the patch applies to the pinned 10.7.1 commit
+**Base:** `FRRouting/frr` `master` at `cdca061f7a2762b74de636571cdafb43eab14183`
+(or `stable/10.7` at `8e39202719216cad359e95f1b510544f1fb4dc19`); the patch
+applies to the pinned 10.7.1 commit
 `f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1`.
+
+**DCO:** the package intentionally contains no `Signed-off-by`/DCO
+certification. The maintainer must re-author, certify the DCO and add their
+own sign-off before submission.
 
 ## Problem
 
@@ -55,7 +60,9 @@ Before/after:
 * patched: `mgmt_msg tests passed`, exit 0;
 * unpatched source under x86 UBSan alignment checking: misaligned member
   access at `mgmt_msg_send_msg`; patched: pass;
-* existing `tests/lib/test_stream`: pass.
+* existing `tests/lib/test_stream`: pass;
+* FRR `TestMultiOut`/pytest wrapper with the actual MIPS ELF under qemu:
+  `1 passed`.
 
 ## Testing performed
 

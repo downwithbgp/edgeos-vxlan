@@ -16,7 +16,6 @@ Build the header in a naturally aligned local object and copy it into
 the stream with memcpy().  GCC lowers the 8-byte copy to swl/swr on
 MIPS, and the serialized bytes are unchanged.
 
-Signed-off-by: EdgeOS VXLAN research <research@example.invalid>
 ---
  lib/mgmt_msg.c | 20 ++++++++++++++------
  1 file changed, 14 insertions(+), 6 deletions(-)

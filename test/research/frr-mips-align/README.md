@@ -66,6 +66,17 @@ SIGBUS at the second header. On x86, a `-fsanitize=undefined
 misaligned member access at `mgmt_msg_send_msg` for the unpatched source and
 passes for the patched source.
 
+## Upstream submission state
+
+The patch files use a transparent placeholder author and intentionally contain
+no `Signed-off-by` or DCO certification. The maintainer must re-author, certify
+the DCO and add their own sign-off before submission. See
+`PATCH-REVIEW.md` and `UPSTREAM-SUBMISSION-PLAN.md`.
+
+The regression wrapper was executed through FRR's `TestMultiOut`/pytest path
+with the actual MIPS test ELF under qemu (`1 passed`), in addition to the
+direct ELF runs described above.
+
 ## Evidence
 
 `docs/research/evidence/frr-mips-stabilization/` contains the probe/gdb

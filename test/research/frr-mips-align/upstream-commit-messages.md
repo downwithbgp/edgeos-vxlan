@@ -2,8 +2,9 @@
 
 Base: `FRRouting/frr` `frr-10.7.1`, commit
 `f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1`. The patches in `patches/` are
-`git format-patch` output with a placeholder author and `Signed-off-by`. A
-maintainer must re-author and add their own sign-off before submission; no
+`git format-patch` output with a transparent placeholder author and
+**intentionally no `Signed-off-by` or DCO certification**. A maintainer must
+re-author, certify the DCO and add their own sign-off before submission; no
 public fork, issue or pull request was created.
 
 ## 0001 — library correction
