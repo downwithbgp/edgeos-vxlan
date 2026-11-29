@@ -1,2 +1,7 @@
 upstream/libvyatta-cfg1/Interface.pm -whitespace
 src/Interface.pm -whitespace
+# Captured research output and unified-diff artifacts are preserved byte-for-byte;
+# they are not source files and may contain terminal padding or diff context.
+docs/research/evidence/**/*.txt -whitespace
+docs/research/evidence/**/*.log -whitespace
+test/research/frr-mips-align/patches/*.patch -whitespace
