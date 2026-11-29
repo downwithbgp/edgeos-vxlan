@@ -1,0 +1,50 @@
+=== H5b — physical IPv6 VXLAN forwarding (sanitized) ===
+
+Reference-side tcpdump inside the reference namespace on its production-LAN VLAN macvlan (PREFIX = production LAN /64)
+  IPv6 PREFIX::5e01.57769 > PREFIX::5e02.4789: VXLAN, vni 5001
+    inner IPv6 2001:db8:50::1 > 2001:db8:50::2: ICMP6 echo request
+  IPv6 PREFIX::5e02.42781 > PREFIX::5e01.4789: VXLAN, vni 5001
+    inner IPv6 2001:db8:50::2 > 2001:db8:50::1: ICMP6 echo reply
+  (5 request/reply pairs; 0% loss; 0.85-1.22 ms)
+
+Forwarding classes
+  IPv6 ND              : NS/NA over VXLAN (tenant ping, multicast test)
+  Known unicast        : tenant IPv6 ping 5/5 and 3/3, 0% loss
+  Unknown unicast      : ARP who-has 192.0.2.99 flooded over VXLAN; no reply (expected)
+  Broadcast            : ICMP 192.0.2.1 -> 192.0.2.255 over VXLAN; no reply (expected)
+  IPv6 multicast       : ff02::1 all-nodes 2/2, 0% loss, +3 duplicates;
+                         replies from ER-X tenant/bridge and reference tenant/bridge
+  TCP                  : HTTP GET /hello.txt -> HTTP/1.0 200, body "physical-erx-vxlan";
+                         inner IPv6 TCP 2001:db8:50::1:35220 -> ::2:8080
+  UDP                  : inner IPv6 UDP 2001:db8:50::1:50583 -> ::2:9999 and echo;
+                         payload "hello-udp"
+  TCP server log       : 2001:db8:50::1 - "GET /hello.txt HTTP/1.1" 200
+  UDP server log       : got b'hello-udp' from 2001:db8:50::1:50583
+  Loss scope           : 0% loss only for the named ICMPv6/TCP/UDP/multicast/broadcast tests;
+                         no loss-under-load, throughput or long-duration claim
+
+ER-X counters
+  vxe5                 : 58 RX / 51 TX packets, 0 errors, 15 TX drops (aggregate counter; not
+                         attributed to the tested flows; relationship to delivery unknown;
+                         tested flows passed)
+  mv5                  : 720 RX / 145 TX packets, 0 errors, 568 multicast
+  VNI 5001             : 2 MACs, 5 ARPs, 1 remote VTEP
+
+Capture limitation
+  Reference capture    : tcpdump inside the reference namespace on its production-LAN VLAN
+                         macvlan; tenant VXLAN outer/inner only; BGP UPDATE payload not captured
+  ER-X capture         : AF_PACKET on mv5 returned 0 despite the 5/5 pings; no ER-X-side capture;
+                         ER-X vxe5/mv5 counters and FDB are the physical-side evidence
+  Raw pcaps            : not committed
+
+Causal chain
+  local MAC learning (86:d8:cc:5d:07:6f on tne5)
+  -> EVPN type 2/3 advertisement
+  -> remote import (reference FDB 86:d8… dst PREFIX::5e01 self extern_learn)
+  -> zebra FDB programming (Tx RTM_NEWNEIGH family bridge …)
+  -> IPv6 outer VXLAN VNI 5001
+  -> tenant application delivery (ICMP/TCP/UDP/multicast/broadcast)
+
+Production isolation
+  All tenant frames were encapsulated to VNI 5001 between PREFIX::5e01 and PREFIX::5e02.
+  No production route, firewall rule, interface address or Route64 object was changed.

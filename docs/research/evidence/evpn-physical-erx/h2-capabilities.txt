@@ -1,0 +1,40 @@
+=== H2 — namespace, veth, bridge, VXLAN and AF_BRIDGE capabilities (sanitized) ===
+
+Two-namespace self-contained test (N):
+  Namespaces           : vxr5a, vxr5b (isolated; no production object)
+  Underlay             : IPv6 veth pair, 2001:db8:5::1/64 <-> 2001:db8:5::2/64
+  Underlay ping        : 3/3, 0% loss, 0.19-0.48 ms
+  Overlay              : VNI 5001, traditional VXLAN, one bridge per side
+  Tenant addresses     : 2001:db8:50::1/64 <-> 2001:db8:50::2/64
+                         192.0.2.1/24 <-> 192.0.2.2/24
+  Tenant IPv6 ping     : 5/5, 0% loss (0.43-1.05 ms); reverse 3/3, 0% loss
+  Tenant IPv4 ping     : 5/5, 0% loss (0.37-0.87 ms)
+  Loss scope           : 0% loss for the named namespace/underlay pings only; not a physical-
+                         fabric forwarding claim
+  VXLAN MTU            : 1430 (1500-byte underlay minus 70-byte IPv6 overhead)
+  FDB                  : remote bridge/tenant MACs learned on the VXLAN ports;
+                         all-zero flood entry present; local permanent entries present
+
+AF_BRIDGE FDB probe:
+  Request              : RTM_NEWNEIGH, AF_BRIDGE, NUD_REACHABLE,
+                         NTF_MASTER|NTF_SELF|NTF_EXT_LEARNED,
+                         NDA_LLADDR 02:00:00:00:05:01, NDA_MASTER br5a,
+                         NDA_VNI 5001, IPv6 NDA_DST 2001:db8:5::2
+  Add result           : RC=0; fake MAC visible in the VXLAN self FDB
+                         (ip -f bridge neigh show dev vx5a, regular + external-learn)
+                         and in the bridge master FDB (brctl showmacs br5a, port 2)
+  Delete result        : RTM_DELNEIGH RC=0; fake MAC removed
+  Dump                 : per-device dump works; all-device AF_BRIDGE dump returns EINVAL
+  Tool notes           : ip -f bridge neigh del rejects MAC syntax (use netlink);
+                         ip -d link VXLAN attribute decode unreliable;
+                         no tcpdump/tc/ethtool/strace; Python 2.7 AF_NETLINK/AF_PACKET available
+
+Experimental isolation path:
+  ER-X                 : macvlan on the production LAN VLAN interface moved to vxres5;
+                         address PREFIX::5e01/64; default namespace does not see it
+  Reference            : macvlan on the dev-host production LAN VLAN interface in vxref5;
+                         address PREFIX::5e02/64
+  Underlay pings       : 4/4 each direction, 0% loss, ~0.6-1.2 ms
+  Production changes   : none (no default-namespace route, firewall rule or address added)
+
+All addresses above are experimental. The production /64 is written PREFIX.

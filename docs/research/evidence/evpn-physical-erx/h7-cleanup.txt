@@ -1,0 +1,34 @@
+=== H7 — cleanup and production restoration (sanitized) ===
+
+Cleanup actions
+  ER-X daemons          : zebra/bgpd stopped with TERM; no force kill needed for cleanup
+  Watchdog              : 600 s watchdog killed; pid/status files removed
+  Mounts                : 32 MB tmpfs log and proc mounts unmounted
+  Namespace             : vxres5 deleted (removes mv5, vxe5, bre5, tne5)
+  Staging               : /root.dev/vxres-20261129 removed
+  /tmp                  : all research scripts/config/log outputs removed
+  Reference container   : vxref5 removed; dev-host mvr5 absent; enp1s0 unchanged
+  Unrelated assets      : sadr-* development namespaces and crane.txt preserved
+  Coexistence           : temporary and namespace-scoped; not a long-term production coexistence
+                          design or stability claim; no persistent service/package/config change
+
+Production verification
+  Config                : /config/config.boot SHA-256
+                          92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd
+                          size 51,840 bytes; identical to the H0 backup
+  Namespaces            : none
+  Links/addresses       : production LAN VLAN interface, Route64 VXLAN and pre-existing
+                          interfaces unchanged
+  IPv6 policy           : production policy table/rules unchanged (details withheld)
+  Production BGP        : 1 Established session, as at H0
+  Firewall              : 203 IPv4 + 178 IPv6 rules byte-equivalent after stripping counters;
+                          35 ipsets; raw rules not committed
+  NAND                  : 127,748 kB free (H0 127,336 kB)
+  Memory / load         : MemAvailable 108,068 kB; /tmp 126,576 kB free; load 1.43
+  Processes             : only the production EdgeOS bgpd remains
+  Kernel log            : 0 OOM/call-trace/alignment/watchdog error lines
+  Leftovers             : no staging or /tmp research files
+
+The experiment made no production routing, firewall, policy-routing, interface, Route64 or
+configuration change. Only the authorized namespace-scoped experimental objects existed and were
+removed.

@@ -1,0 +1,46 @@
+=== H0 — physical and production baseline (sanitized) ===
+
+Device
+  Platform             : EdgeRouter X (ER-e50), MediaTek MT7621, MIPS 1004Kc V2.15
+  Firmware             : EdgeOS 3.0.1, build 5862409 (2025-09-24), one running/default image
+  Kernel               : Linux 4.14.54-UBNT #1 SMP, MIPS32r2, 2 CPUs
+  RAM                  : 253,192 kB total; 110,232 kB MemAvailable; no swap
+  NAND                 : 220,080 kB total; 127,336 kB free before staging
+  /tmp                 : 126,596 kB tmpfs (memory-backed)
+  Load / CPU           : 1.50 / 1.45 / 1.46; ~16.8% busy over 10 s
+  Slab / SUnreclaim    : 37,236 / 18,128 kB
+  Shmem / OOM          : 4,360 kB / oom_kill 0
+  Kernel error lines   : 0 (OOM, call trace, kernel bug, SIGSEGV, alignment, watchdog, lockup)
+
+ABI / userspace
+  Loader               : /lib/ld.so.1 -> mipsel-linux-gnu/ld-2.24.so
+                         SHA-256 32dc3b34742909db3e2d09628fcc7c6f80c466b6a4a9b4f89d78d3541e4748b1
+  libc                 : glibc 2.24-11+deb9u4
+                         SHA-256 c26dc6ea24c572e118bfc6d7c2ee410cc7c520825c860a1d1dfb287759a5aa78
+  libpthread           : SHA-256 096a4a35d55e041fc45fc7a5721ef090d65593d39487f7f1629e322063d72df1
+
+Kernel modules
+  /lib/modules/4.14.54-UBNT/extra/vxlan.ko
+                         SHA-256 7c346342bf00202820e8581bfdfc28851add052d2b0e5dde1560819f90bf82b6
+  /lib/modules/4.14.54-UBNT/kernel/net/bridge/bridge.ko
+                         SHA-256 526f9ebe271fdc1ae43ec79903ca7fe900d10163529846674361b8174166c24d
+  /lib/modules/4.14.54-UBNT/kernel/drivers/net/veth.ko
+                         SHA-256 ff3c56266c0bbcb99f9b4b4b99b89bb7bd70ac5442b4b3c9810a5a3b88ccf73e
+  Loaded               : vxlan, ip6_udp_tunnel, udp_tunnel, sit, bridge, 8021q, imq, etc.
+
+Production state (captured privately; details withheld)
+  Config               : /config/config.boot SHA-256
+                         92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd
+                         size 51,840 bytes; local copy hash = remote hash
+  Routing              : one Established IPv6 BGP session (peer/prefix withheld)
+                         production Route64 VXLAN and IPv6 policy table/rules preserved
+  Daemons              : EdgeOS imi, nsm, ribd and Quagga-family bgpd/ospfd/ospf6d/ripd/ripngd
+  Firewall             : iptables/ip6tables rule sets and 35 ipsets captured privately
+  Interfaces/VXLAN     : production LAN VLAN and Route64 VXLAN observed; no experimental object
+
+Recovery
+  Existing key-based SSH and sudo; serial console; prior restore-runtime.sh; maintainer backup
+  router and firmware recovery procedure available. No reset, reboot or recovery action was used.
+
+Note: the production LAN /64, Route64 identifiers, serial/MAC and BGP peer addresses are withheld
+from this repository copy.

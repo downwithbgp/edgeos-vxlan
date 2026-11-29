@@ -1,0 +1,39 @@
+=== H1 / H1b — native deployment and execution (sanitized) ===
+
+Accepted Phase IV archive
+  File                 : minimal-stripped.tar.gz
+  SHA-256              : 47da51f40abd9c623ae671905c869cac9fd677bf03be36691400c66d37c33a0a
+  Size                 : 5,673,121 bytes (exact accepted compressed size)
+  Contents             : 60 regular files, 15 symlinks, 91 tar entries
+  bgpd build-id        : 9a47bcb0a9dac807fadabcce4698474e3519e455
+  zebra build-id       : 02682bfe8f5e987d3ccfba120d4b642678634265
+  vtysh/libfrr variants: distinct build-ids; same accepted build tree
+
+ELF / ABI
+  Class                : ELF32, two's complement little-endian, MIPS R3000
+  Flags                : 0x70001007 (noreorder, pic, cpic, o32, mips32r2)
+  FP ABI               : hard float, FPXX (Tag_GNU_MIPS_ABI_FP)
+  Interpreter          : /lib/ld.so.1
+  Deployment           : /root.dev/vxres-20261129/root (NAND), 13.7 MB used
+
+Verification
+  Archive SHA-256      : remote = 47da51f4…33a0a before extraction
+  File manifest        : 60 OK, 0 FAILED
+  Symlinks             : 15 targets match
+  Native bgpd          : bgpd version 10.7.1, exit 0
+  Native zebra         : zebra version 10.7.1, exit 0
+  Native vtysh         : launches; no --version option; --help works
+  Loader --list        : staged libfrr/libyang/libjson-c/libatomic/libpcre2/libc;
+                         target libm/librt/libpthread/libcrypt/libdl
+  zebra -C             : exit 0; expected 4.14 fallbacks (no ethtool generic-netlink family,
+                         MPLS disabled, one RTM_NEWLINK generic-netlink ENOENT)
+  bgpd -C              : 23/24 MIPS runs passed; one initial run aborted on
+                         bgp_keepalives_off(): assertion (fpt->running) failed (SIGABRT)
+                         in a dry-run; not reproduced in 20 subsequent MIPS or 20 x86 runs
+  Chroot runtime       : target libnss_files plus libm/libpthread/libdl/librt/libcrypt;
+                         /dev/null/zero/random/urandom/tty; /proc mount
+  Config logging       : `log file` rejected by this build; command-line --log file: used
+  Clean shutdown       : zebra final shutdown/bridge cleanup; bgpd route uninstall/VRF deletion
+
+The native execution result is target hardware evidence for the ELF/loader/daemon path, not a
+forwarding or target-kernel qualification by itself.

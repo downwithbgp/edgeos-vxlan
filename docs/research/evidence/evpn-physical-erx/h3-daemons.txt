@@ -1,0 +1,50 @@
+=== H3 — native daemons, ZAPI and the no-MGMTd northbound loop (sanitized) ===
+
+Startup / management
+  vtysh show version    : FRRouting 10.7.1 on Linux(4.14.54-UBNT), exit 0
+  show interface brief  : bre5, lo, mv5, sit0, tne5, tne5-p, vxe5
+  show zebra            : EVPN On; 14 route installs; kernel socket buffer 4194304
+  show evpn vni         : VNI 5001 L2 on vxe5, bridge bre5, 1 remote VTEP after H4
+  show bgp l2vpn evpn   : local type 3 [3]:[0]:[128]:[PREFIX::5e01],
+                          RD 10.0.0.5:2, ET:8, RT:65010:5001
+  ZAPI                  : bgpd received interface/VNI state from zebra; zserv.api,
+                          zebra.vty and bgpd.vty present
+  Clean shutdown        : TERM handled; "Zebra final shutdown", bridge cleanup;
+                          bgpd EVPN route uninstall and VRF deletion; no force kill needed
+
+Metrics (startup/idle, native MIPS)
+  zebra                 : RSS 7,964 kB; PSS 7,360 kB; 7 threads; 47 fds; ~13.5% CPU
+  bgpd                  : RSS 9,760 kB; PSS 8,792 kB; 4 threads; 24 fds; ~0.8% CPU
+  Scope                 : no-MGMTd build only; not a complete MGMTd-enabled resource qualification
+
+No-MGMTd northbound loop
+  First error           : BE-client: msg_conn_send_msg: can't send message on closed connection
+                          NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message
+                          for path: /frr-interface:lib/interface[name="bre5"]/state
+  First unbounded run   : 28,364 NB_OP_CHANGE, 14,181 BE-client errors in 173 s;
+                          6.5 MB log; ~12.8% CPU
+  12 s sample           : 2,032 NB_OP_CHANGE, 1,015 BE-client errors
+  Log rate              : ~38 KB/s; 25.5 MB in ~11 minutes (32 MB tmpfs cap)
+  Containment           : 24-32 MB tmpfs logs; 120/600 s independent watchdogs;
+                          192 MB per-daemon virtual-memory cap (containment, not an aggregate
+                          budget for the 253 MB/256 MB device); watchdog never fired
+  Impact                : daemons remain vtysh/ZAPI responsive; explicitly unsuitable for
+                          unbounded operation; bounded research only
+
+Netlink/startup observations
+  NETLINK_ROUTE         : works
+  RTNLGRP_TUNNEL(34)    : NETLINK_ADD_MEMBERSHIP EINVAL (non-fatal)
+  RTNLGRP_BRVLAN        : registration EINVAL (non-fatal)
+  ethtool NETLINK_GENERIC: family absent on 4.14; one fallback log
+  MPLS                  : disabled (no kernel support)
+  EOPNOTSUPP            : 0 occurrences (QEMU signature absent)
+  overrun               : 0 occurrences (QEMU signature absent)
+  AF_BRIDGE lines       : 25 in the H3 sample, 44 in the H5 sample
+  RTM_ lines            : 66 in the sampled log
+  Tooling               : ip -d link VXLAN decode unreliable; use ip link/ip -f bridge
+
+MGMTd note
+  The unaligned mgmt_msg_hdr store (lib/mgmt_msg.c:330) remains an explicit engineering blocker;
+  no FRR patch was applied and the mgmtd-enabled stack is unqualified.
+
+All daemon runs were bounded; no production routing/firewall object was used.
