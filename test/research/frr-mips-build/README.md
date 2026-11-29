@@ -66,16 +66,24 @@ EVPN_MIPS_BUILD_MODE=blocker ./build-frr.sh
 
 # Supported build.
 EVPN_MIPS_BUILD_MODE=vtysh ./build-frr.sh
+
+# Coherent VTYSH + MGMTd build with the portability patches applied.
+EVPN_MIPS_BUILD_MODE=mgmtd \
+  EVPN_MIPS_PATCH_DIR=/repo/test/research/frr-mips-align/patches \
+  ./build-frr.sh
 ```
 
-The supported build installs to `EVPN_MIPS_DESTDIR` (default
-`/mips-build/frr-rootfs`) and logs to `EVPN_MIPS_LOG_DIR` (default
-`/mips-build/logs`).
+The supported `vtysh` build installs to `EVPN_MIPS_DESTDIR` (default
+`/mips-build/frr-rootfs`); the `mgmtd` build defaults to
+`/mips-build/frr-rootfs-mgmtd`. Both log to `EVPN_MIPS_LOG_DIR` (default
+`/mips-build/logs`) with a mode-specific prefix. `EVPN_MIPS_PATCH_DIR` is
+optional and applies `*.patch` with `patch -p1` before bootstrap.
 
 ## Output
 
-* `bgpd`, `zebra`, `vtysh`, `libfrr.so.0.0.0` under the DESTDIR.
-* No FRR source patch is applied.
+* `bgpd`, `zebra`, `vtysh`, `libfrr.so.0.0.0` under the DESTDIR; the `mgmtd`
+  mode also installs `mgmtd` and `libmgmt_be_nb.so.0.0.0`.
+* No FRR source patch is applied unless `EVPN_MIPS_PATCH_DIR` is set.
 * The research build uses `--enable-user=root --enable-group=root` and
   `--disable-capabilities` for the lab rootfs.  A production deployment must
   use the `frr` user, capabilities and a service lifecycle.
@@ -83,8 +91,9 @@ The supported build installs to `EVPN_MIPS_DESTDIR` (default
 ## Known build limitations
 
 * `--disable-vtysh` is a broken upstream configuration; see the main record.
-* `--disable-mgmtd` leaves a northbound notification loop; running mgmtd with
-  that build is unsupported.  A supported mgmtd build is not qualified.
+* `--disable-mgmtd` is not a usable production configuration: it leaves the
+  northbound notification loop against a missing backend. The `mgmtd` mode is
+  the supported coherent configuration.
 * The cross kernel headers are 4.9.25; the target kernel is 4.14.54-UBNT.
 * The target glibc patch level is `2.24-11+deb9u4`; the sysroot is `2.24-10`.
   Symbol-version compatibility is verified; patch-level behavior is not.
