@@ -1,0 +1,14 @@
+MIPS cross-build feasibility spike
+date_utc=2026-11-29T03:39:56Z
+status=blocked
+blocker=FRR cross-compilation stopped at the upstream --disable-vtysh build dependency; see blocker.txt and logs/frr-make.log
+pass=7 fail=1 skip=0 info=0
+
+T00-target-glibc	PASS	mipsel glibc 2.24 sysroot present
+T01-target-triplet	PASS	mipsel-linux-gnu compiler present
+T02-build-tools	PASS	cmake, autotools, python3, bison and flex installed
+T03-pcre2	PASS	libpcre2-8 cross-built and installed into the glibc 2.24 sysroot
+T04-json-c	PASS	json-c 0.12.1 cross-built and installed
+T05-libyang	PASS	libyang 3.13.6 cross-built with LYD_PRIV and visible to pkg-config
+T07-frr-configure	PASS	FRR configured for mipsel-linux-gnu (bgpd+zebra, no vtysh/capabilities)
+T08-frr-compile	FAIL	FRR cross-compilation stopped at the upstream --disable-vtysh build dependency; see blocker.txt and logs/frr-make.log

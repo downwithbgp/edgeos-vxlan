@@ -1,0 +1,109 @@
+===== FRR A BGP summary =====
+BGP router identifier 10.0.0.1, local AS number 65000 VRF default vrf-id 0
+BGP table version 0
+RIB entries 2, using 320 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor          V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:ff:ff::1 4      65000        10         6        6    0    0 00:00:38            2        2 N/A
+
+Total number of neighbors 1
+
+===== FRR A type 3 =====
+BGP table version is 2, local router ID is 10.0.0.1
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+                    Extended Community
+Route Distinguisher: 10.0.0.1:2
+ *>  [3]:[0]:[128]:[2001:db8:1::a] RD 10.0.0.1:2
+                    2001:db8:1::a                      32768 i
+                    ET:8 RT:65000:100
+Route Distinguisher: 10.0.0.4:100
+ *>i [3]:[0]:[128]:[2001:db8:4::d] RD 10.0.0.4:100
+                    2001:db8:4::d                 100      0 ?
+                    RT:65000:100 ET:8
+
+Displayed 2 prefixes (2 paths) (of requested type)
+
+===== FRR A type 2 =====
+BGP table version is 2, local router ID is 10.0.0.1
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+                    Extended Community
+Route Distinguisher: 10.0.0.1:2
+ *>  [2]:[0]:[48]:[02:00:00:00:00:0a] RD 10.0.0.1:2
+                    2001:db8:1::a                      32768 i
+                    ET:8 RT:65000:100
+Route Distinguisher: 10.0.0.4:100
+ *>i [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] RD 10.0.0.4:100
+                    2001:db8:4::d                 100      0 ?
+                    RT:65000:100 ET:8
+
+Displayed 2 prefixes (2 paths) (of requested type)
+
+===== FRR A EVPN VNI =====
+VNI: 100
+ Type: L2
+ Vlan: 1
+ Bridge: br100
+ Tenant VRF: default
+ VxLAN interface: vxlan100
+ VxLAN ifIndex: 4
+ SVI interface: br100
+ SVI ifIndex: 3
+ Local VTEP IP: 2001:db8:1::a
+ Mcast group: 0.0.0.0
+ Remote VTEPs for this VNI:
+  2001:db8:4::d flood: HER
+ Number of MACs (local and remote) known for this VNI: 2
+ Number of ARPs (IPv4 and IPv6, local and remote) known for this VNI: 1
+ Advertise-gw-macip: No
+ Advertise-svi-macip: No
+
+===== FRR A EVPN MACs =====
+
+VNI 100 #MACs (local and remote) 2
+
+MAC: 02:00:00:00:00:0a
+ Intf: a-ep(5) VLAN: 0
+ Sync-info: neigh#: 0
+ Local Seq: 0 Remote Seq: 0
+ Uptime: 00:00:39
+ Neighbors:
+    No Neighbors
+
+MAC: 02:00:00:00:00:0d
+ Remote VTEP: 2001:db8:4::d
+ Sync-info: neigh#: 0
+ Local Seq: 0 Remote Seq: 0
+ Uptime: 00:00:09
+ Neighbors:
+    2001:db8:100::d Active
+
+
+===== GoBGP neighbor =====
+Peer                 AS  Up/Down State       |#Received  Accepted
+2001:db8:ff:ff::1 65000 00:00:35 Establ      |        4         2
+
+===== GoBGP EVPN RIB =====
+   Network                                                                           Labels     Next Hop             AS_PATH              Age        Attrs
+*> [type:multicast][rd:10.0.0.4:100][etag:0][ip:2001:db8:4::d]                                  2001:db8:4::d                             00:00:08   [{Origin: ?} {Extcomms: [65000:100], [VXLAN]} {Pmsi: type: ingress-repl, label: 100, tunnel-id: 2001:db8:4::d}]
+*> [type:macadv][rd:10.0.0.4:100][etag:0][mac:02:00:00:00:00:0d][ip:2001:db8:100::d] [100]      2001:db8:4::d                             00:00:08   [{Origin: ?} {Extcomms: [65000:100], [VXLAN]} [ESI: single-homed]]
+*> [type:macadv][rd:10.0.0.1:2][etag:0][mac:02:00:00:00:00:0a][ip:<nil>]             [100]      2001:db8:1::a                             00:00:34   [{Origin: i} {LocalPref: 100} {Originator: 10.0.0.1} {ClusterList: [10.0.0.254]} {Extcomms: [65000:100], [VXLAN]} [ESI: single-homed]]
+*> [type:multicast][rd:10.0.0.1:2][etag:0][ip:2001:db8:1::a]                                    2001:db8:1::a                             00:00:34   [{Origin: i} {LocalPref: 100} {Originator: 10.0.0.1} {ClusterList: [10.0.0.254]} {Extcomms: [65000:100], [VXLAN]} {Pmsi: type: ingress-repl, label: 100, tunnel-id: 2001:db8:1::a}]

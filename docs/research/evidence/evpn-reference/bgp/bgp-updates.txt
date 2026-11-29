@@ -1,0 +1,116 @@
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:00:0a (02:00:00:00:00:0a)
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+            VNI: 100
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:02:0a (02:00:00:00:02:0a)
+                    VNI: 200
+                Route Target: 65000:200 [Transitive 2-Octet AS-Specific]
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+                Route Target: 65000:200 [Transitive 2-Octet AS-Specific]
+            VNI: 200
+        Path Attribute - MP_UNREACH_NLRI
+            Type Code: MP_UNREACH_NLRI (15)
+        Path Attribute - MP_UNREACH_NLRI
+            Type Code: MP_UNREACH_NLRI (15)
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:00:0a (02:00:00:00:00:0a)
+            Originator identifier: 10.0.0.1
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+            Originator identifier: 10.0.0.1
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+            VNI: 100
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:02:0a (02:00:00:00:02:0a)
+                    VNI: 200
+            Originator identifier: 10.0.0.1
+                Route Target: 65000:200 [Transitive 2-Octet AS-Specific]
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::a
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+            Originator identifier: 10.0.0.1
+                Route Target: 65000:200 [Transitive 2-Octet AS-Specific]
+            VNI: 200
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:2::b
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:00:0b (02:00:00:00:00:0b)
+                    VNI: 100
+            Originator identifier: 10.0.0.2
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:2::b
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+            Originator identifier: 10.0.0.2
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+            VNI: 100
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:2::b
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:02:0b (02:00:00:00:02:0b)
+                    VNI: 200
+            Originator identifier: 10.0.0.2
+                Route Target: 65000:200 [Transitive 2-Octet AS-Specific]
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:2::b
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+            Originator identifier: 10.0.0.2
+                Route Target: 65000:200 [Transitive 2-Octet AS-Specific]
+            VNI: 200
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:3::c
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                    MAC Address: 02:00:00:00:00:0c (02:00:00:00:00:0c)
+            Originator identifier: 10.0.0.3
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:3::c
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+            Originator identifier: 10.0.0.3
+                Route Target: 65000:100 [Transitive 2-Octet AS-Specific]
+            VNI: 100

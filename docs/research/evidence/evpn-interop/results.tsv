@@ -1,0 +1,20 @@
+T01-frr-bgp	PASS	FRR VTEP A established IPv6 EVPN session with FRR RR
+T02-gobgp-bgp	PASS	GoBGP 3.37.0 established IPv6 EVPN session with FRR RR
+T03-gobgp-origination	PASS	GoBGP originated EVPN type 3 and type 2 for VTEP D
+T04-type3-import	PASS	FRR A imported GoBGP type 3 with IPv6 VTEP D
+T05-type2-import	PASS	FRR A imported GoBGP type 2 for MAC_D
+T06-fdb-flood	PASS	FRR A programmed a HER flood destination for GoBGP VTEP D
+T07-fdb-mac	PASS	FRR A programmed remote MAC_D toward VTEP D
+T08-nd-unicast-a-d	PASS	IPv6 ND and known unicast A->D through EVPN-programmed FDB
+T09-nd-unicast-d-a	PASS	IPv6 ND and known unicast D->A through manual D FDB
+T10-tcp-a-d	PASS	200000-byte TCP A->D
+T11-tcp-d-a	PASS	200000-byte TCP D->A
+T12-udp	PASS	20 IPv6 UDP datagrams A->D
+T13-outer-vxlan	PASS	outer IPv6 VXLAN to GoBGP VTEP D with VNI 100 captured
+T14-inner-ethernet	PASS	inner Ethernet to MAC_D captured on VTEP A access port
+T15-bgp-decode	PASS	GoBGP type 2/3, IPv6 next hop and RT decoded from BGP UPDATEs
+T16-bidirectional	PASS	GoBGP RIB contains FRR VTEP A's type 2 and type 3 routes
+T17-independence	INFO	GoBGP is an independent BGP EVPN implementation; VTEP D dataplane is plain Linux with manual FDB, not a third FRR speaker
+T18-withdrawal	PASS	withdrawing GoBGP routes removed VTEP D flood and MAC state from FRR A
+T19-withdrawal-traffic	PASS	A->D delivery failed after the EVPN routes were withdrawn
+T20-recovery	PASS	routes re-added and A->D delivery recovered

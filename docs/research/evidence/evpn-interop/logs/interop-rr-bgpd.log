@@ -1,0 +1,154 @@
+2026/11/29 03:11:59 BGP: [Z1RP6-0X3QJ] Creating Default VRF, AS 65000
+2026/11/29 03:11:59 BGP: [TTAN7-16X9N] dup addr detect enable max_moves 5 time 180 freeze disable freeze_time 0
+2026/11/29 03:11:59 BGP: [GNTN9-G7K6J] BGP-LS: Module initialized for instance VRF default
+2026/11/29 03:11:59 BGP: [ZZKY3-FX5JH] bgp_get: Registering BGP instance VRF default to zebra
+2026/11/29 03:11:59 BGP: [VE0JD-7ZESQ] Registering VRF default
+2026/11/29 03:11:59 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF lo
+2026/11/29 03:11:59 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF lo addr 2001:db8:ff:ff::1/128
+2026/11/29 03:11:59 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF r-a
+2026/11/29 03:11:59 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF r-a addr 2001:db8:1::1/64
+2026/11/29 03:11:59 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF r-d
+2026/11/29 03:11:59 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF r-d addr 2001:db8:4::1/64
+2026/11/29 03:11:59 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF lo
+2026/11/29 03:11:59 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF lo addr 2001:db8:ff:ff::1/128
+2026/11/29 03:11:59 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF r-a
+2026/11/29 03:11:59 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF r-a addr 2001:db8:1::1/64
+2026/11/29 03:11:59 BGP: [R28N5-6MEFQ] Rx Intf add VRF default IF r-d
+2026/11/29 03:11:59 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF r-d addr 2001:db8:4::1/64
+2026/11/29 03:12:00 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF r-a addr fe80::b8b5:5aff:fefb:81d9/64
+2026/11/29 03:12:00 BGP: [HXW3G-K1M2A] sendmsg_zebra_rnh: sending cmd ZEBRA_NEXTHOP_REGISTER for 2001:db8:1::a/128 (vrf VRF default)
+2026/11/29 03:12:00 BGP: [HXW3G-K1M2A] sendmsg_zebra_rnh: sending cmd ZEBRA_NEXTHOP_REGISTER for 2001:db8:4::d/128 (vrf VRF default)
+2026/11/29 03:12:01 BGP: [HFMHR-E3VMR] Rx Intf address add VRF default IF r-d addr fe80::b4ad:e2ff:fe00:9074/64
+2026/11/29 03:12:01 BGP: [P3GYW-PBKQG][EC 33554466] 2001:db8:1::a [FSM] unexpected packet received in state OpenSent
+2026/11/29 03:12:02 BGP: [XXWBM-V772F] 2001:db8:1::a(interop-vtep-a) rcvd UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity RT:65000:100 ET:8, path
+2026/11/29 03:12:02 BGP: [YCKEM-GB33T] 2001:db8:1::a(interop-vtep-a) rcvd RD 10.0.0.1:2 [2]:[0]:[48]:[02:00:00:00:00:0a] label 100 l2vpn evpn
+2026/11/29 03:12:02 BGP: [XXWBM-V772F] 2001:db8:1::a(interop-vtep-a) rcvd UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity RT:65000:100 ET:8, pmsi tnltype 6, path
+2026/11/29 03:12:02 BGP: [YCKEM-GB33T] 2001:db8:1::a(interop-vtep-a) rcvd RD 10.0.0.1:2 [3]:[0]:[128]:[2001:db8:1::a] l2vpn evpn
+2026/11/29 03:12:02 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for L2VPN EVPN from 2001:db8:1::a in vrf default
+2026/11/29 03:12:02 BGP: [K9G3A-CJ5QQ] u1:s1 announcing routes upon coalesce timer expiry(1150 ms)
+2026/11/29 03:12:02 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0a]
+2026/11/29 03:12:02 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0a], selected=0x5f2a034676e0
+2026/11/29 03:12:02 BGP: [K8G9R-Y5Z2W] 2001:db8:1::a queue UPDATE [2]:[0]:[48]:[02:00:00:00:00:0a], afi=l2vpn, safi=evpn
+2026/11/29 03:12:02 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:1::a]
+2026/11/29 03:12:02 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:1::a], selected=0x5f2a0340be00
+2026/11/29 03:12:02 BGP: [K8G9R-Y5Z2W] 2001:db8:1::a queue UPDATE [3]:[0]:[128]:[2001:db8:1::a], afi=l2vpn, safi=evpn
+2026/11/29 03:12:02 BGP: [TN0HX-6G1RR] u1:s1 send UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.1, path
+2026/11/29 03:12:02 BGP: [H06SA-0JAPR] u1:s1 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:02 BGP: [HVRWP-5R9NQ] u1:s1 send UPDATE RD 10.0.0.1:2 [2]:[0]:[48]:[02:00:00:00:00:0a] label 100 l2vpn evpn
+2026/11/29 03:12:02 BGP: [WEV7K-2GAQ5] u1:s1 send UPDATE len 131 (max message len: 65535) numpfx 1
+2026/11/29 03:12:02 BGP: [NNG4V-WFG7M] u1:s1 2001:db8:1::a send UPDATE w/ mp_nexthop 2001:db8:1::a
+2026/11/29 03:12:02 BGP: [TN0HX-6G1RR] u1:s1 send UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.1, pmsi tnltype 6, path
+2026/11/29 03:12:02 BGP: [H06SA-0JAPR] u1:s1 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:02 BGP: [HVRWP-5R9NQ] u1:s1 send UPDATE RD 10.0.0.1:2 [3]:[0]:[128]:[2001:db8:1::a] l2vpn evpn
+2026/11/29 03:12:02 BGP: [WEV7K-2GAQ5] u1:s1 send UPDATE len 151 (max message len: 65535) numpfx 1
+2026/11/29 03:12:02 BGP: [NNG4V-WFG7M] u1:s1 2001:db8:1::a send UPDATE w/ mp_nexthop 2001:db8:1::a
+2026/11/29 03:12:03 BGP: [SKDH2-JPXCG][EC 33554502] 2001:db8:4::d Unexpected afi/safi/next-hop afi: l2vpn/evpn/2 in Extended Next-hop capability, ignoring
+2026/11/29 03:12:03 BGP: [XXWBM-V772F] 2001:db8:4::d(9a2890d8bf87) rcvd UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, pmsi tnltype 6, path
+2026/11/29 03:12:03 BGP: [YCKEM-GB33T] 2001:db8:4::d(9a2890d8bf87) rcvd RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn
+2026/11/29 03:12:03 BGP: [XXWBM-V772F] 2001:db8:4::d(9a2890d8bf87) rcvd UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, path
+2026/11/29 03:12:03 BGP: [YCKEM-GB33T] 2001:db8:4::d(9a2890d8bf87) rcvd RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 100 l2vpn evpn
+2026/11/29 03:12:03 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:4::d]
+2026/11/29 03:12:03 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:4::d]
+2026/11/29 03:12:03 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:4::d], selected=0x5f2a03489d60
+2026/11/29 03:12:03 BGP: [K8G9R-Y5Z2W] 2001:db8:1::a queue UPDATE [3]:[0]:[128]:[2001:db8:4::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:03 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d]
+2026/11/29 03:12:03 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d]
+2026/11/29 03:12:03 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], selected=0x5f2a03409a00
+2026/11/29 03:12:03 BGP: [K8G9R-Y5Z2W] 2001:db8:1::a queue UPDATE [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:03 BGP: [TN0HX-6G1RR] u1:s1 send UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, pmsi tnltype 6, path
+2026/11/29 03:12:03 BGP: [H06SA-0JAPR] u1:s1 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:03 BGP: [HVRWP-5R9NQ] u1:s1 send UPDATE RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn
+2026/11/29 03:12:03 BGP: [WEV7K-2GAQ5] u1:s1 send UPDATE len 151 (max message len: 65535) numpfx 1
+2026/11/29 03:12:03 BGP: [NNG4V-WFG7M] u1:s1 2001:db8:1::a send UPDATE w/ mp_nexthop 2001:db8:4::d
+2026/11/29 03:12:03 BGP: [TN0HX-6G1RR] u1:s1 send UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, path
+2026/11/29 03:12:03 BGP: [H06SA-0JAPR] u1:s1 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:03 BGP: [HVRWP-5R9NQ] u1:s1 send UPDATE RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 100 l2vpn evpn
+2026/11/29 03:12:03 BGP: [WEV7K-2GAQ5] u1:s1 send UPDATE len 147 (max message len: 65535) numpfx 1
+2026/11/29 03:12:03 BGP: [NNG4V-WFG7M] u1:s1 2001:db8:1::a send UPDATE w/ mp_nexthop 2001:db8:4::d
+2026/11/29 03:12:04 BGP: [K9G3A-CJ5QQ] u2:s2 announcing routes upon coalesce timer expiry(1150 ms)
+2026/11/29 03:12:04 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0a], selected=0x5f2a034676e0
+2026/11/29 03:12:04 BGP: [K8G9R-Y5Z2W] 2001:db8:4::d queue UPDATE [2]:[0]:[48]:[02:00:00:00:00:0a], afi=l2vpn, safi=evpn
+2026/11/29 03:12:04 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:1::a], selected=0x5f2a0340be00
+2026/11/29 03:12:04 BGP: [K8G9R-Y5Z2W] 2001:db8:4::d queue UPDATE [3]:[0]:[128]:[2001:db8:1::a], afi=l2vpn, safi=evpn
+2026/11/29 03:12:04 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], selected=0x5f2a03409a00
+2026/11/29 03:12:04 BGP: [K8G9R-Y5Z2W] 2001:db8:4::d queue UPDATE [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:04 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:4::d], selected=0x5f2a03489d60
+2026/11/29 03:12:04 BGP: [K8G9R-Y5Z2W] 2001:db8:4::d queue UPDATE [3]:[0]:[128]:[2001:db8:4::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:04 BGP: [TN0HX-6G1RR] u2:s2 send UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.1, path
+2026/11/29 03:12:04 BGP: [H06SA-0JAPR] u2:s2 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:04 BGP: [HVRWP-5R9NQ] u2:s2 send UPDATE RD 10.0.0.1:2 [2]:[0]:[48]:[02:00:00:00:00:0a] label 100 l2vpn evpn
+2026/11/29 03:12:04 BGP: [WEV7K-2GAQ5] u2:s2 send UPDATE len 131 (max message len: 4096) numpfx 1
+2026/11/29 03:12:04 BGP: [NNG4V-WFG7M] u2:s2 2001:db8:4::d send UPDATE w/ mp_nexthop 2001:db8:1::a
+2026/11/29 03:12:04 BGP: [TN0HX-6G1RR] u2:s2 send UPDATE w/ attr: , origin i, mp_nexthop 2001:db8:1::a, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.1, pmsi tnltype 6, path
+2026/11/29 03:12:04 BGP: [H06SA-0JAPR] u2:s2 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:04 BGP: [HVRWP-5R9NQ] u2:s2 send UPDATE RD 10.0.0.1:2 [3]:[0]:[128]:[2001:db8:1::a] l2vpn evpn
+2026/11/29 03:12:04 BGP: [WEV7K-2GAQ5] u2:s2 send UPDATE len 151 (max message len: 4096) numpfx 1
+2026/11/29 03:12:04 BGP: [NNG4V-WFG7M] u2:s2 2001:db8:4::d send UPDATE w/ mp_nexthop 2001:db8:1::a
+2026/11/29 03:12:04 BGP: [TN0HX-6G1RR] u2:s2 send UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, path
+2026/11/29 03:12:04 BGP: [H06SA-0JAPR] u2:s2 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:04 BGP: [HVRWP-5R9NQ] u2:s2 send UPDATE RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 100 l2vpn evpn
+2026/11/29 03:12:04 BGP: [WEV7K-2GAQ5] u2:s2 send UPDATE len 147 (max message len: 4096) numpfx 1
+2026/11/29 03:12:04 BGP: [NNG4V-WFG7M] u2:s2 2001:db8:4::d send UPDATE w/ mp_nexthop 2001:db8:4::d
+2026/11/29 03:12:04 BGP: [TN0HX-6G1RR] u2:s2 send UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, pmsi tnltype 6, path
+2026/11/29 03:12:04 BGP: [H06SA-0JAPR] u2:s2 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:04 BGP: [HVRWP-5R9NQ] u2:s2 send UPDATE RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn
+2026/11/29 03:12:04 BGP: [WEV7K-2GAQ5] u2:s2 send UPDATE len 151 (max message len: 4096) numpfx 1
+2026/11/29 03:12:04 BGP: [NNG4V-WFG7M] u2:s2 2001:db8:4::d send UPDATE w/ mp_nexthop 2001:db8:4::d
+2026/11/29 03:12:21 BGP: [PAPP6-VDAWM] 2001:db8:4::d(9a2890d8bf87) rcvd UPDATE about RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn -- withdrawn
+2026/11/29 03:12:21 BGP: [PAPP6-VDAWM] 2001:db8:4::d(9a2890d8bf87) rcvd UPDATE about RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 100 l2vpn evpn -- withdrawn
+2026/11/29 03:12:21 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:4::d]
+2026/11/29 03:12:21 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:4::d], selected=0x0
+2026/11/29 03:12:21 BGP: [XFG9S-ZT5JH] 2001:db8:4::d queue UPDATE (withdraw) [3]:[0]:[128]:[2001:db8:4::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:21 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:4::d]
+2026/11/29 03:12:21 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:4::d], selected=0x0
+2026/11/29 03:12:21 BGP: [XFG9S-ZT5JH] 2001:db8:1::a queue UPDATE (withdraw) [3]:[0]:[128]:[2001:db8:4::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:21 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d]
+2026/11/29 03:12:21 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], selected=0x0
+2026/11/29 03:12:21 BGP: [XFG9S-ZT5JH] 2001:db8:4::d queue UPDATE (withdraw) [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:21 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d]
+2026/11/29 03:12:21 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], selected=0x0
+2026/11/29 03:12:21 BGP: [XFG9S-ZT5JH] 2001:db8:1::a queue UPDATE (withdraw) [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:21 BGP: [QYC2K-N0CET] u2:s2 send MP_UNREACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:21 BGP: [WHJ94-YXNE1] u2:s2 send UPDATE RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn -- unreachable
+2026/11/29 03:12:21 BGP: [WHJ94-YXNE1] u2:s2 send UPDATE RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] l2vpn evpn -- unreachable
+2026/11/29 03:12:21 BGP: [G259R-NCBEJ] u2:s2 send UPDATE (withdraw) len 112 numpfx 2
+2026/11/29 03:12:21 BGP: [QYC2K-N0CET] u1:s1 send MP_UNREACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:21 BGP: [WHJ94-YXNE1] u1:s1 send UPDATE RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn -- unreachable
+2026/11/29 03:12:21 BGP: [WHJ94-YXNE1] u1:s1 send UPDATE RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] l2vpn evpn -- unreachable
+2026/11/29 03:12:21 BGP: [G259R-NCBEJ] u1:s1 send UPDATE (withdraw) len 112 numpfx 2
+2026/11/29 03:12:30 BGP: [XXWBM-V772F] 2001:db8:4::d(9a2890d8bf87) rcvd UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, pmsi tnltype 6, path
+2026/11/29 03:12:30 BGP: [YCKEM-GB33T] 2001:db8:4::d(9a2890d8bf87) rcvd RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn
+2026/11/29 03:12:30 BGP: [XXWBM-V772F] 2001:db8:4::d(9a2890d8bf87) rcvd UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, path
+2026/11/29 03:12:30 BGP: [YCKEM-GB33T] 2001:db8:4::d(9a2890d8bf87) rcvd RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 100 l2vpn evpn
+2026/11/29 03:12:30 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:4::d]
+2026/11/29 03:12:30 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:4::d], selected=0x5f2a03409950
+2026/11/29 03:12:30 BGP: [K8G9R-Y5Z2W] 2001:db8:4::d queue UPDATE [3]:[0]:[128]:[2001:db8:4::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:30 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[3]:[0]:[128]:[2001:db8:4::d]
+2026/11/29 03:12:30 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[3]:[0]:[128]:[2001:db8:4::d], selected=0x5f2a03409950
+2026/11/29 03:12:30 BGP: [K8G9R-Y5Z2W] 2001:db8:1::a queue UPDATE [3]:[0]:[128]:[2001:db8:4::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:30 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d]
+2026/11/29 03:12:30 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], selected=0x5f2a0340a2f0
+2026/11/29 03:12:30 BGP: [K8G9R-Y5Z2W] 2001:db8:4::d queue UPDATE [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:30 BGP: [Z38CW-7NYWG] group_announce_route_walkcb: afi=l2vpn, safi=evpn, p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d]
+2026/11/29 03:12:30 BGP: [T5JFA-13199] subgroup_process_announce_selected: p=[2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], selected=0x5f2a0340a2f0
+2026/11/29 03:12:30 BGP: [K8G9R-Y5Z2W] 2001:db8:1::a queue UPDATE [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d], afi=l2vpn, safi=evpn
+2026/11/29 03:12:30 BGP: [TN0HX-6G1RR] u2:s2 send UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, pmsi tnltype 6, path
+2026/11/29 03:12:30 BGP: [H06SA-0JAPR] u2:s2 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:30 BGP: [HVRWP-5R9NQ] u2:s2 send UPDATE RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn
+2026/11/29 03:12:30 BGP: [WEV7K-2GAQ5] u2:s2 send UPDATE len 151 (max message len: 4096) numpfx 1
+2026/11/29 03:12:30 BGP: [NNG4V-WFG7M] u2:s2 2001:db8:4::d send UPDATE w/ mp_nexthop 2001:db8:4::d
+2026/11/29 03:12:30 BGP: [TN0HX-6G1RR] u2:s2 send UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, path
+2026/11/29 03:12:30 BGP: [H06SA-0JAPR] u2:s2 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:30 BGP: [HVRWP-5R9NQ] u2:s2 send UPDATE RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 100 l2vpn evpn
+2026/11/29 03:12:30 BGP: [WEV7K-2GAQ5] u2:s2 send UPDATE len 147 (max message len: 4096) numpfx 1
+2026/11/29 03:12:30 BGP: [NNG4V-WFG7M] u2:s2 2001:db8:4::d send UPDATE w/ mp_nexthop 2001:db8:4::d
+2026/11/29 03:12:30 BGP: [TN0HX-6G1RR] u1:s1 send UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, pmsi tnltype 6, path
+2026/11/29 03:12:30 BGP: [H06SA-0JAPR] u1:s1 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:30 BGP: [HVRWP-5R9NQ] u1:s1 send UPDATE RD 10.0.0.4:100 [3]:[0]:[128]:[2001:db8:4::d] l2vpn evpn
+2026/11/29 03:12:30 BGP: [WEV7K-2GAQ5] u1:s1 send UPDATE len 151 (max message len: 65535) numpfx 1
+2026/11/29 03:12:30 BGP: [NNG4V-WFG7M] u1:s1 2001:db8:1::a send UPDATE w/ mp_nexthop 2001:db8:4::d
+2026/11/29 03:12:30 BGP: [TN0HX-6G1RR] u1:s1 send UPDATE w/ attr: , origin ?, mp_nexthop 2001:db8:4::d, localpref 100, extcommunity RT:65000:100 ET:8, originator 10.0.0.4, path
+2026/11/29 03:12:30 BGP: [H06SA-0JAPR] u1:s1 send MP_REACH for afi/safi l2vpn/evpn
+2026/11/29 03:12:30 BGP: [HVRWP-5R9NQ] u1:s1 send UPDATE RD 10.0.0.4:100 [2]:[0]:[48]:[02:00:00:00:00:0d]:[128]:[2001:db8:100::d] label 100 l2vpn evpn
+2026/11/29 03:12:30 BGP: [WEV7K-2GAQ5] u1:s1 send UPDATE len 147 (max message len: 65535) numpfx 1
+2026/11/29 03:12:30 BGP: [NNG4V-WFG7M] u1:s1 2001:db8:1::a send UPDATE w/ mp_nexthop 2001:db8:4::d

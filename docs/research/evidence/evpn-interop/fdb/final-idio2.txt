@@ -1,0 +1,25 @@
+# final idio2
+33:33:00:00:00:01 dev br100 self permanent
+01:00:5e:00:00:01 dev br100 self permanent
+02:00:00:00:01:0d dev br100 vlan 1 used 39/39 master br100 permanent
+02:00:00:00:01:0d dev br100 used 39/39 master br100 permanent
+02:00:00:00:00:0a dev vxlan100 vlan 1 used 39/39 extern_learn master br100
+02:00:00:00:00:0a dev vxlan100 used 0/39 extern_learn master br100
+f6:82:b2:54:da:c4 dev vxlan100 vlan 1 used 39/39 master br100 permanent
+f6:82:b2:54:da:c4 dev vxlan100 used 39/39 master br100 permanent
+00:00:00:00:00:00 dev vxlan100 dst 2001:db8:1::a used 6/39 self extern_learn static
+02:00:00:00:00:0a dev vxlan100 dst 2001:db8:1::a used 0/39 self extern_learn static
+02:00:00:00:00:0d dev d-ep vlan 1 used 39/39 master br100 static
+02:00:00:00:00:0d dev d-ep used 0/0 master br100 static
+12:d6:3c:c5:3f:2c dev d-ep vlan 1 used 39/39 master br100 permanent
+12:d6:3c:c5:3f:2c dev d-ep used 39/39 master br100 permanent
+33:33:00:00:00:01 dev d-ep self permanent
+01:00:5e:00:00:01 dev d-ep self permanent
+
+info: Using default fan map value (33)
+4: vxlan100: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue master br100 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether f6:82:b2:54:da:c4 brd ff:ff:ff:ff:ff:ff promiscuity 1  allmulti 1 minmtu 68 maxmtu 65535
+    vxlan id 100 local 2001:db8:4::d srcport 0 0 dstport 4789 nolearning ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx
+    bridge_slave state forwarding priority 32 cost 100 hairpin off guard off root_block off fastleave off learning off flood on port_id 0x8001 port_no 0x1 designated_port 32769 designated_cost 0 designated_bridge 8000.2:0:0:0:1:d designated_root 8000.2:0:0:0:1:d hold_timer    0.00 message_age_timer    0.00 forward_delay_timer    0.00 topology_change_ack 0 config_pending 0 proxy_arp off proxy_arp_wifi off mcast_router 1 mcast_fast_leave off mcast_flood on bcast_flood on mcast_to_unicast off neigh_suppress off group_fwd_mask 0 group_fwd_mask_str 0x0 vlan_tunnel off isolated off locked off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536
+
+2001:db8:4::1 dev d-u lladdr b6:ad:e2:00:90:74 router REACHABLE

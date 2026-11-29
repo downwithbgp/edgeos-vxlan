@@ -1,0 +1,5 @@
+# pcap: inner-ethernet
+03:12:18.181408 02:00:00:00:00:0a > 02:00:00:00:00:0d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0x99563, hlim 64, next-header ICMPv6 (58) payload length: 64) 2001:db8:100::a > 2001:db8:100::d: [icmp6 sum ok] ICMP6, echo request, id 338, seq 1
+03:12:18.181603 02:00:00:00:00:0d > 02:00:00:00:00:0a, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xcfb43, hlim 64, next-header ICMPv6 (58) payload length: 64) 2001:db8:100::d > 2001:db8:100::a: [icmp6 sum ok] ICMP6, echo reply, id 338, seq 1
+03:12:19.188936 02:00:00:00:00:0a > 02:00:00:00:00:0d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0x99563, hlim 64, next-header ICMPv6 (58) payload length: 64) 2001:db8:100::a > 2001:db8:100::d: [icmp6 sum ok] ICMP6, echo request, id 338, seq 2
+03:12:19.189102 02:00:00:00:00:0d > 02:00:00:00:00:0a, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xcfb43, hlim 64, next-header ICMPv6 (58) payload length: 64) 2001:db8:100::d > 2001:db8:100::a: [icmp6 sum ok] ICMP6, echo reply, id 338, seq 2

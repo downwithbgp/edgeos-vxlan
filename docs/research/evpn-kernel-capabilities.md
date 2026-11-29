@@ -505,3 +505,54 @@ Source and history:
 * FRR 10.6.0, tag `frr-10.6.0`, commit `3fcbae55ef03cd1786aaa027668f92368fd877ef`.
 * Linux commits `e4c7ed415387`, `58e4c767046a`, `bc7892ba3999`, `906dc186e020`, `e277de5f3f7d`, `b1be00a6c39f`, `7bda701e0123`, `def499c929a7`, `efb5f68f3299`, `3ad7a4b141eb`, `49f810f00fa3`, `474c3c896ff2`, `0ec566aacc26`, `aab8cc3630e3`.
 * Repository: `docs/architecture.md`, `docs/deployment.md`, `docs/address-family-support-matrix.md`, `docs/ipv6-only-qualification.md`, `docs/engineering-backlog.md`, `docs/issue-3-ipv6-assessment.md`, `docs/research/vxlan-pmtud.md`.
+
+## 13. Phase II/III update (2026-11-29)
+
+Phase II and a limited Phase III were executed on branch `research/ipv6-evpn-reference`, base `main`
+`0732df8`. The complete record is [`evpn-reference-fabric.md`](evpn-reference-fabric.md); the
+namespace evidence is in [`evidence/evpn-reference/`](evidence/evpn-reference/), the independent
+GoBGP control in [`evidence/evpn-interop/`](evidence/evpn-interop/), and the MIPS spike in
+[`evidence/evpn-mips/`](evidence/evpn-mips/).
+
+Actual FRR 10.7.1 operations observed with `strace` on the Zebra netlink socket refine this record's
+FRR dependency column:
+
+| Operation | Actual FRR 10.7.1 request | Target 4.14.54-UBNT interpretation |
+|---|---|---|
+| HER flood append | `RTM_NEWNEIGH`, `NLM_F_APPEND`, all-zero MAC, `NUD_NOARP|NUD_PERMANENT`, `NTF_SELF`, IPv6 `NDA_DST`, `NDA_SRC_VNI=100` | `vxlan_fdb_parse()` reads `NDA_SRC_VNI`; `vxlan_fdb_append()` accepts the state; `NDA_VNI` is not sent, the device VNI supplies the remote VNI |
+| Remote MAC replace | `RTM_NEWNEIGH`, `NLM_F_REPLACE`, `NUD_REACHABLE`, `NTF_SELF|NTF_MASTER|NTF_EXT_LEARNED`, IPv6 `NDA_DST`, `NDA_SRC_VNI`, `NDA_MASTER` | `br_fdb_external_learn_add()` and `vxlan_fdb_replace()`; `NDA_MASTER` is defined but not read by `rtnl_fdb_add()`; still compatible |
+| Withdrawal | `RTM_DELNEIGH` with the same address/VNI attributes | `rtnl_fdb_del()` / `vxlan_fdb_delete()`; compatible |
+| `NDA_PROTOCOL` | Present (value 12 in FRR's newer UAPI header) | Not defined in 4.14 (`NDA_MAX=11`); ignored by `nlmsg_parse()` |
+| `NDA_NH_ID`, `NDA_FDB_EXT_ATTRS`, `NDA_EXT_FLAGS` | Not used by these operations | Would be above 4.14 `NDA_MAX`; ignored |
+
+The namespace fabric produced type 3 and type 2 routes with IPv6 VTEP next hops, dynamic all-zero
+flood lists, remote MAC installs, IPv6 ND, known unicast, TCP, UDP, broadcast, unknown unicast,
+multicast, VNI isolation, VTEP arrival/withdrawal, MAC mobility, and bgpd restart. Reference result:
+**38 PASS, 0 FAIL, 2 INFO**. The two INFO entries are observations (absence of a graceful-restart
+capability and x86_64 resource data), not passes.
+
+The FRR VTEPs' own type 2 routes were MAC-only; the GoBGP interoperability control used a MAC/IP type 2,
+which FRR imported. This proves import of a MAC/IP route, not FRR's own MAC/IP origination or ARP/ND
+synchronization. The GoBGP 3.37.0 control exchanged type 2/3 routes bidirectionally with FRR; FRR
+imported them and its Zebra programmed the FDB. VTEP D's dataplane was plain Linux with manual FDB
+entries. Result: **19 PASS, 0 FAIL,
+1 INFO**. The INFO entry is the independence statement, not a pass. This is not a full independent VTEP
+implementation.
+
+The bounded MIPS spike cross-built pcre2, json-c and libyang 3.13.6 for `mipsel-linux-gnu`/glibc 2.24
+and configured FRR 10.7.1 out-of-tree. It stopped at an upstream build dependency: with
+`--disable-vtysh`, `lib/vty.c` still references `VTYSH_READ/WRITE/SERV` and `vtysh_flush` is undefined.
+Enabling vtysh requires cross-building readline/ncurses. No FRR daemon binary, qemu load or target-kernel
+evidence was produced. This is a build-system blocker, not an instruction-set/ABI/glibc failure.
+
+The external-interface assessment found that FPM/`dplane_fpm_nl` exports L2 FDB/MAC state but accepts
+only `RTM_NEWROUTE` inbound, `fpm.proto` is route-only, the dplane provider API is in-process, and ZAPI
+is an internal protocol requiring a custom client. Within the investigated FRR 10.7.1 interfaces,
+option C is not viable without a custom local agent (option D); this is scoped to those interfaces and
+versions, not a claim that every possible external architecture is impossible. Native/isolated FRR
+remains the smallest maintainable architecture if the MIPS build and EdgeOS ownership boundary are
+resolved. The roadmap identifies native MIPS FRR execution and resource characterization as the next
+research milestone.
+
+These are later results and do not rewrite the Phase I claims above. All target-kernel statements remain
+source-level (**I**); no ER-X hardware or 4.14 runtime was used.

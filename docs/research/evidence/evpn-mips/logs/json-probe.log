@@ -1,0 +1,18 @@
+===== json-c library =====
+-rwxr-xr-x 1 root root    931 Nov 29 03:37 /usr/mipsel-linux-gnu/lib/libjson-c.la
+lrwxrwxrwx 1 root root     18 Nov 29 03:37 /usr/mipsel-linux-gnu/lib/libjson-c.so -> libjson-c.so.2.0.2
+lrwxrwxrwx 1 root root     18 Nov 29 03:37 /usr/mipsel-linux-gnu/lib/libjson-c.so.2 -> libjson-c.so.2.0.2
+-rwxr-xr-x 1 root root 122908 Nov 29 03:37 /usr/mipsel-linux-gnu/lib/libjson-c.so.2.0.2
+00002ae8 T json_object_get
+00003bec T json_object_get_array
+000033f4 T json_object_get_boolean
+00003854 T json_object_get_double
+000034f4 T json_object_get_int
+0000369c T json_object_get_int64
+00002e8c T json_object_get_object
+00003b04 T json_object_get_string
+00003b3c T json_object_get_string_len
+00002bfc T json_object_get_type
+===== direct cross-link probe =====
+probe_rc=0
+/tmp/evpn-mips.Y2ImuR/jsonprobe: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=0839ddb587372191fd3f212c3557be237ec582ca, not stripped

@@ -5,6 +5,16 @@
 **Authorized now:** Phase I and the limited Phase II dataplane proof of concept recorded on `research/evpn-kernel-capabilities`.
 **Not authorized by this proposal:** Phase III execution, ER-X hardware access, FRR installation on production, product template/reconciler changes, CI/release changes.
 
+**Execution status (2026-11-29):** Phase II and a limited Phase III were executed on
+`research/ipv6-evpn-reference`; see [`evpn-reference-fabric.md`](evpn-reference-fabric.md). The
+three-VTEP FRR fabric, GoBGP interoperability control and MIPS spike are complete. No control-plane
+placement is selected. The MIPS port is blocked at FRR 10.7.1's `--disable-vtysh` build dependency;
+enabling vtysh requires cross-building readline/ncurses. The external-interface assessment does not
+find a viable option C that relies only on the investigated FRR 10.7.1 interfaces (FPM,
+`dplane_fpm_nl`, ZAPI) without a custom agent; this is scoped to those interfaces and versions, not a
+claim that every possible external architecture is impossible. This proposal's phase boundaries
+otherwise remain as written.
+
 ## 1. Decision
 
 Proceed with Phase II (control-plane/dataplane integration in the lab) and prepare Phase III (external VTEP interoperability) for separate authorization.
@@ -103,3 +113,23 @@ Phase III is separately authorized. The goal is to replace one lab VTEP with an 
 * Any Phase II/III work stays on a research branch until the maintainer authorizes promotion.
 * No production ER-X access, configuration, package installation, template/reconciler change, CI/release change or release asset change is implied by this roadmap.
 * Every future claim must state the evidence class (`I`, `A`, `N`, `N6`, `N6-R`, `H`, `L`, `—`) and the level (A–D) where IPv6-only is claimed.
+
+## 7. Next research milestone (proposed)
+
+**Native MIPS FRR execution and resource characterization.** This is the next research milestone, not
+work authorized by this record beyond documentation. The gates are:
+
+1. Resolve the `--disable-vtysh` build dependency by cross-building readline/ncurses for `mipsel` or by
+   a minimal, documented upstream build fix.
+2. Produce stripped `bgpd` and `zebra`, list their `NEEDED` libraries, and verify every required
+   `GLIBC_*` symbol version against the target glibc 2.24.
+3. Run `zebra -v`/`bgpd -v` and a configuration check under `qemu-mipsel`; distinguish ELF loading from
+   daemon startup and from target-kernel interaction.
+4. In a separately authorized hardware session, measure RSS/PSS, flash footprint, startup time and
+   coexistence with the EdgeOS Quagga-family stack; do not extrapolate x86_64 measurements.
+5. Design the VXLAN/bridge/FDB ownership boundary and the restart/partial-programming reconciliation
+   policy before any product change.
+
+Native or isolated FRR (options A/B) is the leading architecture if these gates pass. Option C using
+only the investigated existing interfaces is not viable without a custom agent; option D remains a
+substantial new dataplane implementation and is not the default.
