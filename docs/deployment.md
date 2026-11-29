@@ -543,6 +543,15 @@ Operational rules:
 * Permit ICMPv6 Packet Too Big on the underlay path and through the overlay policy where the
   router or downstream hosts need it.
 * Size the VXLAN MTU for the underlay path; do not rely on oversized outer packets being fragmented.
+* On the supported 4.14 kernel (source analysis; not yet hardware-confirmed), outer PTB learning
+  does not by itself deliver an inner PTB for the first oversized packet that discovers a smaller
+  underlay MTU. A one-shot UDP or ICMP datagram can be lost; TCP recovers only through
+  retransmission. A bridged VXLAN on that kernel has no directly-bridged PTB reply. Size the MTU
+  statically and do not treat dynamic PMTUD as a guarantee; see the
+  [ENG-IPV6-09 research record](research/vxlan-pmtud.md).
+* With an IPv4 underlay, fixed-remote VXLAN uses DF=0 and intermediate routers may fragment
+  encapsulated packets. This is not PMTUD and is not guaranteed: DF=1, fragment filtering,
+  reassembly limits and still-smaller paths can break it.
 * If the path MTU changes, update the VXLAN `mtu` deliberately. The integration does not track it.
 * Clamp TCP MSS where the deployment requires it; setting the interface MTU is not an MSS clamp.
 
@@ -588,7 +597,9 @@ IPv6 requires a link MTU of at least 1280 bytes (RFC 8200). With 70 bytes of VXL
 underlay path must be at least 1350 bytes to leave a 1280-byte IPv6 overlay MTU. On a standard
 1500-byte path the default 1430 is comfortably above the minimum. On a smaller path, calculate the
 overlay MTU and check that it still meets 1280; do not treat the kernel's VXLAN minimum of 68 as an
-IPv6 deployment target.
+IPv6 deployment target. This is an ordinary, unfragmented VXLAN statement: a 1280-byte underlay
+leaves 1210 bytes and cannot carry a full 1280-byte inner IPv6 packet; do not configure 1210 as an
+IPv6 overlay MTU. See the [ENG-IPV6-09 research record](research/vxlan-pmtud.md).
 
 ### 8.5 Source address selection
 

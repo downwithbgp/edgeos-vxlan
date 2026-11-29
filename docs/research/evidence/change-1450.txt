@@ -1,0 +1,24 @@
+# Selected evidence: PMTU reduction during an established TCP flow
+
+Host: 6.8.0-149-generic, general Linux namespaces (N; not EdgeOS).
+Source run: `pmtud-change-1450-02`.
+
+Configuration: routed IPv6 overlay, VXLAN MTU 1430, endpoint MTU 1500, transit A->B egress
+starting at 1500.  At approximately t+3 s the egress was reduced to 1450; at t+7 s it was restored
+to 1500.  A single `iperf3` TCP stream ran for 12 s.
+
+Client summary (`results.tsv`):
+
+```text
+TCP-CHANGE	bytes=9688842240	retransmits=115	bits_per_second=6458494583
+```
+
+Route state after the run on VTEP A:
+
+```text
+2001:db8:ff::b ... mtu 1450
+2001:db8:2::2  ... mtu 1380
+```
+
+The connection completed after the reduction, but it paid 115 retransmissions.  This is a
+retransmitting-flow recovery; it does not imply that a one-shot UDP/ICMP datagram would recover.

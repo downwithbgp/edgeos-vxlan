@@ -1,0 +1,87 @@
+# Selected evidence: routed IPv6, VXLAN 1430, transit egress 1450
+
+Host: 6.8.0-149-generic, general Linux namespaces (evidence class N; not EdgeOS).
+Source runs: `pmtud-v6-routed-1450-pcap-02`, `pmtud-v6-routed-1450-01`,
+`pmtud-v6-routed-1450-asym-01`.
+
+All addresses are documentation addresses. Timestamps and ephemeral ports are omitted.
+
+## Outer PTB from the transit router to VTEP A
+
+Captured at VTEP A `eth2` (the B->A ingress; the PTB is routed back over the A2/B1 path):
+
+```text
+2001:db8:aa:1::1 > 2001:db8:ff::a: ICMP6, packet too big, mtu 1450
+```
+
+The same PTB is captured at transit `eth1` (`transit-a2-out`).  The transit router generated it
+on its egress link to VTEP B (`transit eth3`, MTU 1450) when forwarding the 1451-byte outer
+packet.
+
+## Self-addressed PTB from VTEP A's failed outer fragmentation
+
+Captured on VTEP A `lo`:
+
+```text
+2001:db8:ff::a > 2001:db8:ff::a: ICMP6, packet too big, mtu 1450
+```
+
+This is the packet that is **not** sent to the inner sender `2001:db8:1::2`.  The outer
+fragmentation attempt failed because the forwarded skb is not eligible for IPv6 source
+fragmentation; the error path quotes the outer packet and addresses it to the outer source,
+which is the VTEP itself.
+
+## Outer VXLAN packet at the VTEP A underlay
+
+Captured at VTEP A `eth1`:
+
+```text
+IP6 (hlim 64, next-header UDP (17) payload length: 1411)
+  2001:db8:ff::a.54591 > 2001:db8:ff::b.4789: VXLAN, flags [I], vni 6001
+  inner: 2001:db8:1::2 > 2001:db8:2::2: ICMP6, echo request
+```
+
+The 1411-byte outer IPv6 payload = UDP 8 + VXLAN 8 + inner Ethernet 14 + inner IPv6 40 +
+ICMPv6 8 + payload 1333; the outer IPv6 packet is 1451 bytes.  The endpoint capture for that
+first oversized probe contains the echo request but no PTB.  A subsequent probe can receive the
+inner PTB once the route exception exists; in m02 the first oversized probe (1332) failed and the
+next (1382) received PTB 1330.  The 1383 result in m01 is a local VXLAN-MTU PTB 1430, a different
+mechanism.
+
+## Route state after the 1450 probes
+
+On VTEP A:
+
+```text
+2001:db8:ff::b from :: via 2001:db8:aa:1::1 dev eth1 ... expires 595sec mtu 1450
+2001:db8:2::2  from :: via 2001:db8:100::b dev vx... ... expires 597sec mtu 1380
+```
+
+The outer route learned the transit MTU; the inner route learned the same value minus the
+70-byte VXLAN/IPv6 overhead.
+
+Counters on VTEP A after the one-shot probes (representative):
+
+```text
+Ip6InTooBigErrors               1
+Ip6FragFails                    1
+Icmp6InPktTooBigs               2
+Icmp6OutPktTooBigs              1
+```
+
+The transit side showed `Icmp6OutPktTooBigs 1`, `Ip6FragFails 1`; VTEP B showed no VXLAN
+delivery for the failed packet.
+
+## Inner PTB that a later flow can obtain
+
+In the 1450 run, after the inner route exception existed, TCP traffic produced inner PTBs at
+the endpoint:
+
+```text
+2001:db8:1::1 > 2001:db8:1::2: ICMP6, packet too big, mtu 1380
+```
+
+`ss -tin` on ep-a showed `pmtu:1380` and `mss:1308`; the TCP connection completed.  An earlier
+run with a less-populated flow recorded 649 retransmits before recovery.  This is the
+one-shot-versus-retransmitting-flow distinction: a single UDP/ICMP datagram has no later packet
+to trigger the inner PTB.

@@ -149,6 +149,13 @@ PMTUD. This integration does not fragment oversized outer IPv6 packets and does 
 fragmentation for correctness. Size the VXLAN MTU for the underlay path and permit ICMPv6 Packet Too
 Big messages; see [`deployment.md`](deployment.md#8-ipv6-operational-considerations).
 
+Source analysis of the supported 4.14.54-UBNT kernel (not yet hardware-confirmed) shows that outer
+PTB learning is not the same as inner PTB delivery; see
+[`deployment.md`](deployment.md#8-ipv6-operational-considerations) for the operational consequence.
+For IPv6, a 1280-byte underlay leaves 1210 bytes and is not a valid IPv6 overlay under ordinary,
+unfragmented VXLAN; use at least 1350 bytes. The evidence and limitations are recorded in the
+[ENG-IPV6-09 research record](research/vxlan-pmtud.md).
+
 ## 7. Scope
 
 ### Implemented

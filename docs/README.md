@@ -30,6 +30,12 @@ deployments, not because IPv4 is unsupported.
 | [`ipv6-only-qualification-ci-integration.md`](ipv6-only-qualification-ci-integration.md) | How the IPv6-only job integrates with the trusted release lifecycle (PR #8/PR #9) |
 | [`release-candidate-ipv6-qualification.md`](release-candidate-ipv6-qualification.md) | Release-candidate IPv6 qualification: build identity, evidence binding, gates, governance recommendations, local qualification record |
 
+## Research records
+
+| Document | Scope |
+|---|---|
+| [`research/vxlan-pmtud.md`](research/vxlan-pmtud.md) | ENG-IPV6-09 routed-underlay PMTUD, fragmentation and ICMPv6 Packet Too Big research; off-device evidence, conclusions and outstanding physical qualification |
+
 ## Current release records
 
 | Document | Scope |
