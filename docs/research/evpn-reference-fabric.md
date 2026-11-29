@@ -1,9 +1,11 @@
 # IPv6 BGP EVPN reference fabric: FRR, GoBGP interop and MIPS feasibility
 
-**Status:** research complete, 2026-11-29.
+**Status:** research complete, 2026-11-29; accepted for integration.
+**Review status:** final technical-review corrections applied on top of the reviewed `8b0e622`.
 **Branch:** `research/ipv6-evpn-reference` (base `main` `0732df8`).
 **Evidence class:** **N6** for the namespace fabric, **I** for target-source compatibility,
-**N6** for the GoBGP interoperability control, **I/N6** for the MIPS build spike. **No H evidence.**
+**N6** for the GoBGP interoperability control, **A** for the MIPS cross-build spike, **I** for the
+target-source ABI comparison. **No H evidence.**
 **IPv6-only level:** **B** (isolated IPv6-only workloads on a dual-stack runner). Not level C or D.
 
 This record executes the Phase II/III assignment: a three-VTEP IPv6-only BGP EVPN fabric driven by
@@ -14,7 +16,9 @@ The primary milestone is met: remote MAC and head-end-replication state is progr
 FRR from EVPN type 2/3 routes, with BGP/Zebra/netlink/dataplane correlation. The secondary milestone
 is a qualified recommendation, not a selection: native or isolated FRR remains the smallest
 maintainable architecture **if** the MIPS build blocker and the EdgeOS ownership boundary are
-resolved; an external dataplane via an existing FRR interface is not viable without a custom agent.
+resolved; an external dataplane using only the investigated existing FRR 10.7.1 interfaces is not
+viable without a custom agent. That conclusion is scoped to those interfaces and versions, not to every
+possible external architecture.
 
 ## 1. Scope, evidence and non-claims
 
@@ -33,8 +37,19 @@ Not done and not claimed:
 * no EVPN multihoming, VRF/L3VNI, type 5, anycast gateway, neighbor suppression, sticky-MAC
   enforcement, single-VXLAN-device architecture or hardware offload.
 
-A namespace result is not hardware qualification. The x86_64 FRR resource numbers in section 13 are
-reference data, not an ER-X memory estimate.
+A namespace result is not hardware qualification. The evidence boundary is:
+
+| Claim | Evidence in this record | Not evidence for |
+|---|---|---|
+| FRR 10.7.1 drives a three-VTEP EVPN fabric on Linux 6.8 | N6 namespace run, 38 PASS | Target 4.14 kernel or ER-X forwarding |
+| FRR's FDB netlink requests are source-compatible with 4.14.54-UBNT | I source analysis plus the observed requests | A 4.14 runtime pass |
+| GoBGP 3.37.0 exchanges EVPN with FRR | N6 interop run, 19 PASS | A full independent VTEP implementation |
+| pcre2/json-c/libyang cross-build and FRR configures for mipsel | A build steps, 7 PASS | A compiled or executed FRR daemon |
+
+`INFO` entries are observations, not passes: T37 records the absence of a graceful-restart capability
+and T38 records x86_64 resource data. The MIPS 7 PASS are dependency/configure steps; no FRR daemon
+binary was produced. The x86_64 FRR resource numbers in section 13 are reference data, not an ER-X
+memory estimate.
 
 ## 2. Exact revisions and experimental environment
 
@@ -146,6 +161,16 @@ type 2 route. The observed MAC-only route is:
   RT:65000:100 ET:8
 ```
 
+This is **MAC-only** (`IP Length 0`): it does not demonstrate FRR's own MAC/IP advertisement or
+ARP/ND synchronization. The GoBGP interoperability control did use a MAC/IP type 2
+(`[2]:[0]:[48]:[MAC]:[128]:[IPv6]`); FRR imported it, which proves import of a MAC/IP route, not FRR's
+local MAC/IP origination.
+
+| Run | Type 2 form demonstrated | What it proves |
+|---|---|---|
+| FRR VTEP A/B/C | MAC-only `[2]:[0]:[48]:[MAC]` | local MAC learning, MAC advertisement/import, remote FDB programming |
+| GoBGP VTEP D | MAC/IP `[2]:[0]:[48]:[MAC]:[128]:[IPv6]` | FRR imports a MAC/IP route; no FRR MAC/IP origination or neighbor synchronization |
+
 Remote VTEPs install the MAC in the bridge and VXLAN FDB with the IPv6 VTEP destination. After all
 three endpoints were learned, all six ordered VTEP pairs had the expected remote MAC entry
 (`T08-remote-mac-programming`). VNI 200 routes are separate (`T22-vni2-control-plane`).
@@ -239,6 +264,19 @@ The target source analysis is in
 The operation-level contract is source-compatible. This is **I** evidence, not a 4.14 runtime pass.
 The exact 3.0.1 `bridge` binary and the FRR MIPS binary were not run on the target.
 
+### 5.2 Route acceptance, VNI import, FDB installation and forwarding are separate
+
+| State | How it was checked | Counterexample observed |
+|---|---|---|
+| Global EVPN RIB acceptance | `show bgp l2vpn evpn route type 3` | RT 65000:999 remained in the global RIB but was not imported into VNI 100 |
+| VNI import / remote-VTEP state | `show evpn vni 100`, flood/MAC FDB | incompatible RT left no vtep-c flood destination or MAC |
+| FDB installation | `bridge fdb show br br100` | blackholed VTEP next hop left the route and FDB installed |
+| Packet forwarding | ping/TCP/UDP and outer/inner captures | blackholed VTEP next hop broke delivery despite the installed FDB |
+
+No stage is inferred from a later stage. In particular, an established BGP session is not EVPN
+functionality, a route in the global RIB is not VNI import, and an installed FDB entry is not proof of
+forwarding.
+
 ## 6. Traffic and capture results
 
 All tests ran in the N6 namespace fabric with the pinned FRR image. Results are in
@@ -267,19 +305,23 @@ all-zero flood entry and produce one outer copy per remote VTEP (two remote VTEP
 
 ## 7. Convergence and restart observations
 
+All timings and packet-loss figures below are wall-clock observations in private namespaces on a
+20-core x86_64 host. They are not ER-X CPU, forwarding or convergence measurements.
+
 | Event | Observation |
 |---|---|
 | VTEP C arrival | Its IPv6 BGP session established; vtep-a/vtep-b imported type 3 and added `2001:db8:3::c` to the HER flood lists; all six endpoint pairs then forwarded |
 | VTEP C withdrawal (stop bgpd) | Type 3 route and flood destination removed from vtep-a in **0.3 s**; the remote MAC from vtep-c was also removed |
 | VTEP C recovery | bgpd restarted, session re-established, state re-advertised |
-| MAC mobility | vtep-b learned MAC_C locally on `m-ep`; FRR's EVPN MAC table showed `Intf: m-ep`, `Local Seq: 3`, `Remote Seq: 2`; vtep-c's older route carried `MM:2` and initially remained preferred. After vtep-c's access link was disabled/withdrawn, vtep-a's FDB moved to `2001:db8:2::b`, the MM community was observed on the surviving route, and tenant traffic followed |
+| MAC mobility | vtep-b learned MAC_C locally on `m-ep`; FRR's EVPN MAC table showed `Intf: m-ep`, `Local Seq: 3`, `Remote Seq: 2`; vtep-c's route carried `MM:2`. The committed sequence shows the FDB replacement completed after vtep-c's access link was disabled and its route withdrawn: vtep-a's FDB moved to `2001:db8:2::b`, the surviving vtep-b route carried `MM:3`, and tenant traffic followed. The evidence does not establish a separate pre-withdrawal best-path transition |
 | bgpd restart (vtep-b) | Session recovered and the remote MAC was re-installed; the background ping lost **55%** over a **7.4 s** window (namespace timing, not hardware) |
 | Graceful restart | No `graceful-restart` capability was observed with the default configuration; the test therefore exercised withdrawal/re-advertisement, not GR retention |
 | Zebra restart | Not exercised; only bgpd was restarted |
 
-The mobility ordering is a real FRR sequence-handling observation: the older, higher-sequence route
-can remain best until it is withdrawn; it is not a dataplane failure. The final FDB replacement and
-traffic delivery were verified.
+The observed sequence is consistent with FRR's MAC-mobility handling: the local learning and the
+remote route's sequence state are recorded, and the FDB replacement completed after the old route was
+withdrawn. The committed evidence supports the final replacement and delivery, not a claim about an
+intermediate best-path state before withdrawal.
 
 ## 8. Negative controls
 
@@ -306,10 +348,19 @@ configurations in `test/research/evpn-configs/interop-*`. It uses:
 * a plain Linux bridge/VXLAN dataplane on VTEP D with manually programmed FDB entries for VTEP A
   (an explicitly identified comparison control, not the EVPN experiment).
 
+The reference fabric is a full FRR-controlled VTEP implementation: FRR originates/imports the EVPN
+routes and Zebra programs the FDB. The interop VTEP D is not: GoBGP originates its EVPN routes, while
+D's dataplane FDB is manually programmed. The interop result must not be read as "GoBGP is a full VTEP"
+or as an all-independent-code fabric.
+
+GoBGP's type 2 was **MAC/IP** (MAC `02:00:00:00:00:0d`, IPv6 `2001:db8:100::d`); the FRR VTEPs' own
+type 2 routes were MAC-only. FRR imported the MAC/IP route, but this does not demonstrate FRR's own
+MAC/IP origination or ARP/ND synchronization.
+
 Results (`19 PASS, 0 FAIL, 1 INFO`; evidence
 [`evidence/evpn-interop/`](evidence/evpn-interop/)):
 
-* GoBGP established an IPv6 EVPN session with the FRR RR; FRR A imported GoBGP type 3 and type 2;
+* GoBGP established an IPv6 EVPN session with the FRR RR; FRR A imported GoBGP type 3 and MAC/IP type 2;
 * FRR A dynamically programmed the flood destination and remote MAC toward VTEP D;
 * IPv6 ND and known unicast worked A→D and D→A; TCP both directions and UDP worked;
 * outer IPv6 VXLAN and inner Ethernet were captured;
@@ -320,7 +371,8 @@ Results (`19 PASS, 0 FAIL, 1 INFO`; evidence
 
 **Limitation:** this is not a full independent VTEP implementation. GoBGP is the independent BGP EVPN
 speaker; VTEP D's dataplane is ordinary Linux with manual FDB entries. No independent implementation
-was available for a complete VTEP (control plane plus dataplane) on the target.
+was available for a complete VTEP (control plane plus dataplane) on the target. The single `INFO` entry
+is the independence-statement record, not a pass.
 
 ## 10. Native MIPS feasibility spike
 
@@ -336,7 +388,17 @@ headers 4.9.25). It cross-built:
 | FRR 10.7.1 configure | Success for `mipsel-linux-gnu`, out-of-tree, bgpd+zebra, no vtysh/capabilities/protobuf | n/a |
 | FRR 10.7.1 compile | **Stopped at an upstream build dependency** | no daemon binary |
 
-The concrete blocker is not the CPU, ABI or glibc. FRR 10.7.1's `lib/vty.c` references
+| Stage | Outcome |
+|---|---|
+| Dependency cross-build | Success (pcre2, json-c, libyang) |
+| FRR configure | Success (out-of-tree, mipsel) |
+| FRR compile | Blocked at `lib/vty.lo` |
+| FRR link/install | Not reached |
+| ELF load under qemu | Not reached |
+| Daemon startup / target kernel / EdgeOS | Not reached |
+
+No CPU, ABI or glibc failure was observed before this build-system blocker; that does not prove the
+rest of the build is free of such issues. FRR 10.7.1's `lib/vty.c` references
 `VTYSH_READ`, `VTYSH_WRITE` and `VTYSH_SERV` outside the `#ifdef VTYSH` block, and `vtysh_flush` is
 declared but not defined, when configured with `--disable-vtysh`. The exact compiler error is in
 [`evidence/evpn-mips/blocker.txt`](evidence/evpn-mips/blocker.txt). Enabling vtysh would require
@@ -348,6 +410,68 @@ The spike did **not** reach a FRR daemon ELF, qemu loading, daemon startup, netl
 EdgeOS compatibility. No instruction-set, endianness, ABI or glibc symbol-version failure was observed
 before the vtysh blocker. The cross kernel headers are 4.9.25, not the target 4.14.54 headers; that is a
 userspace build limitation, not a qualification.
+
+### 10.1 Resume details
+
+The next agent can resume from
+[`test/research/evpn-mips-spike.sh`](../../test/research/evpn-mips-spike.sh) and
+[`evidence/evpn-mips/`](evidence/evpn-mips/). The successful stages were:
+
+1. **Target/toolchain.** Debian 9.13 amd64 container with `mipsel-linux-gnu-gcc` 6.3.0, sysroot `/`,
+   glibc 2.24-10 in `/usr/mipsel-linux-gnu/lib`, cross kernel headers 4.9.25, CMake 3.31.6 prebuilt,
+   Python 3.5, autoconf 2.69, automake 1.15 and libtool 2.4.6. Cross-built objects are `ELF32`,
+   two's-complement little-endian, `MIPS R3000`, MIPS32 rel2.
+2. **Dependencies.** pcre2 10.42
+   (`sha256 c33b418e3b936ee3153de2c61cc638e7e4fe3156022a5c77d0711bcbb9d64f1f`), json-c 0.12.1
+   (`sha256 989e09b99ded277a0a651cd18b81fcb76885fea08769d7a21b6da39fb8a34816`; configure with
+   `ac_cv_func_malloc_0_nonnull=yes ac_cv_func_realloc_0_nonnull=yes` to avoid cross-detected
+   `rpl_malloc`/`rpl_realloc`), libyang 3.13.6
+   (`sha256 5cd5018f39c830f97d70616c003990287ce5e820ae2792763a49e2a1f63af8d6`,
+   `ENABLE_LYD_PRIV=ON`), all installed under `/usr/mipsel-linux-gnu`. The prebuilt CMake is
+   `sha256 5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf`.
+3. **FRR.** Tag `frr-10.7.1`, commit `f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1`; `./bootstrap.sh`
+   in the source tree; configure and make **must be out-of-tree**.
+4. **Configure invocation.** The exact successful run is line 1 of
+   [`evidence/evpn-mips/logs/frr-configure.log`](evidence/evpn-mips/logs/frr-configure.log). It is
+   equivalent to:
+
+   ```bash
+   cd "$FRR_BUILD_DIR" && \
+     PKG_CONFIG_LIBDIR=/usr/mipsel-linux-gnu/lib/pkgconfig \
+     LDFLAGS=-L/usr/mipsel-linux-gnu/lib CPPFLAGS=-I/usr/mipsel-linux-gnu/include \
+     "$FRR_SRC/configure" --host=mipsel-linux-gnu --build=x86_64-linux-gnu \
+       --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+       --sbindir=/usr/lib/frr --libdir=/usr/lib/mipsel-linux-gnu \
+       --disable-vtysh --disable-capabilities --disable-doc --disable-watchfrr \
+       --disable-mgmtd --disable-ospfapi --disable-ospfd --disable-ospf6d \
+       --disable-ripd --disable-ripngd --disable-isisd --disable-pimd \
+       --disable-pbrd --disable-nhrpd --disable-ldpd --disable-eigrpd \
+       --disable-babeld --disable-vrrpd --disable-bfdd --disable-pathd \
+       --disable-fabricd --disable-protobuf --with-crypto=internal
+   ```
+
+5. **Compile failure.** `make -j"$(nproc)"` stops at `lib/vty.lo` with:
+
+   ```
+   lib/vty.c:154:13: error: 'VTYSH_READ' undeclared (first use in this function)
+   lib/vty.c:2933:7: error: 'VTYSH_READ' undeclared (first use in this function)
+   lib/vty.c:2934:7: error: 'VTYSH_WRITE' undeclared (first use in this function)
+   lib/vty.c:2974:7: error: 'VTYSH_SERV' undeclared (first use in this function)
+   lib/vty.c:101:12: warning: 'vtysh_flush' used but never defined
+   make[1]: *** [lib/vty.lo] Error 1
+   ```
+
+   Root cause: `lib/vty.c` defines `VTYSH_SERV/READ/WRITE` inside `#ifdef VTYSH` (lines 68-71) but
+   uses them outside the guard; `vtysh_flush` is declared but not defined when vtysh is disabled.
+   Resolve by enabling vtysh and cross-building readline/ncurses for mipsel, or by a minimal upstream
+   build fix. This is a build-system blocker, not evidence of a CPU/ABI/glibc incompatibility.
+6. **ABI evidence.** The dependency libraries are `ELF32` LSB MIPS32 rel2; sizes and `NEEDED` entries
+   are in [`evidence/evpn-mips/elf/cross-dependencies.txt`](evidence/evpn-mips/elf/cross-dependencies.txt).
+   The compiler's `-print-sysroot` is `/`; `libc.so.6` resolves to
+   `/usr/mipsel-linux-gnu/lib/libc.so.6` with glibc 2.24-10.
+7. **Not reached.** FRR link/install, stripped daemon sizes, `readelf --version-info` GLIBC symbol
+   audit, qemu ELF/startup, daemon netlink interaction and EdgeOS compatibility. Those are the
+   next-milestone gates, not passes.
 
 ## 11. External dataplane interface assessment
 
@@ -365,8 +489,12 @@ local type 2/3 routes can be originated.
 
 The FPM netlink stream is a one-way export with an inbound route-notification path; it is not a
 bidirectional EVPN dataplane protocol. ZAPI is an internal daemon protocol, not a stable external
-contract. No existing supported interface provides the required local-MAC-to-control-plane and
-control-plane-to-FDB round trip without a custom agent.
+contract. Within the investigated FRR 10.7.1 interfaces and versions, no existing supported interface
+provides the required local-MAC-to-control-plane and control-plane-to-FDB round trip without a custom
+agent. This is not a claim that every possible external dataplane architecture is impossible: a future
+FRR API, a different FRR version, a different implementation, or a purpose-built agent could be
+engineered. Those remain separate options; only option C as "use one of these existing interfaces
+without a custom agent" is not viable.
 
 ## 12. Engineering disposition
 
@@ -374,7 +502,7 @@ control-plane-to-FDB round trip without a custom agent.
 |---|---|
 | **A. Native FRR bgpd+zebra on EdgeOS** | Smallest protocol surface: FRR's own EVPN/Zebra path, no custom agent. The x86 lab fabric works. The MIPS build is not complete: the upstream `--disable-vtysh` build dependency is the concrete blocker; enabling vtysh needs readline/ncurses. Memory/flash and EdgeOS coexistence remain unmeasured |
 | **B. Native FRR with isolated routing-state ownership** | Same protocol surface as A, but requires an explicit ownership boundary and lifecycle/packaging design. The target has no VRF in the shipped configuration, so isolation cannot rely on a VRF. Attractive only after A's build and ownership model are resolved |
-| **C. External FRR using an existing supported dataplane interface** | Ruled out by section 11: FPM exports L2 state but does not accept local MAC/FDB intents; dplane is in-process; ZAPI is internal. No existing interface gives bidirectional semantics |
+| **C. External FRR using an existing supported dataplane interface** | Not viable with the investigated FRR 10.7.1 interfaces: FPM exports L2 state but does not accept local MAC/FDB intents; dplane is in-process; ZAPI is internal. This is scoped to those interfaces/versions, not a claim that all external architectures are impossible |
 | **D. External FRR plus a custom local agent** | Technically possible via ZAPI, but the agent would own local MAC learning, FDB synchronization, type 2/3 withdrawal/replay, reconnect/restart, partial `master self` failure recovery, interface delete/recreate and dual-writer protection. It is a substantial new dataplane implementation, not glue; not selected or implemented |
 | **E. Another existing BGP EVPN implementation** | GoBGP 3.37.0 interoperates as an independent control plane in the lab, but it is not a full VTEP and has no measured MIPS build, RSS or flash data. It does not remove the dataplane/ownership work and is not demonstrably smaller |
 
@@ -383,7 +511,7 @@ native feasibility yet. The next bounded step is to resolve the MIPS vtysh build
 readline/ncurses, or fix the upstream `--disable-vtysh` build path), produce stripped `zebra`/`bgpd`,
 and run qemu ELF/startup checks. Only then should a separately authorized hardware session measure
 RSS/flash, module interaction and coexistence with the EdgeOS Quagga-family stack. Do not start D as
-the default; C is not viable with the existing interfaces.
+the default; option C is not viable with the investigated existing interfaces.
 
 ## 13. Reference resource measurements
 
@@ -445,7 +573,10 @@ docker run --rm -v "$PWD:$PWD" -w "$PWD" \
 ```
 
 The reference fabric result is **38 PASS, 0 FAIL, 2 INFO**; the interop control is **19 PASS, 0 FAIL,
-1 INFO**; the MIPS spike is **7 PASS, 1 FAIL** (the concrete build blocker). The FRR evidence directory
+1 INFO**; the MIPS spike is **7 PASS, 1 FAIL** (the concrete build blocker). `INFO` entries are
+observations, not passes: the reference fabric's two are the absence of a graceful-restart capability
+and x86_64 resource data; the interop entry is the independence statement. The MIPS 7 PASS are
+dependency/configure steps; no FRR daemon binary was produced. The FRR evidence directory
 contains `results.tsv`, `summary.txt`, `run.env`, `topology.txt`, BGP/FDB/netlink text and capture
 texts. No binary pcaps are committed.
 

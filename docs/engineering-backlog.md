@@ -624,12 +624,16 @@ vtysh requires cross-building readline/ncurses. No FRR daemon binary, qemu load,
 measurement or EdgeOS coexistence test exists.
 
 **Technical significance.** Native or isolated FRR is the smallest protocol surface: it uses FRR's
-existing EVPN/Zebra dataplane path and needs no custom agent. The external-interface research rules
-out option C (external FRR via an existing interface): FPM exports L2 FDB state but accepts only route
-notifications inbound, and ZAPI is an internal protocol requiring a custom client. Option D (custom
-agent) would own local MAC learning, FDB synchronization, withdrawal/replay, reconnect and partial
-`master self` failure recovery; it is not a small integration. The remaining uncertainty is the
-embedded build/resource envelope and the ownership boundary with the EdgeOS Quagga-family stack.
+existing EVPN/Zebra dataplane path and needs no custom agent. The external-interface research does not
+find a viable option C that relies only on the investigated FRR 10.7.1 interfaces (FPM,
+`dplane_fpm_nl`, ZAPI) without a custom agent: FPM exports L2 FDB state but accepts only route
+notifications inbound, and ZAPI is an internal protocol requiring a custom client. This is scoped to
+those interfaces and versions, not a claim that every possible external architecture is impossible.
+Option D (custom agent) would own local MAC learning, FDB synchronization, withdrawal/replay, reconnect
+and partial `master self` failure recovery; it is not a small integration. The remaining uncertainty is
+the embedded build/resource envelope and the ownership boundary with the EdgeOS Quagga-family stack.
+The roadmap identifies native MIPS FRR execution and resource characterization as the next research
+milestone.
 
 **Proposed validation methodology.**
 

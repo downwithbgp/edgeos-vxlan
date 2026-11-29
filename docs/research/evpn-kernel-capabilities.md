@@ -528,11 +528,16 @@ FRR dependency column:
 The namespace fabric produced type 3 and type 2 routes with IPv6 VTEP next hops, dynamic all-zero
 flood lists, remote MAC installs, IPv6 ND, known unicast, TCP, UDP, broadcast, unknown unicast,
 multicast, VNI isolation, VTEP arrival/withdrawal, MAC mobility, and bgpd restart. Reference result:
-**38 PASS, 0 FAIL, 2 INFO**.
+**38 PASS, 0 FAIL, 2 INFO**. The two INFO entries are observations (absence of a graceful-restart
+capability and x86_64 resource data), not passes.
 
-The GoBGP 3.37.0 interoperability control exchanged type 2/3 routes bidirectionally with FRR and drove
-FRR's FDB; VTEP D's dataplane was plain Linux with manual FDB entries. Result: **19 PASS, 0 FAIL,
-1 INFO**. This is not a full independent VTEP implementation.
+The FRR VTEPs' own type 2 routes were MAC-only; the GoBGP interoperability control used a MAC/IP type 2,
+which FRR imported. This proves import of a MAC/IP route, not FRR's own MAC/IP origination or ARP/ND
+synchronization. The GoBGP 3.37.0 control exchanged type 2/3 routes bidirectionally with FRR; FRR
+imported them and its Zebra programmed the FDB. VTEP D's dataplane was plain Linux with manual FDB
+entries. Result: **19 PASS, 0 FAIL,
+1 INFO**. The INFO entry is the independence statement, not a pass. This is not a full independent VTEP
+implementation.
 
 The bounded MIPS spike cross-built pcre2, json-c and libyang 3.13.6 for `mipsel-linux-gnu`/glibc 2.24
 and configured FRR 10.7.1 out-of-tree. It stopped at an upstream build dependency: with
@@ -542,9 +547,12 @@ evidence was produced. This is a build-system blocker, not an instruction-set/AB
 
 The external-interface assessment found that FPM/`dplane_fpm_nl` exports L2 FDB/MAC state but accepts
 only `RTM_NEWROUTE` inbound, `fpm.proto` is route-only, the dplane provider API is in-process, and ZAPI
-is an internal protocol requiring a custom client. External FRR via an existing interface (option C) is
-therefore not viable without a custom local agent (option D). Native/isolated FRR remains the smallest
-maintainable architecture if the MIPS build and EdgeOS ownership boundary are resolved.
+is an internal protocol requiring a custom client. Within the investigated FRR 10.7.1 interfaces,
+option C is not viable without a custom local agent (option D); this is scoped to those interfaces and
+versions, not a claim that every possible external architecture is impossible. Native/isolated FRR
+remains the smallest maintainable architecture if the MIPS build and EdgeOS ownership boundary are
+resolved. The roadmap identifies native MIPS FRR execution and resource characterization as the next
+research milestone.
 
 These are later results and do not rewrite the Phase I claims above. All target-kernel statements remain
 source-level (**I**); no ER-X hardware or 4.14 runtime was used.
