@@ -1,0 +1,246 @@
+=== BGP UPDATE summary ===
+1	0.000000000	2		1
+3	0.057595000	2		1
+5	4.462624000	2	1020010db8000100000000000000000002
+7	4.516420000	2	1020010db8000100000000000000000002
+9	10.066216000	2		1
+11	10.120474000	2		1
+13	14.480047000	2,2	1020010db8000100000000000000000002,1020010db8000100000000000000000002
+15	14.534031000	2,2	1020010db8000100000000000000000002,1020010db8000100000000000000000002
+=== EVPN NLRI decode ===
+Frame 1: 253 bytes on wire (2024 bits), 253 bytes captured (2024 bits)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_UNREACH_NLRI
+            Type Code: MP_UNREACH_NLRI (15)
+            Withdrawn Routes
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+Frame 3: 253 bytes on wire (2024 bits), 253 bytes captured (2024 bits)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_UNREACH_NLRI
+            Type Code: MP_UNREACH_NLRI (15)
+            Withdrawn Routes
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+Frame 5: 304 bytes on wire (2432 bits), 304 bytes captured (2432 bits)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::2
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+Frame 7: 308 bytes on wire (2464 bits), 308 bytes captured (2464 bits)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::2
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+Frame 9: 284 bytes on wire (2272 bits), 284 bytes captured (2272 bits)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_UNREACH_NLRI
+            Type Code: MP_UNREACH_NLRI (15)
+            Withdrawn Routes
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+Frame 11: 284 bytes on wire (2272 bits), 284 bytes captured (2272 bits)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_UNREACH_NLRI
+            Type Code: MP_UNREACH_NLRI (15)
+            Withdrawn Routes
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+Frame 13: 440 bytes on wire (3520 bits), 440 bytes captured (3520 bits)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::2
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::2
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+Frame 15: 448 bytes on wire (3584 bits), 448 bytes captured (3584 bits)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::2
+                EVPN NLRI: Inclusive Multicast Route
+                    Route Type: Inclusive Multicast Route (3)
+Border Gateway Protocol - UPDATE Message
+    Type: UPDATE Message (2)
+    Withdrawn Routes Length: 0
+        Path Attribute - MP_REACH_NLRI
+            Type Code: MP_REACH_NLRI (14)
+            Next hop: 2001:db8:1::2
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+                EVPN NLRI: MAC Advertisement Route
+                    Route Type: MAC Advertisement Route (2)
+
+=== PMSI / VXLAN / route-target decode ===
+    Encapsulation type: Ethernet (1)
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+    Encapsulation type: Ethernet (1)
+    Encapsulation type: Ethernet (1)
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+    Encapsulation type: Ethernet (1)
+    Encapsulation type: Ethernet (1)
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                Encapsulation: VXLAN Encapsulation [Transitive Opaque]
+                    Subtype (Opaque): Encapsulation (0x0c)
+                    Tunnel type: VXLAN Encapsulation (8)
+                Route Target: 65002:100 [Transitive 2-Octet AS-Specific]
+                    Subtype (AS2): Route Target (0x02)
+    Encapsulation type: Ethernet (1)
+    Encapsulation type: Ethernet (1)
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                Route Target: 65002:100 [Transitive 2-Octet AS-Specific]
+                    Subtype (AS2): Route Target (0x02)
+                Encapsulation: VXLAN Encapsulation [Transitive Opaque]
+                    Subtype (Opaque): Encapsulation (0x0c)
+                    Tunnel type: VXLAN Encapsulation (8)
+    Encapsulation type: Ethernet (1)
+    Encapsulation type: Ethernet (1)
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+    Encapsulation type: Ethernet (1)
+    Encapsulation type: Ethernet (1)
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+    Encapsulation type: Ethernet (1)
+    Encapsulation type: Ethernet (1)
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                Encapsulation: VXLAN Encapsulation [Transitive Opaque]
+                    Subtype (Opaque): Encapsulation (0x0c)
+                    Tunnel type: VXLAN Encapsulation (8)
+                Route Target: 65002:100 [Transitive 2-Octet AS-Specific]
+                    Subtype (AS2): Route Target (0x02)
+        Path Attribute - PMSI_TUNNEL_ATTRIBUTE
+            Type Code: PMSI_TUNNEL_ATTRIBUTE (22)
+            Tunnel Type: Ingress Replication (6)
+                Tunnel type ingress replication IP end point: 2001:db8:1::2
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                Encapsulation: VXLAN Encapsulation [Transitive Opaque]
+                    Subtype (Opaque): Encapsulation (0x0c)
+                    Tunnel type: VXLAN Encapsulation (8)
+                Route Target: 65002:100 [Transitive 2-Octet AS-Specific]
+                    Subtype (AS2): Route Target (0x02)
+    Encapsulation type: Ethernet (1)
+    Encapsulation type: Ethernet (1)
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                Route Target: 65002:100 [Transitive 2-Octet AS-Specific]
+                    Subtype (AS2): Route Target (0x02)
+                Encapsulation: VXLAN Encapsulation [Transitive Opaque]
+                    Subtype (Opaque): Encapsulation (0x0c)
+                    Tunnel type: VXLAN Encapsulation (8)
+        Path Attribute - PMSI_TUNNEL_ATTRIBUTE
+            Type Code: PMSI_TUNNEL_ATTRIBUTE (22)
+            Tunnel Type: Ingress Replication (6)
+                Tunnel type ingress replication IP end point: 2001:db8:1::2
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                    Route Distinguisher: 00010a0000020002 (10.0.0.2:2)
+                    Ethernet Tag ID: 0
+                Route Target: 65002:100 [Transitive 2-Octet AS-Specific]
+                    Subtype (AS2): Route Target (0x02)
+                Encapsulation: VXLAN Encapsulation [Transitive Opaque]
+                    Subtype (Opaque): Encapsulation (0x0c)
+                    Tunnel type: VXLAN Encapsulation (8)
+    Encapsulation type: Ethernet (1)

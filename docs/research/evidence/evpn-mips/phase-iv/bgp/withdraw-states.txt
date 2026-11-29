@@ -1,0 +1,101 @@
+=== BEFORE: MIPS EVPN ===
+BGP table version is 12, local router ID is 10.0.0.1
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.0.0.2:2
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[2001:db8:200::1]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[fe80::ff:fe00:101]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [3]:[0]:[128]:[2001:db8:1::2]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+
+Displayed 4 out of 4 total prefixes
+--- action: ten-n down (type 2 withdraw)
+BGP table version is 15, local router ID is 10.0.0.1
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.0.0.2:2
+ *>  [3]:[0]:[128]:[2001:db8:1::2]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+
+Displayed 1 out of 1 total prefixes
+--- action: type 2 restored
+BGP table version is 18, local router ID is 10.0.0.1
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.0.0.2:2
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[2001:db8:200::1]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[fe80::ff:fe00:101]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [3]:[0]:[128]:[2001:db8:1::2]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+
+Displayed 4 out of 4 total prefixes
+--- action: vxlan100 down (type 3 withdraw)
+No prefixes displayed, 0 exist
+--- action: type 3 restored
+BGP table version is 26, local router ID is 10.0.0.1
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.0.0.2:2
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[2001:db8:200::1]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [2]:[0]:[48]:[02:00:00:00:01:01]:[128]:[fe80::ff:fe00:101]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+ *>  [3]:[0]:[128]:[2001:db8:1::2]
+                    2001:db8:1::2                          0 65002 i
+                    RT:65002:100 ET:8
+
+Displayed 4 out of 4 total prefixes

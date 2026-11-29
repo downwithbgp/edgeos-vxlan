@@ -1,0 +1,11 @@
+# EdgeOS 3.0.1 ER-e50 target artifacts inspected for ABI evidence
+# firmware: EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407
+
+9d7ca334562a333de391f7b0337ddbfe223229055dc2adf00c56ac1d4b12d770  bin/busybox
+ee7e16d652d1c6ad490a8c5405a7196cd7081c541e6f81f6ed45e4987acf14ae  bin/bash
+a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15  sbin/ip
+31c56f9c93c67384756c5542f47d2a648fb4949a1909ce2fc3a5c6eabfccbcb4  sbin/bridge
+f4017991e5b8829b7fe6738720fb71c1df41f412c02e55af7f48ef894849f385  usr/sbin/bgpd
+5af665dd3f22e7673fe2c6d9869238e8ec813fb42ed4daa3944eb7c177a0d18b  usr/sbin/nsm
+d5cdb4b9a313104a4bb919b12818d086b232d2bc9bdabb02054cff3ec34380aa  usr/sbin/ribd
+f134dc8587525cbc826fb693bc35317f4902aa3154301b14eba7a5fdca9b4da6  usr/sbin/imish

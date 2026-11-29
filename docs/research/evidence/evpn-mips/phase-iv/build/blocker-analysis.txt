@@ -1,0 +1,11 @@
+== Reproduced blocker ==
+FRR commit: f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1
+
+configure: --disable-vtysh
+
+Errors:
+524:/lab/build/frr-src/lib/vty.c:154:13: error: 'VTYSH_READ' undeclared (first use in this function)
+529:/lab/build/frr-src/lib/vty.c:2933:7: error: 'VTYSH_READ' undeclared (first use in this function)
+532:/lab/build/frr-src/lib/vty.c:2934:7: error: 'VTYSH_WRITE' undeclared (first use in this function)
+536:/lab/build/frr-src/lib/vty.c:2974:7: error: 'VTYSH_SERV' undeclared (first use in this function)
+541:/lab/build/frr-src/lib/vty.c:101:12: warning: 'vtysh_flush' used but never defined

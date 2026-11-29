@@ -1,0 +1,16 @@
+[global.config]
+  as = 65003
+  router-id = "10.0.0.3"
+  port = 179
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "2001:db8:3::1"
+    peer-as = 65001
+  [neighbors.transport.config]
+    local-address = "2001:db8:3::2"
+  [[neighbors.afi-safis]]
+    [neighbors.afi-safis.config]
+      afi-safi-name = "ipv6-unicast"
+  [[neighbors.afi-safis]]
+    [neighbors.afi-safis.config]
+      afi-safi-name = "l2vpn-evpn"

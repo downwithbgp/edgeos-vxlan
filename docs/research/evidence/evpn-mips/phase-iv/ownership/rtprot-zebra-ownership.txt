@@ -1,0 +1,10 @@
+=== before zebra ===
+blackhole 198.51.100.0/24
+blackhole 2001:db8:99::/64 dev lo metric 1024 pref medium
+=== after zebra start ===
+blackhole 198.51.100.0/24
+blackhole 2001:db8:99::/64 dev lo metric 1024 pref medium
+=== zebra log ===
+=== after zebra stop ===
+blackhole 198.51.100.0/24
+blackhole 2001:db8:99::/64 dev lo metric 1024 pref medium

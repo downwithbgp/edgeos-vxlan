@@ -1,0 +1,136 @@
+Memory statistics for bgpd:
+System allocator statistics:
+  Total heap allocated:  6384 KiB
+  Holding block headers: 0 bytes
+  Used small blocks:     0 bytes
+  Used ordinary blocks:  6099 KiB
+  Free small blocks:     1496 bytes
+  Free ordinary blocks:  285 KiB
+  Ordinary blocks:       5
+  Small blocks:          70
+  Holding blocks:        0
+(see system documentation for 'mallinfo' for meaning)
+--- qmem libfrr ---
+Type                          : Current#   Size       Total     Max#  MaxBytes
+Buffer data                   :        1   4108        4108        3     12324
+Buffer                        :        5     12          68        5        68
+Host config                   :        6 variable       224        6       232
+Command Argument Name         :     2649 variable     36124     2653     36188
+Command Argument              :        2 variable        24        6       112
+Command Token Help            :    10193 variable    137748    10197    137812
+Command Token Text            :    10193 variable    294772    10197    294988
+Command Tokens                :    14446     56      870536    14450    870776
+Lexer token (temporary)       :        0 variable         0        2        56
+RCU thread                    :        2    104         216        2       216
+POSIX sync primitives         :        4 variable       176        4       176
+FRR POSIX Thread              :        4 variable       384        4       384
+Graph Node                    :    16943     16      339908    16945    339948
+Graph                         :       44      4         536       45       548
+Hash Index                    :      104 variable    200448      108    200496
+Hash Bucket                   :     2670     16       53456     2677     53604
+Hash                          :      207 variable      6572      215      6796
+ID Number Allocator Page      :        1    140         140        1       140
+ID Number Allocator Subdirectory:        1    512         516        1       516
+ID Number Allocator Directory :        1    512         516        1       516
+ID Number Allocator Name      :        1     25          28        1        28
+ID Number Allocator           :        1   1040        1044        1      1044
+Connected                     :        4     32         144        4       144
+Interface                     :        3    200         612        3       612
+Link Node                     :      157     12        1916      289      3572
+Link List                     :       41     24        1188       48      1400
+Link State Database           :        1    304         308        1       308
+Bitfield memory               :        2 variable     10248        2     10248
+Temporary memory              :       20 variable       264       23       388
+Nexthop                       :        3    124         372        3       372
+Northbound Config             :        2      8          24        2        24
+Northbound Node               :      332   1128      375824      332    375824
+Prefix                        :        4     56         240        4       240
+Ring buffer                   :        6 variable    294984        6    294984
+Skiplist Counters             :        2     68         136        2       136
+Skip Node                     :        2     80         168        2       168
+Skip List                     :        2     32          72        2        72
+Socket union                  :        4    128         528        4       528
+Stream FIFO                   :        6     40         272        6       272
+Stream                        :       30 variable    447976       40    579112
+Route node                    :     1010    104      109080     1010    109080
+Route table                   :      150     52        7816      150      7816
+Thread epoll events           :        8     40         352        9       396
+Thread stats                  :       25     56        1500       25      1500
+Thread Poll Info              :        6   4096       24600        6     24600
+Thread master                 :       12 variable     62280       12     62280
+Thread                        :       19     88        1756       19      1756
+Typed-heap array              :        1    288         292        1       292
+Typed-hash bucket             :       15 variable      9140       15      9140
+Vector index                  :    33977 variable    542924    33981    543028
+Vector                        :    33977     20      681372    33981    681452
+VRF bit-map                   :        0      8           0        4        48
+VRF                           :        1    160         164        1       164
+VTY server                    :        1     20          20        1        20
+VTY                           :        2 variable     50840        2     50840
+Work queue name string        :        3 variable        76        3        76
+Work queue item               :        0     12           0        1        12
+Work queue                    :        3     80         252        3       252
+YANG module                   :        8     28         224        8       224
+Redistribution instance IDs   :        0      2           0        8        96
+Zclient                       :        3   2080        6252        3      6252
+log thread-local buffer       :        2  21264       42536        2     42536
+--- qmem Native message allocations ---
+Type                          : Current#   Size       Total     Max#  MaxBytes
+--- qmem logging subsystem ---
+Type                          : Current#   Size       Total     Max#  MaxBytes
+log file name                 :        1     22          28        1        28
+log file target               :        1     44          44        1        44
+--- qmem bgpd ---
+Type                          : Current#   Size       Total     Max#  MaxBytes
+BGP EVPN instance information :        1     92          92        1        92
+BGP Peer pthread Mutex        :        1     24          28        1        28
+BGP Peer pthread Conditional  :        1     48          52        1        52
+Peer KeepAlive Timer          :        2     12          24        2        24
+BGP-LS instance               :        1     64          68        1        68
+Mac Hash Entry Intf String    :        3 variable        36        4        48
+Mac Hash Entry                :        3     12          36        3        36
+BGP BP install node           :        0     16           0        1        20
+BGP EVPN MH Information       :        1     32          36        1        36
+BGP LABELS                    :        1     48          52        1        52
+BGP own address               :        2     64         136        2       136
+BGP peer update interface     :        2      7          24        2        24
+BGP nexthop                   :        3    184         564        3       564
+community-list handler        :        1     60          60        1        60
+extcommunity str              :        2    131         264        2       264
+extcommunity val              :        2 variable        40        3        68
+extcommunity                  :        2     20          40        3        68
+BGP adj out                   :     2010     48      104528     2010    104528
+BGP synchronise               :        4     24         112        4       112
+BGP adv                       :        0     32           0       10       360
+BGP adv attr                  :        0     20           0        6       128
+BGP connected                 :        2      4          24        2        24
+BGP extra info for EVPN       :     1004     32       36144     1004     36144
+BGP ancillary route info      :     1005     40       44228     1005     44228
+BGP route                     :     1005     96      100500     1005    100500
+BGP node                      :     1009     88       92828     1009     92828
+BGP table                     :      134     56        8048      134      8048
+BGP aspath str                :        2 variable        72        3       108
+BGP aspath segment data       :        2 variable        24        4        56
+BGP aspath seg                :        2     12          24        3        36
+BGP aspath                    :        2     28          56        3        84
+BGP attribute extra           :        1     64          68        3       204
+BGP attribute                 :        5    200        1020        6      1224
+BGP packet                    :        4     28         112        5       148
+BGP update subgroup           :        4    176         720        4       720
+BGP update group              :        4     80         336        4       336
+BGP peer af                   :        4     44         176        4       176
+BGP peer hostname             :       10 variable       200       11       220
+BGP peer connection           :        7    280        1988        7      1988
+BGP peer                      :        7  22656      158620        7    158620
+BGP listen socket details     :        2    144         296        2       296
+BGP Name data                 :        4 variable        56        4        56
+BGP instance                  :        1  11640       11644        1     11644
+BGP Martian Addr Intf String  :        2      7          24        2        24
+BGP PBR Context               :        1     16          20        1        20
+BGP MetaQ                     :        4 variable        56        4        56
+BGP interface context         :        3      4          36        3        36
+--- qmem rfapi ---
+Type                          : Current#   Size       Total     Max#  MaxBytes
+RFAPI Import Table            :        1    168         172        1       172
+RFAPI Generic                 :        1    192         196        1       196
+NVE Configuration             :        1   1992        1996        1      1996

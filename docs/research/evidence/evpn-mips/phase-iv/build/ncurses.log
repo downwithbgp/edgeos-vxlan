@@ -1,0 +1,876 @@
+checking for ggrep... no
+checking for grep... grep
+checking for egrep... grep -E
+Configuring NCURSES 6.4 ABI 6 (Sun Nov 29 14:26:45 UTC 2026)
+checking for package version... 6.4
+checking for package patch date... 20221231
+checking build system type... x86_64-pc-linux-gnu
+checking host system type... mipsel-unknown-linux-gnu
+checking target system type... mipsel-unknown-linux-gnu
+Configuring for linux-gnu
+checking for fgrep... grep -F
+checking for prefix... /usr/mipsel-linux-gnu
+checking for mipsel-linux-gnu-gnatgcc... no
+checking for mipsel-linux-gnu-gcc... mipsel-linux-gnu-gcc
+checking for C compiler default output... a.out
+checking whether the C compiler works... yes
+checking whether we are cross compiling... yes
+checking for executable suffix...
+checking for object suffix... o
+checking whether we are using the GNU C compiler... yes
+checking whether mipsel-linux-gnu-gcc accepts -g... yes
+checking version of mipsel-linux-gnu-gcc... 6.3.0
+checking if this is really Intel C compiler... no
+checking if this is really Clang C compiler... no
+checking for mipsel-linux-gnu-gcc option to accept ANSI C... none needed
+checking $CFLAGS variable... ok
+checking $CC variable... ok
+checking how to run the C preprocessor... mipsel-linux-gnu-gcc -E
+checking whether mipsel-linux-gnu-gcc needs -traditional... no
+checking whether mipsel-linux-gnu-gcc understands -c and -o together... yes
+checking if you want to ensure bool is consistent with C++... yes
+checking for mipsel-linux-gnu-g++... mipsel-linux-gnu-g++
+checking whether we are using the GNU C++ compiler... yes
+checking whether mipsel-linux-gnu-g++ accepts -g... yes
+checking if mipsel-linux-gnu-g++ works... yes
+checking version of mipsel-linux-gnu-g++... 6.3.0
+checking if you want to build C++ binding and demo... yes
+checking if you want to build with Ada... yes
+checking if you want to install terminal database... yes
+checking if you want to install manpages... no
+checking if you want to build programs such as tic... no
+checking if you want to build test-programs... no
+checking if you wish to install curses.h... yes
+checking for mawk... mawk
+checking for a BSD compatible install... /usr/bin/install -c
+checking for lint... no
+checking for cppcheck... no
+checking for splint... no
+checking whether ln -s works... yes
+checking if ln -s -f options work... yes
+checking for long file names... yes
+checking if you want to use pkg-config... yes
+checking for mipsel-linux-gnu-pkg-config... /usr/bin/mipsel-linux-gnu-pkg-config
+checking for /usr/bin/mipsel-linux-gnu-pkg-config library directory... /usr/mipsel-linux-gnu/lib/pkgconfig
+checking if we should install .pc files for /usr/bin/mipsel-linux-gnu-pkg-config... no
+checking if we should assume mixed-case filenames... auto
+checking if filesystem supports mixed-case filenames... yes
+checking whether make sets ${MAKE}... yes
+checking for ".PHONY" make-support... yes
+checking for exctags... no
+checking for ctags... no
+checking for exetags... no
+checking for etags... no
+checking for ctags... no
+checking for etags... no
+checking for makeflags variable...
+checking for mipsel-linux-gnu-ranlib... mipsel-linux-gnu-ranlib
+checking for mipsel-linux-gnu-ld... mipsel-linux-gnu-ld
+checking for mipsel-linux-gnu-ar... mipsel-linux-gnu-ar
+checking for mipsel-linux-gnu-nm... mipsel-linux-gnu-nm
+checking for mipsel-linux-gnu-ar... (cached) mipsel-linux-gnu-ar
+checking for options to update archives... -curvU
+checking if you have specified an install-prefix...
+checking for gcc... gcc
+checking for native build C compiler... gcc
+checking for native build C preprocessor... ${BUILD_CC} -E
+checking for native build C flags...
+checking for native build C preprocessor-flags...
+checking for native build linker-flags...
+checking for native build linker-libraries...
+checking if the build-compiler "gcc" works... yes
+checking if libtool -version-number should be used... yes
+checking if you want to build libraries with libtool... no
+checking if you want to build shared libraries... yes
+checking if you want to build static libraries... no
+checking if you want to build debug libraries... no
+checking if you want to build profiling libraries... no
+checking if you want to build C++ shared libraries... no
+checking for specified models...  shared
+checking for default model... shared
+checking if you want to have a library-prefix... auto
+checking for PATH separator... :
+checking if you want to build a separate terminfo library... yes
+checking if you want to build a separate tic library... no
+checking for default loader flags...
+checking if rpath option should be used... no
+checking if shared libraries should be relinked during install... yes
+checking if release/abi version should be used for shared libs... auto
+checking which mipsel-linux-gnu-gcc option to use... -fPIC
+checking if current CFLAGS link properly... yes
+checking if versioned-symbols file should be used... no
+checking if you want to link with the GPM mouse library... maybe
+checking for gpm.h... no
+checking if you want to use PCRE2 for regular-expressions... no
+checking if you want to disable library suffixes... no
+checking if you want to disable extra LDFLAGS for package-scripts... no
+checking if you wish to append extra suffix to header/library paths...
+checking if you wish to install ncurses overwriting curses... no
+checking if external terminfo-database is used... yes
+checking which terminfo source-file will be installed... ${top_srcdir}/misc/terminfo.src
+checking whether to use hashed database instead of directory/tree... no
+checking for list of fallback descriptions...
+checking for mipsel-linux-gnu-tic... no
+checking for tic... tic
+checking for mipsel-linux-gnu-infocmp... no
+checking for infocmp... infocmp
+checking if you want modern xterm or antique... xterm-new
+checking if xterm backspace sends BS or DEL... BS
+configure: WARNING: expected --with-xterm-kbs=DEL for linux-gnu
+checking for list of terminfo directories... /usr/mipsel-linux-gnu/share/terminfo
+checking for default terminfo directory... /usr/mipsel-linux-gnu/share/terminfo
+checking if big-core option selected... no
+checking if big-strings option selected... yes
+checking if you want termcap-fallback support... no
+checking if ~/.terminfo is wanted... yes
+checking if you want to permit root to use ncurses environment variables... yes
+checking if you want to permit setuid programs to access all files... yes
+checking for unistd.h... yes
+checking for remove... yes
+checking for unlink... yes
+checking for link... yes
+checking for symlink... yes
+checking if tic should use symbolic links... no
+checking if tic should use hard links... yes
+checking if you want broken-linker support code... no
+checking if tputs should process BSD-style prefix padding... no
+checking if the POSIX test-macros are already defined... no
+checking if this is the GNU C library... yes
+checking if _DEFAULT_SOURCE can be used as a basis... yes
+checking if _XOPEN_SOURCE=600 works with _DEFAULT_SOURCE... yes
+checking if _XOPEN_SOURCE really is set... yes
+checking if SIGWINCH is defined... yes
+checking for nl_langinfo and CODESET... yes
+checking if you want wide-character code... yes
+checking for wchar.h... yes
+checking for wctype.h... yes
+checking if wchar.h can be used as is... yes
+checking if wcwidth agrees graphics are single-width... unknown
+checking for putwc... yes
+checking for btowc... yes
+checking for wctob... yes
+checking for wmemchr... yes
+checking for mbtowc... yes
+checking for wctomb... yes
+checking for mblen... yes
+checking for mbrlen... yes
+checking for mbrtowc... yes
+checking for wcsrtombs... yes
+checking for mbsrtowcs... yes
+checking for wcstombs... yes
+checking for mbstowcs... yes
+checking if we must include wchar.h to declare mbstate_t... yes
+checking if we must include wchar.h to declare wchar_t... no
+checking if we must include wchar.h to declare wint_t... yes
+checking whether to enable _LP64 definition in curses.h... yes
+checking for special C compiler options needed for large files... no
+checking for _FILE_OFFSET_BITS value needed for large files... 64
+checking for _LARGE_FILES value needed for large files... no
+checking for _LARGEFILE_SOURCE value needed for large files... no
+checking for fseeko... yes
+checking whether to use struct dirent64... no
+checking if you want tparm not to use X/Open fixed-parameter list... yes
+checking if you want to enable wattr* macros... no
+checking for X11 rgb file... ${exec_prefix}/lib/X11/rgb.txt
+checking for type of bool... auto
+checking for alternate terminal capabilities file... Caps
+checking for type of chtype... uint32_t
+checking for type of ospeed... short
+checking for type of mmask_t... uint32_t
+checking for size CCHARW_MAX... 5
+checking for ANSI C header files... yes
+checking for sys/types.h... yes
+checking for sys/stat.h... yes
+checking for stdlib.h... yes
+checking for string.h... yes
+checking for memory.h... yes
+checking for strings.h... yes
+checking for inttypes.h... yes
+checking for stdint.h... yes
+checking for unistd.h... (cached) yes
+checking for signed char... yes
+checking size of signed char... 1
+checking if you want to use signed Boolean array in term.h... no
+checking for type of tparm args... intptr_t
+checking if RCS identifiers should be compiled-in... no
+checking format of man-pages... normal
+checking for manpage renaming... /lab/build/deps/ncurses/man/man_db.renames
+checking if manpage aliases will be installed... yes
+checking if manpage symlinks should be used... yes
+checking for manpage tbl... no
+checking if you want to build with function extensions... yes
+checking if you want to build with SCREEN extensions... yes
+checking if you want to build with terminal-driver... no
+checking for extended use of const keyword... yes
+checking if you want to use extended colors... yes
+checking if you want to use extended mouse encoding... yes
+checking if you want to use extended putwin/screendump... yes
+checking if you want $NCURSES_NO_PADDING code... yes
+checking if you want SIGWINCH handler... yes
+checking if you want user-definable terminal capabilities like termcap... yes
+checking if you want to link with the pthread library... no
+checking if you want reentrant code... no
+checking if you want opaque curses-library structures... no
+checking if you want opaque form-library structures... no
+checking if you want opaque menu-library structures... no
+checking if you want opaque panel-library structures... no
+checking if you want all development code... no
+checking if you want hard-tabs code... no
+checking if you want limited support for xmc... no
+checking if you do not want to assume colors are white-on-black... yes
+checking if you want hashmap scrolling-optimization code... yes
+checking if you want colorfgbg code... no
+checking if you want to use gcc -fvisibility option... no
+checking if you want interop bindings... yes
+checking if you want experimental safe-sprintf code... no
+checking if you want wgetch-events code... no
+checking if you want to see long compiling messages... yes
+checking if you want to install stripped executables... no
+checking if install accepts -p option... yes
+checking if install needs to be told about ownership... no
+checking if you want to use C11 _Noreturn feature... no
+checking if you want to turn on gcc warnings... no
+configure: checking for mipsel-linux-gnu-gcc __attribute__ directives...
+... scanf
+... printf
+... unused
+... noreturn
+checking if you want to work around bogus compiler/loader warnings... no
+checking if you want to enable runtime assertions... no
+checking if you want to use dmalloc for testing... no
+checking if you want to use dbmalloc for testing... no
+checking if you want to use valgrind for testing... no
+checking if you want to perform memory-leak testing... no
+checking whether to add trace feature to all models... no
+checking if we want to use GNAT projects... yes
+checking for gettimeofday... yes
+checking if -lm needed for math functions... yes
+checking if -lm is available for math functions... yes
+checking for ANSI C header files... (cached) yes
+checking for dirent.h that defines DIR... yes
+checking for opendir in -ldir... no
+checking whether time.h and sys/time.h may both be included... yes
+checking for regcomp... yes
+checking for regular-expression headers... regex.h
+checking for fcntl.h... yes
+checking for getopt.h... yes
+checking for limits.h... yes
+checking for locale.h... yes
+checking for math.h... yes
+checking for poll.h... yes
+checking for sys/ioctl.h... yes
+checking for sys/param.h... yes
+checking for sys/poll.h... yes
+checking for sys/select.h... yes
+checking for sys/time.h... yes
+checking for sys/times.h... yes
+checking for unistd.h... (cached) yes
+checking for wctype.h... (cached) yes
+checking for unistd.h... (cached) yes
+checking for getopt.h... (cached) yes
+checking for header declaring getopt variables... unistd.h
+checking if external environ is declared... no
+checking if external environ exists... yes
+checking for getenv... yes
+checking for putenv... yes
+checking for setenv... yes
+checking for strdup... yes
+checking if getenv returns consistent values... unknown
+checking if sys/time.h works with sys/select.h... yes
+checking for an ANSI C-conforming const... yes
+checking for inline... inline
+checking if mipsel-linux-gnu-gcc supports options to tune inlining... yes
+checking for signal global datatype... volatile sig_atomic_t
+checking if unsigned literals are legal... yes
+checking if external errno is declared... yes
+checking if external errno exists... no
+checking if data-only library module links... unknown
+checking for fpathconf... yes
+checking for getcwd... yes
+checking for getegid... yes
+checking for geteuid... yes
+checking for getopt... yes
+checking for issetugid... no
+checking for localeconv... yes
+checking for poll... yes
+checking for putenv... (cached) yes
+checking for remove... (cached) yes
+checking for select... yes
+checking for setbuf... yes
+checking for setbuffer... yes
+checking for setenv... (cached) yes
+checking for setfsuid... yes
+checking for setvbuf... yes
+checking for sigaction... yes
+checking for sigvec... no
+checking for snprintf... yes
+checking for strdup... (cached) yes
+checking for strstr... yes
+checking for sysconf... yes
+checking for tcgetpgrp... yes
+checking for times... yes
+checking for tsearch... yes
+checking for vsnprintf... yes
+checking if _PATH_TTYS is defined in ttyent.h... yes
+checking if _PATH_TTYS file exists... unknown
+checking for getttynam... yes
+checking for isascii... yes
+checking whether sigaction needs _POSIX_SOURCE... no
+checking if nanosleep really works... unknown
+checking for termio.h... yes
+checking for termios.h... yes
+checking for unistd.h... (cached) yes
+checking for sys/ioctl.h... (cached) yes
+checking for sys/termio.h... no
+checking whether termios.h needs _POSIX_SOURCE... no
+checking for tcgetattr... yes
+checking for vsscanf function or workaround... vsscanf
+checking for unistd.h... (cached) yes
+checking for working mkstemp... maybe
+checking for mkstemp... yes
+configure: WARNING: cross compiling: assume setvbuf params not reversed
+checking for intptr_t... yes
+checking for ssize_t... yes
+checking for type sigaction_t... no
+checking declaration of size-change... yes
+checking for memmove... yes
+checking for posix_openpt... yes
+checking if poll really works... unknown
+checking for va_copy... yes
+checking for pid_t... yes
+checking for unistd.h... (cached) yes
+checking for vfork.h... no
+checking for fork... yes
+checking for vfork... yes
+checking for working fork... (cached) yes
+checking for working vfork... (cached) yes
+checking if fopen accepts explicit binary mode... unknown
+checking for openpty in -lutil... yes
+checking for openpty header... pty.h
+checking if we should include stdbool.h... yes
+checking for builtin bool type... no
+checking if we already have C++ library... yes
+checking whether mipsel-linux-gnu-g++ understands -c and -o together... yes
+checking how to run the C++ preprocessor... mipsel-linux-gnu-g++ -E
+checking for typeinfo... yes
+checking for iostream... yes
+checking if iostream uses std-namespace... yes
+checking if we should include stdbool.h... (cached) yes
+checking for builtin bool type... yes
+checking for bool... yes
+checking size of bool... 1
+checking for type of bool... unsigned char
+checking for special defines needed for etip.h... none
+checking if mipsel-linux-gnu-g++ accepts override keyword... unknown
+checking if mipsel-linux-gnu-g++ accepts parameter initialization... unknown
+checking if mipsel-linux-gnu-g++ accepts static_cast... yes
+checking for gnat... no
+checking for gnatmake... no
+checking for gprconfig... no
+checking for gprbuild... no
+checking for wchar_t... yes
+checking size of wchar_t... 4
+checking for library subsets... termlib+ext_tinfo base+widechar+ext_funcs
+checking default library suffix... w
+checking default library-dependency suffix... w.so
+checking default object directory... obj_s
+checking c++ library-dependency suffix... w.a
+checking where we will install curses.h... ${prefix}/include/ncursesw
+checking for desired basename for form library... form
+checking for desired basename for menu library... menu
+checking for desired basename for panel library... panel
+checking for desired basename for cxx library... ncurses++
+checking for src modules... ncurses panel menu form
+checking for defines to add to ncursesw6-config script...  -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600
+package: ncursesw
+checking for linker search path... /usr/lib /lib
+configure: creating ./config.status
+config.status: creating include/MKterm.h.awk
+config.status: creating include/curses.head
+config.status: creating include/ncurses_dll.h
+config.status: creating include/termcap.h
+config.status: creating include/unctrl.h
+config.status: creating man/man_db.renames
+config.status: creating include/Makefile
+config.status: creating ncurses/Makefile
+config.status: creating panel/Makefile
+config.status: creating menu/Makefile
+config.status: creating form/Makefile
+config.status: creating misc/Makefile
+config.status: creating c++/Makefile
+config.status: creating misc/run_tic.sh
+config.status: creating misc/ncurses-config
+config.status: creating man/ncursesw6-config.1
+config.status: creating Makefile
+config.status: creating include/ncurses_cfg.h
+Appending rules for shared model (ncurses: termlib+ext_tinfo)
+Appending rules for shared model (ncurses: base+widechar+ext_funcs)
+Appending rules for shared model (panel: base+widechar+ext_funcs)
+Appending rules for shared model (menu: base+widechar+ext_funcs)
+Appending rules for shared model (form: base+widechar+ext_funcs)
+Appending rules for shared model (c++: base+widechar+ext_funcs)
+creating headers.sh
+
+** Configuration summary for NCURSES 6.4 20221231:
+
+       extended funcs: yes
+       xterm terminfo: xterm-new
+
+        bin directory: /usr/mipsel-linux-gnu/bin
+        lib directory: /usr/mipsel-linux-gnu/lib
+    include directory: /usr/mipsel-linux-gnu/include/ncursesw
+        man directory: /usr/mipsel-linux-gnu/share/man
+   terminfo directory: /usr/mipsel-linux-gnu/share/terminfo
+
+** Include-directory is not in a standard location
+( cd include && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" all )
+make[1]: Entering directory '/lab/build/deps/ncurses/include'
+cat curses.head >curses.h
+/bin/sh ./MKhashsize.sh ./Caps ./Caps-ncurses >hashsize.h
+AWK=mawk /bin/sh ./MKncurses_def.sh ./ncurses_defs >ncurses_def.h
+AWK=mawk /bin/sh ./MKparametrized.sh ./Caps ./Caps-ncurses >parametrized.h
+touch config.h
+mawk -f MKterm.h.awk ./Caps ./Caps-ncurses > term.h
+AWK=mawk /bin/sh ./MKkey_defs.sh ./Caps ./Caps-ncurses >>curses.h
+/bin/sh ./edit_cfg.sh ../include/ncurses_cfg.h term.h
+** edit: HAVE_TCGETATTR 1
+** edit: HAVE_TERMIOS_H 1
+/bin/sh -c 'if test "0" = "1" ; then cat ./curses.events >>curses.h ; fi'
+/bin/sh -c 'if test "cchar_t" = "cchar_t" ; then cat ./curses.wide >>curses.h ; fi'
+** edit: HAVE_TERMIO_H 1
+cat ./curses.tail >>curses.h
+** edit: BROKEN_LINKER 0
+make[1]: Leaving directory '/lab/build/deps/ncurses/include'
+( cd ncurses && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" all )
+make[1]: Entering directory '/lab/build/deps/ncurses/ncurses'
+mawk -f ./tinfo/MKcodes.awk bigstrings=1 ../include/Caps ../include/Caps-ncurses >codes.c
+gcc -o make_hash -DHAVE_CONFIG_H -DUSE_BUILD_CC -I../ncurses -I. -I../include -I./../include   ./tinfo/make_hash.c
+/bin/sh -e ./tty/MKexpanded.sh "mipsel-linux-gnu-gcc -E" -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG > expanded.c
+/bin/sh -e ./tinfo/MKfallback.sh /usr/mipsel-linux-gnu/share/terminfo ../misc/terminfo.src "tic" "infocmp"  >fallback.c
+FGREP="grep -F" /bin/sh -e ./base/MKlib_gen.sh "mipsel-linux-gnu-gcc -E -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG" "mawk" generated <../include/curses.h >lib_gen.c
+AWK=mawk /bin/sh ./tinfo/MKkeys_list.sh ../include/Caps ../include/Caps-ncurses | LC_ALL=C sort >keys.list
+FGREP="grep -F" /bin/sh -e ./base/MKlib_gen.sh "mipsel-linux-gnu-gcc -E -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG" "mawk" implemented <../include/curses.h >link_test.c
+mawk -f ./tinfo/MKnames.awk bigstrings=1 ../include/Caps ../include/Caps-ncurses >names.c
+echo | mawk -f ./base/MKunctrl.awk bigstrings=1 >unctrl.c
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/access.c -o ../obj_s/access.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/add_tries.c -o ../obj_s/add_tries.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/alloc_ttype.c -o ../obj_s/alloc_ttype.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/codes.c -o ../obj_s/codes.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/comp_error.c -o ../obj_s/comp_error.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/comp_hash.c -o ../obj_s/comp_hash.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/db_iterator.c -o ../obj_s/db_iterator.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/doalloc.c -o ../obj_s/doalloc.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/entries.c -o ../obj_s/entries.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/fallback.c -o ../obj_s/fallback.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/free_ttype.c -o ../obj_s/free_ttype.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/getenv_num.c -o ../obj_s/getenv_num.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/home_terminfo.c -o ../obj_s/home_terminfo.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_acs.c -o ../obj_s/lib_acs.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_baudrate.c -o ../obj_s/lib_baudrate.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_cur_term.c -o ../obj_s/lib_cur_term.o
+.. adding -P option to work around mipsel-linux-gnu-gcc 6.3.0
+.. adding -P option to work around mipsel-linux-gnu-gcc 6.3.0
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_data.c -o ../obj_s/lib_data.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_has_cap.c -o ../obj_s/lib_has_cap.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_kernel.c -o ../obj_s/lib_kernel.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_longname.c -o ../obj_s/lib_longname.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_napms.c -o ../obj_s/lib_napms.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_options.c -o ../obj_s/lib_options.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_raw.c -o ../obj_s/lib_raw.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_setup.c -o ../obj_s/lib_setup.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_termcap.c -o ../obj_s/lib_termcap.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_termname.c -o ../obj_s/lib_termname.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_tgoto.c -o ../obj_s/lib_tgoto.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_ti.c -o ../obj_s/lib_ti.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_tparm.c -o ../obj_s/lib_tparm.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_tputs.c -o ../obj_s/lib_tputs.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./trace/lib_trace.c -o ../obj_s/lib_trace.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/lib_ttyflags.c -o ../obj_s/lib_ttyflags.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tty/lib_twait.c -o ../obj_s/lib_twait.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/name_match.c -o ../obj_s/name_match.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/names.c -o ../obj_s/names.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/obsolete.c -o ../obj_s/obsolete.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/read_entry.c -o ../obj_s/read_entry.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/read_termcap.c -o ../obj_s/read_termcap.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/strings.c -o ../obj_s/strings.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./base/tries.c -o ../obj_s/tries.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/trim_sgr0.c -o ../obj_s/trim_sgr0.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/unctrl.c -o ../obj_s/unctrl.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./trace/visbuf.c -o ../obj_s/visbuf.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./base/define_key.c -o ../obj_s/define_key.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/hashed_db.c -o ../obj_s/hashed_db.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./base/key_defined.c -o ../obj_s/key_defined.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./base/keybound.c -o ../obj_s/keybound.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./base/keyok.c -o ../obj_s/keyok.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./base/version.c -o ../obj_s/version.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./tty/hardscroll.c -o ../obj_s/hardscroll.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./tty/hashmap.c -o ../obj_s/hashmap.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_addch.c -o ../obj_s/lib_addch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_addstr.c -o ../obj_s/lib_addstr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_beep.c -o ../obj_s/lib_beep.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_bkgd.c -o ../obj_s/lib_bkgd.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_box.c -o ../obj_s/lib_box.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_chgat.c -o ../obj_s/lib_chgat.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_clear.c -o ../obj_s/lib_clear.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_clearok.c -o ../obj_s/lib_clearok.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_clrbot.c -o ../obj_s/lib_clrbot.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_clreol.c -o ../obj_s/lib_clreol.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_color.c -o ../obj_s/lib_color.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_colorset.c -o ../obj_s/lib_colorset.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_delch.c -o ../obj_s/lib_delch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_delwin.c -o ../obj_s/lib_delwin.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_echo.c -o ../obj_s/lib_echo.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_endwin.c -o ../obj_s/lib_endwin.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_erase.c -o ../obj_s/lib_erase.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_flash.c -o ../obj_s/lib_flash.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/lib_gen.c -o ../obj_s/lib_gen.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_getch.c -o ../obj_s/lib_getch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_getstr.c -o ../obj_s/lib_getstr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_hline.c -o ../obj_s/lib_hline.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_immedok.c -o ../obj_s/lib_immedok.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_inchstr.c -o ../obj_s/lib_inchstr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_initscr.c -o ../obj_s/lib_initscr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_insch.c -o ../obj_s/lib_insch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_insdel.c -o ../obj_s/lib_insdel.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_insnstr.c -o ../obj_s/lib_insnstr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_instr.c -o ../obj_s/lib_instr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_isendwin.c -o ../obj_s/lib_isendwin.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_leaveok.c -o ../obj_s/lib_leaveok.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_mouse.c -o ../obj_s/lib_mouse.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_move.c -o ../obj_s/lib_move.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./tty/lib_mvcur.c -o ../obj_s/lib_mvcur.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_mvwin.c -o ../obj_s/lib_mvwin.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_newterm.c -o ../obj_s/lib_newterm.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_newwin.c -o ../obj_s/lib_newwin.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_nl.c -o ../obj_s/lib_nl.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_overlay.c -o ../obj_s/lib_overlay.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_pad.c -o ../obj_s/lib_pad.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_printw.c -o ../obj_s/lib_printw.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_redrawln.c -o ../obj_s/lib_redrawln.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_refresh.c -o ../obj_s/lib_refresh.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_restart.c -o ../obj_s/lib_restart.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_scanw.c -o ../obj_s/lib_scanw.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_screen.c -o ../obj_s/lib_screen.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_scroll.c -o ../obj_s/lib_scroll.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_scrollok.c -o ../obj_s/lib_scrollok.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_scrreg.c -o ../obj_s/lib_scrreg.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_set_term.c -o ../obj_s/lib_set_term.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slk.c -o ../obj_s/lib_slk.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkatr_set.c -o ../obj_s/lib_slkatr_set.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkatrof.c -o ../obj_s/lib_slkatrof.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkatron.c -o ../obj_s/lib_slkatron.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkatrset.c -o ../obj_s/lib_slkatrset.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkattr.c -o ../obj_s/lib_slkattr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkclear.c -o ../obj_s/lib_slkclear.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkcolor.c -o ../obj_s/lib_slkcolor.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkinit.c -o ../obj_s/lib_slkinit.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slklab.c -o ../obj_s/lib_slklab.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkrefr.c -o ../obj_s/lib_slkrefr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slkset.c -o ../obj_s/lib_slkset.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_slktouch.c -o ../obj_s/lib_slktouch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_touch.c -o ../obj_s/lib_touch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./tty/lib_tstp.c -o ../obj_s/lib_tstp.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_ungetch.c -o ../obj_s/lib_ungetch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./tty/lib_vidattr.c -o ../obj_s/lib_vidattr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_vline.c -o ../obj_s/lib_vline.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_wattroff.c -o ../obj_s/lib_wattroff.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_wattron.c -o ../obj_s/lib_wattron.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_winch.c -o ../obj_s/lib_winch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_window.c -o ../obj_s/lib_window.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/nc_panel.c -o ../obj_s/nc_panel.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/safe_sprintf.c -o ../obj_s/safe_sprintf.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./tty/tty_update.c -o ../obj_s/tty_update.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./trace/varargs.c -o ../obj_s/varargs.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/vsscanf.c -o ../obj_s/vsscanf.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_freeall.c -o ../obj_s/lib_freeall.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/charable.c -o ../obj_s/charable.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_add_wch.c -o ../obj_s/lib_add_wch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_box_set.c -o ../obj_s/lib_box_set.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_cchar.c -o ../obj_s/lib_cchar.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_erasewchar.c -o ../obj_s/lib_erasewchar.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_get_wch.c -o ../obj_s/lib_get_wch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_get_wstr.c -o ../obj_s/lib_get_wstr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_hline_set.c -o ../obj_s/lib_hline_set.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_in_wch.c -o ../obj_s/lib_in_wch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_in_wchnstr.c -o ../obj_s/lib_in_wchnstr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_ins_wch.c -o ../obj_s/lib_ins_wch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_inwstr.c -o ../obj_s/lib_inwstr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_key_name.c -o ../obj_s/lib_key_name.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_pecho_wchar.c -o ../obj_s/lib_pecho_wchar.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_slk_wset.c -o ../obj_s/lib_slk_wset.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_unget_wch.c -o ../obj_s/lib_unget_wch.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_vid_attr.c -o ../obj_s/lib_vid_attr.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_vline_set.c -o ../obj_s/lib_vline_set.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_wacs.c -o ../obj_s/lib_wacs.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./widechar/lib_wunctrl.c -o ../obj_s/lib_wunctrl.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/expanded.c -o ../obj_s/expanded.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/legacy_coding.c -o ../obj_s/legacy_coding.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/lib_dft_fgbg.c -o ../obj_s/lib_dft_fgbg.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./tinfo/lib_print.c -o ../obj_s/lib_print.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/new_pair.c -o ../obj_s/new_pair.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/resizeterm.c -o ../obj_s/resizeterm.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./tinfo/use_screen.c -o ../obj_s/use_screen.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/use_window.c -o ../obj_s/use_window.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../ncurses/./base/wresize.c -o ../obj_s/wresize.o
+/bin/sh -e ./tinfo/MKcaptab.sh mawk 1 ./tinfo/MKcaptab.awk ../include/Caps ../include/Caps-ncurses > comp_captab.c
+/bin/sh -e ./tinfo/MKuserdefs.sh mawk 1 ../include/Caps ../include/Caps-ncurses > comp_userdefs.c
+mawk -f ./base/MKkeyname.awk bigstrings=1 keys.list > lib_keyname.c
+gcc -o make_keys -DHAVE_CONFIG_H -DUSE_BUILD_CC -I../ncurses -I. -I../include -I./../include   ./tinfo/make_keys.c
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/lib_keyname.c -o ../obj_s/lib_keyname.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/comp_userdefs.c -o ../obj_s/comp_userdefs.o
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/comp_captab.c -o ../obj_s/comp_captab.o
+./make_keys keys.list > init_keytry.h
+mipsel-linux-gnu-gcc -DHAVE_CONFIG_H -DBUILDING_NCURSES -I../ncurses -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -DUSE_TERMLIB -c ../ncurses/./tinfo/init_keytry.c -o ../obj_s/init_keytry.o
+linking ../lib/libtinfow.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename ../lib/libtinfow.so.6.4 .6.4`.6,-stats,-lc -o ../lib/libtinfow.so.6.4 ../obj_s/access.o ../obj_s/add_tries.o ../obj_s/alloc_ttype.o ../obj_s/codes.o ../obj_s/comp_captab.o ../obj_s/comp_error.o ../obj_s/comp_hash.o ../obj_s/comp_userdefs.o ../obj_s/db_iterator.o ../obj_s/doalloc.o ../obj_s/entries.o ../obj_s/fallback.o ../obj_s/free_ttype.o ../obj_s/getenv_num.o ../obj_s/home_terminfo.o ../obj_s/init_keytry.o ../obj_s/lib_acs.o ../obj_s/lib_baudrate.o ../obj_s/lib_cur_term.o ../obj_s/lib_data.o ../obj_s/lib_has_cap.o ../obj_s/lib_kernel.o ../obj_s/lib_keyname.o ../obj_s/lib_longname.o ../obj_s/lib_napms.o ../obj_s/lib_options.o ../obj_s/lib_raw.o ../obj_s/lib_setup.o ../obj_s/lib_termcap.o ../obj_s/lib_termname.o ../obj_s/lib_tgoto.o ../obj_s/lib_ti.o ../obj_s/lib_tparm.o ../obj_s/lib_tputs.o ../obj_s/lib_trace.o ../obj_s/lib_ttyflags.o ../obj_s/lib_twait.o ../obj_s/name_match.o ../obj_s/names.o ../obj_s/obsolete.o ../obj_s/read_entry.o ../obj_s/read_termcap.o ../obj_s/strings.o ../obj_s/tries.o ../obj_s/trim_sgr0.o ../obj_s/unctrl.o ../obj_s/visbuf.o ../obj_s/define_key.o ../obj_s/hashed_db.o ../obj_s/key_defined.o ../obj_s/keybound.o ../obj_s/keyok.o ../obj_s/version.o -L../lib
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.081415
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 6795264
+cd ../lib && (ln -s -f libtinfow.so.6.4 libtinfow.so.6; ln -s -f libtinfow.so.6 libtinfow.so; )
+linking ../lib/libncursesw.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename ../lib/libncursesw.so.6.4 .6.4`.6,-stats,-lc -o ../lib/libncursesw.so.6.4 ../obj_s/hardscroll.o ../obj_s/hashmap.o ../obj_s/lib_addch.o ../obj_s/lib_addstr.o ../obj_s/lib_beep.o ../obj_s/lib_bkgd.o ../obj_s/lib_box.o ../obj_s/lib_chgat.o ../obj_s/lib_clear.o ../obj_s/lib_clearok.o ../obj_s/lib_clrbot.o ../obj_s/lib_clreol.o ../obj_s/lib_color.o ../obj_s/lib_colorset.o ../obj_s/lib_delch.o ../obj_s/lib_delwin.o ../obj_s/lib_echo.o ../obj_s/lib_endwin.o ../obj_s/lib_erase.o ../obj_s/lib_flash.o ../obj_s/lib_gen.o ../obj_s/lib_getch.o ../obj_s/lib_getstr.o ../obj_s/lib_hline.o ../obj_s/lib_immedok.o ../obj_s/lib_inchstr.o ../obj_s/lib_initscr.o ../obj_s/lib_insch.o ../obj_s/lib_insdel.o ../obj_s/lib_insnstr.o ../obj_s/lib_instr.o ../obj_s/lib_isendwin.o ../obj_s/lib_leaveok.o ../obj_s/lib_mouse.o ../obj_s/lib_move.o ../obj_s/lib_mvcur.o ../obj_s/lib_mvwin.o ../obj_s/lib_newterm.o ../obj_s/lib_newwin.o ../obj_s/lib_nl.o ../obj_s/lib_overlay.o ../obj_s/lib_pad.o ../obj_s/lib_printw.o ../obj_s/lib_redrawln.o ../obj_s/lib_refresh.o ../obj_s/lib_restart.o ../obj_s/lib_scanw.o ../obj_s/lib_screen.o ../obj_s/lib_scroll.o ../obj_s/lib_scrollok.o ../obj_s/lib_scrreg.o ../obj_s/lib_set_term.o ../obj_s/lib_slk.o ../obj_s/lib_slkatr_set.o ../obj_s/lib_slkatrof.o ../obj_s/lib_slkatron.o ../obj_s/lib_slkatrset.o ../obj_s/lib_slkattr.o ../obj_s/lib_slkclear.o ../obj_s/lib_slkcolor.o ../obj_s/lib_slkinit.o ../obj_s/lib_slklab.o ../obj_s/lib_slkrefr.o ../obj_s/lib_slkset.o ../obj_s/lib_slktouch.o ../obj_s/lib_touch.o ../obj_s/lib_tstp.o ../obj_s/lib_ungetch.o ../obj_s/lib_vidattr.o ../obj_s/lib_vline.o ../obj_s/lib_wattroff.o ../obj_s/lib_wattron.o ../obj_s/lib_winch.o ../obj_s/lib_window.o ../obj_s/nc_panel.o ../obj_s/safe_sprintf.o ../obj_s/tty_update.o ../obj_s/varargs.o ../obj_s/vsscanf.o ../obj_s/lib_freeall.o ../obj_s/charable.o ../obj_s/lib_add_wch.o ../obj_s/lib_box_set.o ../obj_s/lib_cchar.o ../obj_s/lib_erasewchar.o ../obj_s/lib_get_wch.o ../obj_s/lib_get_wstr.o ../obj_s/lib_hline_set.o ../obj_s/lib_in_wch.o ../obj_s/lib_in_wchnstr.o ../obj_s/lib_ins_wch.o ../obj_s/lib_inwstr.o ../obj_s/lib_key_name.o ../obj_s/lib_pecho_wchar.o ../obj_s/lib_slk_wset.o ../obj_s/lib_unget_wch.o ../obj_s/lib_vid_attr.o ../obj_s/lib_vline_set.o ../obj_s/lib_wacs.o ../obj_s/lib_wunctrl.o ../obj_s/expanded.o ../obj_s/legacy_coding.o ../obj_s/lib_dft_fgbg.o ../obj_s/lib_print.o ../obj_s/new_pair.o ../obj_s/resizeterm.o ../obj_s/use_screen.o ../obj_s/use_window.o ../obj_s/wresize.o -L../lib  -ltinfow
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.094394
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 8257536
+cd ../lib && (ln -s -f libncursesw.so.6.4 libncursesw.so.6; ln -s -f libncursesw.so.6 libncursesw.so; )
+make[1]: Leaving directory '/lab/build/deps/ncurses/ncurses'
+( cd panel && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" all )
+make[1]: Entering directory '/lab/build/deps/ncurses/panel'
+rm -f ../include/panel.h
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/panel.c -o ../obj_s/panel.o
+cp ./panel.h ../include/panel.h
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_above.c -o ../obj_s/p_above.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_below.c -o ../obj_s/p_below.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_bottom.c -o ../obj_s/p_bottom.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_delete.c -o ../obj_s/p_delete.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_hide.c -o ../obj_s/p_hide.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_hidden.c -o ../obj_s/p_hidden.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_move.c -o ../obj_s/p_move.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_new.c -o ../obj_s/p_new.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_replace.c -o ../obj_s/p_replace.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_show.c -o ../obj_s/p_show.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_top.c -o ../obj_s/p_top.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_update.c -o ../obj_s/p_update.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_user.c -o ../obj_s/p_user.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_PANEL -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../panel/p_win.c -o ../obj_s/p_win.o
+linking ../lib/libpanelw.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename ../lib/libpanelw.so.6.4 .6.4`.6,-stats,-lc -o ../lib/libpanelw.so.6.4 ../obj_s/panel.o ../obj_s/p_above.o ../obj_s/p_below.o ../obj_s/p_bottom.o ../obj_s/p_delete.o ../obj_s/p_hide.o ../obj_s/p_hidden.o ../obj_s/p_move.o ../obj_s/p_new.o ../obj_s/p_replace.o ../obj_s/p_show.o ../obj_s/p_top.o ../obj_s/p_update.o ../obj_s/p_user.o ../obj_s/p_win.o -L../lib -lncursesw  -ltinfow
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.072884
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 6152192
+cd ../lib && (ln -s -f libpanelw.so.6.4 libpanelw.so.6; ln -s -f libpanelw.so.6 libpanelw.so; )
+make[1]: Leaving directory '/lab/build/deps/ncurses/panel'
+( cd menu && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" all )
+make[1]: Entering directory '/lab/build/deps/ncurses/menu'
+rm -f ../include/menu.h
+rm -f ../include/eti.h
+rm -f ../include/mf_common.h
+cp ./menu.h ../include/menu.h
+cp ./eti.h ../include/eti.h
+cp ./mf_common.h ../include/mf_common.h
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_attribs.c -o ../obj_s/m_attribs.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_cursor.c -o ../obj_s/m_cursor.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_driver.c -o ../obj_s/m_driver.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_format.c -o ../obj_s/m_format.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_global.c -o ../obj_s/m_global.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_hook.c -o ../obj_s/m_hook.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_item_cur.c -o ../obj_s/m_item_cur.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_item_nam.c -o ../obj_s/m_item_nam.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_item_new.c -o ../obj_s/m_item_new.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_item_opt.c -o ../obj_s/m_item_opt.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_item_top.c -o ../obj_s/m_item_top.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_item_use.c -o ../obj_s/m_item_use.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_item_val.c -o ../obj_s/m_item_val.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_item_vis.c -o ../obj_s/m_item_vis.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_items.c -o ../obj_s/m_items.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_new.c -o ../obj_s/m_new.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_opts.c -o ../obj_s/m_opts.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_pad.c -o ../obj_s/m_pad.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_pattern.c -o ../obj_s/m_pattern.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_post.c -o ../obj_s/m_post.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_req_name.c -o ../obj_s/m_req_name.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_scale.c -o ../obj_s/m_scale.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_spacing.c -o ../obj_s/m_spacing.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_sub.c -o ../obj_s/m_sub.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_userptr.c -o ../obj_s/m_userptr.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_MENU -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../menu/m_win.c -o ../obj_s/m_win.o
+linking ../lib/libmenuw.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename ../lib/libmenuw.so.6.4 .6.4`.6,-stats,-lc -o ../lib/libmenuw.so.6.4 ../obj_s/m_attribs.o ../obj_s/m_cursor.o ../obj_s/m_driver.o ../obj_s/m_format.o ../obj_s/m_global.o ../obj_s/m_hook.o ../obj_s/m_item_cur.o ../obj_s/m_item_nam.o ../obj_s/m_item_new.o ../obj_s/m_item_opt.o ../obj_s/m_item_top.o ../obj_s/m_item_use.o ../obj_s/m_item_val.o ../obj_s/m_item_vis.o ../obj_s/m_items.o ../obj_s/m_new.o ../obj_s/m_opts.o ../obj_s/m_pad.o ../obj_s/m_pattern.o ../obj_s/m_post.o ../obj_s/m_req_name.o ../obj_s/m_scale.o ../obj_s/m_spacing.o ../obj_s/m_sub.o ../obj_s/m_userptr.o ../obj_s/m_win.o -L../lib -lncursesw  -ltinfow
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.062295
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 6426624
+cd ../lib && (ln -s -f libmenuw.so.6.4 libmenuw.so.6; ln -s -f libmenuw.so.6 libmenuw.so; )
+make[1]: Leaving directory '/lab/build/deps/ncurses/menu'
+( cd form && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" all )
+make[1]: Entering directory '/lab/build/deps/ncurses/form'
+rm -f ../include/form.h
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_arg.c -o ../obj_s/fld_arg.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_attr.c -o ../obj_s/fld_attr.o
+cp ./form.h ../include/form.h
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_current.c -o ../obj_s/fld_current.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_def.c -o ../obj_s/fld_def.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_dup.c -o ../obj_s/fld_dup.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_ftchoice.c -o ../obj_s/fld_ftchoice.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_ftlink.c -o ../obj_s/fld_ftlink.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_info.c -o ../obj_s/fld_info.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_just.c -o ../obj_s/fld_just.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_link.c -o ../obj_s/fld_link.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_max.c -o ../obj_s/fld_max.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_move.c -o ../obj_s/fld_move.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_newftyp.c -o ../obj_s/fld_newftyp.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_opts.c -o ../obj_s/fld_opts.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_pad.c -o ../obj_s/fld_pad.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_page.c -o ../obj_s/fld_page.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_stat.c -o ../obj_s/fld_stat.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_type.c -o ../obj_s/fld_type.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fld_user.c -o ../obj_s/fld_user.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_cursor.c -o ../obj_s/frm_cursor.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_data.c -o ../obj_s/frm_data.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_def.c -o ../obj_s/frm_def.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_driver.c -o ../obj_s/frm_driver.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_hook.c -o ../obj_s/frm_hook.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_opts.c -o ../obj_s/frm_opts.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_page.c -o ../obj_s/frm_page.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_post.c -o ../obj_s/frm_post.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_req_name.c -o ../obj_s/frm_req_name.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_scale.c -o ../obj_s/frm_scale.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_sub.c -o ../obj_s/frm_sub.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_user.c -o ../obj_s/frm_user.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/frm_win.c -o ../obj_s/frm_win.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fty_alnum.c -o ../obj_s/fty_alnum.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fty_alpha.c -o ../obj_s/fty_alpha.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fty_enum.c -o ../obj_s/fty_enum.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fty_generic.c -o ../obj_s/fty_generic.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fty_int.c -o ../obj_s/fty_int.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fty_ipv4.c -o ../obj_s/fty_ipv4.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fty_num.c -o ../obj_s/fty_num.o
+mipsel-linux-gnu-gcc -I../ncurses -DHAVE_CONFIG_H -DBUILDING_FORM -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2 --param max-inline-insns-single=1200  -fPIC -c ../form/fty_regex.c -o ../obj_s/fty_regex.o
+linking ../lib/libformw.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename ../lib/libformw.so.6.4 .6.4`.6,-stats,-lc -o ../lib/libformw.so.6.4 ../obj_s/fld_arg.o ../obj_s/fld_attr.o ../obj_s/fld_current.o ../obj_s/fld_def.o ../obj_s/fld_dup.o ../obj_s/fld_ftchoice.o ../obj_s/fld_ftlink.o ../obj_s/fld_info.o ../obj_s/fld_just.o ../obj_s/fld_link.o ../obj_s/fld_max.o ../obj_s/fld_move.o ../obj_s/fld_newftyp.o ../obj_s/fld_opts.o ../obj_s/fld_pad.o ../obj_s/fld_page.o ../obj_s/fld_stat.o ../obj_s/fld_type.o ../obj_s/fld_user.o ../obj_s/frm_cursor.o ../obj_s/frm_data.o ../obj_s/frm_def.o ../obj_s/frm_driver.o ../obj_s/frm_hook.o ../obj_s/frm_opts.o ../obj_s/frm_page.o ../obj_s/frm_post.o ../obj_s/frm_req_name.o ../obj_s/frm_scale.o ../obj_s/frm_sub.o ../obj_s/frm_user.o ../obj_s/frm_win.o ../obj_s/fty_alnum.o ../obj_s/fty_alpha.o ../obj_s/fty_enum.o ../obj_s/fty_generic.o ../obj_s/fty_int.o ../obj_s/fty_ipv4.o ../obj_s/fty_num.o ../obj_s/fty_regex.o -L../lib -lncursesw  -ltinfow
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.070929
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 6803456
+cd ../lib && (ln -s -f libformw.so.6.4 libformw.so.6; ln -s -f libformw.so.6 libformw.so; )
+make[1]: Leaving directory '/lab/build/deps/ncurses/form'
+( cd misc && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" all )
+make[1]: Entering directory '/lab/build/deps/ncurses/misc'
+WHICH_XTERM=xterm-new \
+XTERM_KBS=BS \
+datadir=/usr/mipsel-linux-gnu/share \
+/bin/sh ./gen_edit.sh >run_tic.sed
+echo '** adjusting tabset paths'
+** adjusting tabset paths
+sed -f run_tic.sed ../misc/terminfo.src >terminfo.tmp
+make[1]: Leaving directory '/lab/build/deps/ncurses/misc'
+( cd c++ && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" all )
+make[1]: Entering directory '/lab/build/deps/ncurses/c++'
+cp ./etip.h.in etip.h
+/bin/sh ./edit_cfg.sh ../include/ncurses_cfg.h etip.h
+substituting autoconf'd values from ../include/ncurses_cfg.h into etip.h
+... CPP_HAS_PARAM_INIT 0
+... CPP_HAS_STATIC_CAST 1
+... ETIP_NEEDS_MATH_EXCEPTION 0
+... ETIP_NEEDS_MATH_H 0
+... HAVE_BUILTIN_H 0
+... HAVE_GPP_BUILTIN_H 0
+... HAVE_GXX_BUILTIN_H 0
+... HAVE_IOSTREAM 1
+... HAVE_TYPEINFO 1
+... HAVE_VALUES_H 0
+... IOSTREAM_NAMESPACE 1
+mipsel-linux-gnu-g++ -DHAVE_CONFIG_H -DBUILDING_NCURSES_CXX -I../c++ -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2  -fPIC -c ../c++/cursesf.cc -o ../obj_s/cursesf.o
+mipsel-linux-gnu-g++ -DHAVE_CONFIG_H -DBUILDING_NCURSES_CXX -I../c++ -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2  -fPIC -c ../c++/cursesm.cc -o ../obj_s/cursesm.o
+mipsel-linux-gnu-g++ -DHAVE_CONFIG_H -DBUILDING_NCURSES_CXX -I../c++ -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2  -fPIC -c ../c++/cursesw.cc -o ../obj_s/cursesw.o
+mipsel-linux-gnu-g++ -DHAVE_CONFIG_H -DBUILDING_NCURSES_CXX -I../c++ -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2  -fPIC -c ../c++/cursespad.cc -o ../obj_s/cursespad.o
+mipsel-linux-gnu-g++ -DHAVE_CONFIG_H -DBUILDING_NCURSES_CXX -I../c++ -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2  -fPIC -c ../c++/cursesp.cc -o ../obj_s/cursesp.o
+mipsel-linux-gnu-g++ -DHAVE_CONFIG_H -DBUILDING_NCURSES_CXX -I../c++ -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2  -fPIC -c ../c++/cursslk.cc -o ../obj_s/cursslk.o
+mipsel-linux-gnu-g++ -DHAVE_CONFIG_H -DBUILDING_NCURSES_CXX -I../c++ -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2  -fPIC -c ../c++/cursesapp.cc -o ../obj_s/cursesapp.o
+mipsel-linux-gnu-g++ -DHAVE_CONFIG_H -DBUILDING_NCURSES_CXX -I../c++ -I. -I../include -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -D_FILE_OFFSET_BITS=64 -DNDEBUG -O2  -fPIC -c ../c++/cursesmain.cc -o ../obj_s/cursesmain.o
+mipsel-linux-gnu-ar -curvU ../lib/libncurses++w.a ../obj_s/cursesf.o ../obj_s/cursesm.o ../obj_s/cursesw.o ../obj_s/cursespad.o ../obj_s/cursesp.o ../obj_s/cursslk.o ../obj_s/cursesapp.o ../obj_s/cursesmain.o
+a - ../obj_s/cursesf.o
+a - ../obj_s/cursesm.o
+a - ../obj_s/cursesw.o
+a - ../obj_s/cursespad.o
+a - ../obj_s/cursesp.o
+a - ../obj_s/cursslk.o
+a - ../obj_s/cursesapp.o
+a - ../obj_s/cursesmain.o
+mipsel-linux-gnu-ranlib ../lib/libncurses++w.a
+make[1]: Leaving directory '/lab/build/deps/ncurses/c++'
+( cd include && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" install )
+make[1]: Entering directory '/lab/build/deps/ncurses/include'
+mkdir -p /usr/mipsel-linux-gnu/include/ncursesw
+installing curses.h in /usr/mipsel-linux-gnu/include/ncursesw
+installing unctrl.h in /usr/mipsel-linux-gnu/include/ncursesw
+installing ncurses_dll.h in /usr/mipsel-linux-gnu/include/ncursesw
+installing term.h in /usr/mipsel-linux-gnu/include/ncursesw
+installing termcap.h in /usr/mipsel-linux-gnu/include/ncursesw
+make[1]: Leaving directory '/lab/build/deps/ncurses/include'
+( cd ncurses && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" install )
+make[1]: Entering directory '/lab/build/deps/ncurses/ncurses'
+linking /usr/mipsel-linux-gnu/lib/libtinfow.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename /usr/mipsel-linux-gnu/lib/libtinfow.so.6.4 .6.4`.6,-stats,-lc -o /usr/mipsel-linux-gnu/lib/libtinfow.so.6.4 ../obj_s/access.o ../obj_s/add_tries.o ../obj_s/alloc_ttype.o ../obj_s/codes.o ../obj_s/comp_captab.o ../obj_s/comp_error.o ../obj_s/comp_hash.o ../obj_s/comp_userdefs.o ../obj_s/db_iterator.o ../obj_s/doalloc.o ../obj_s/entries.o ../obj_s/fallback.o ../obj_s/free_ttype.o ../obj_s/getenv_num.o ../obj_s/home_terminfo.o ../obj_s/init_keytry.o ../obj_s/lib_acs.o ../obj_s/lib_baudrate.o ../obj_s/lib_cur_term.o ../obj_s/lib_data.o ../obj_s/lib_has_cap.o ../obj_s/lib_kernel.o ../obj_s/lib_keyname.o ../obj_s/lib_longname.o ../obj_s/lib_napms.o ../obj_s/lib_options.o ../obj_s/lib_raw.o ../obj_s/lib_setup.o ../obj_s/lib_termcap.o ../obj_s/lib_termname.o ../obj_s/lib_tgoto.o ../obj_s/lib_ti.o ../obj_s/lib_tparm.o ../obj_s/lib_tputs.o ../obj_s/lib_trace.o ../obj_s/lib_ttyflags.o ../obj_s/lib_twait.o ../obj_s/name_match.o ../obj_s/names.o ../obj_s/obsolete.o ../obj_s/read_entry.o ../obj_s/read_termcap.o ../obj_s/strings.o ../obj_s/tries.o ../obj_s/trim_sgr0.o ../obj_s/unctrl.o ../obj_s/visbuf.o ../obj_s/define_key.o ../obj_s/hashed_db.o ../obj_s/key_defined.o ../obj_s/keybound.o ../obj_s/keyok.o ../obj_s/version.o -L../lib
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.081768
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 6795264
+cd /usr/mipsel-linux-gnu/lib && (ln -s -f libtinfow.so.6.4 libtinfow.so.6; ln -s -f libtinfow.so.6 libtinfow.so; )
+linking /usr/mipsel-linux-gnu/lib/libncursesw.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename /usr/mipsel-linux-gnu/lib/libncursesw.so.6.4 .6.4`.6,-stats,-lc -o /usr/mipsel-linux-gnu/lib/libncursesw.so.6.4 ../obj_s/hardscroll.o ../obj_s/hashmap.o ../obj_s/lib_addch.o ../obj_s/lib_addstr.o ../obj_s/lib_beep.o ../obj_s/lib_bkgd.o ../obj_s/lib_box.o ../obj_s/lib_chgat.o ../obj_s/lib_clear.o ../obj_s/lib_clearok.o ../obj_s/lib_clrbot.o ../obj_s/lib_clreol.o ../obj_s/lib_color.o ../obj_s/lib_colorset.o ../obj_s/lib_delch.o ../obj_s/lib_delwin.o ../obj_s/lib_echo.o ../obj_s/lib_endwin.o ../obj_s/lib_erase.o ../obj_s/lib_flash.o ../obj_s/lib_gen.o ../obj_s/lib_getch.o ../obj_s/lib_getstr.o ../obj_s/lib_hline.o ../obj_s/lib_immedok.o ../obj_s/lib_inchstr.o ../obj_s/lib_initscr.o ../obj_s/lib_insch.o ../obj_s/lib_insdel.o ../obj_s/lib_insnstr.o ../obj_s/lib_instr.o ../obj_s/lib_isendwin.o ../obj_s/lib_leaveok.o ../obj_s/lib_mouse.o ../obj_s/lib_move.o ../obj_s/lib_mvcur.o ../obj_s/lib_mvwin.o ../obj_s/lib_newterm.o ../obj_s/lib_newwin.o ../obj_s/lib_nl.o ../obj_s/lib_overlay.o ../obj_s/lib_pad.o ../obj_s/lib_printw.o ../obj_s/lib_redrawln.o ../obj_s/lib_refresh.o ../obj_s/lib_restart.o ../obj_s/lib_scanw.o ../obj_s/lib_screen.o ../obj_s/lib_scroll.o ../obj_s/lib_scrollok.o ../obj_s/lib_scrreg.o ../obj_s/lib_set_term.o ../obj_s/lib_slk.o ../obj_s/lib_slkatr_set.o ../obj_s/lib_slkatrof.o ../obj_s/lib_slkatron.o ../obj_s/lib_slkatrset.o ../obj_s/lib_slkattr.o ../obj_s/lib_slkclear.o ../obj_s/lib_slkcolor.o ../obj_s/lib_slkinit.o ../obj_s/lib_slklab.o ../obj_s/lib_slkrefr.o ../obj_s/lib_slkset.o ../obj_s/lib_slktouch.o ../obj_s/lib_touch.o ../obj_s/lib_tstp.o ../obj_s/lib_ungetch.o ../obj_s/lib_vidattr.o ../obj_s/lib_vline.o ../obj_s/lib_wattroff.o ../obj_s/lib_wattron.o ../obj_s/lib_winch.o ../obj_s/lib_window.o ../obj_s/nc_panel.o ../obj_s/safe_sprintf.o ../obj_s/tty_update.o ../obj_s/varargs.o ../obj_s/vsscanf.o ../obj_s/lib_freeall.o ../obj_s/charable.o ../obj_s/lib_add_wch.o ../obj_s/lib_box_set.o ../obj_s/lib_cchar.o ../obj_s/lib_erasewchar.o ../obj_s/lib_get_wch.o ../obj_s/lib_get_wstr.o ../obj_s/lib_hline_set.o ../obj_s/lib_in_wch.o ../obj_s/lib_in_wchnstr.o ../obj_s/lib_ins_wch.o ../obj_s/lib_inwstr.o ../obj_s/lib_key_name.o ../obj_s/lib_pecho_wchar.o ../obj_s/lib_slk_wset.o ../obj_s/lib_unget_wch.o ../obj_s/lib_vid_attr.o ../obj_s/lib_vline_set.o ../obj_s/lib_wacs.o ../obj_s/lib_wunctrl.o ../obj_s/expanded.o ../obj_s/legacy_coding.o ../obj_s/lib_dft_fgbg.o ../obj_s/lib_print.o ../obj_s/new_pair.o ../obj_s/resizeterm.o ../obj_s/use_screen.o ../obj_s/use_window.o ../obj_s/wresize.o -L../lib  -ltinfow
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.117900
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 8257536
+cd /usr/mipsel-linux-gnu/lib && (ln -s -f libncursesw.so.6.4 libncursesw.so.6; ln -s -f libncursesw.so.6 libncursesw.so; )
+make[1]: Leaving directory '/lab/build/deps/ncurses/ncurses'
+( cd panel && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" install )
+make[1]: Entering directory '/lab/build/deps/ncurses/panel'
+linking /usr/mipsel-linux-gnu/lib/libpanelw.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename /usr/mipsel-linux-gnu/lib/libpanelw.so.6.4 .6.4`.6,-stats,-lc -o /usr/mipsel-linux-gnu/lib/libpanelw.so.6.4 ../obj_s/panel.o ../obj_s/p_above.o ../obj_s/p_below.o ../obj_s/p_bottom.o ../obj_s/p_delete.o ../obj_s/p_hide.o ../obj_s/p_hidden.o ../obj_s/p_move.o ../obj_s/p_new.o ../obj_s/p_replace.o ../obj_s/p_show.o ../obj_s/p_top.o ../obj_s/p_update.o ../obj_s/p_user.o ../obj_s/p_win.o -L../lib -lncursesw  -ltinfow
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.060024
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 6152192
+cd /usr/mipsel-linux-gnu/lib && (ln -s -f libpanelw.so.6.4 libpanelw.so.6; ln -s -f libpanelw.so.6 libpanelw.so; )
+installing ./panel.h in /usr/mipsel-linux-gnu/include/ncursesw
+make[1]: Leaving directory '/lab/build/deps/ncurses/panel'
+( cd menu && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" install )
+make[1]: Entering directory '/lab/build/deps/ncurses/menu'
+linking /usr/mipsel-linux-gnu/lib/libmenuw.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename /usr/mipsel-linux-gnu/lib/libmenuw.so.6.4 .6.4`.6,-stats,-lc -o /usr/mipsel-linux-gnu/lib/libmenuw.so.6.4 ../obj_s/m_attribs.o ../obj_s/m_cursor.o ../obj_s/m_driver.o ../obj_s/m_format.o ../obj_s/m_global.o ../obj_s/m_hook.o ../obj_s/m_item_cur.o ../obj_s/m_item_nam.o ../obj_s/m_item_new.o ../obj_s/m_item_opt.o ../obj_s/m_item_top.o ../obj_s/m_item_use.o ../obj_s/m_item_val.o ../obj_s/m_item_vis.o ../obj_s/m_items.o ../obj_s/m_new.o ../obj_s/m_opts.o ../obj_s/m_pad.o ../obj_s/m_pattern.o ../obj_s/m_post.o ../obj_s/m_req_name.o ../obj_s/m_scale.o ../obj_s/m_spacing.o ../obj_s/m_sub.o ../obj_s/m_userptr.o ../obj_s/m_win.o -L../lib -lncursesw  -ltinfow
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.078843
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 6426624
+cd /usr/mipsel-linux-gnu/lib && (ln -s -f libmenuw.so.6.4 libmenuw.so.6; ln -s -f libmenuw.so.6 libmenuw.so; )
+installing ./eti.h in /usr/mipsel-linux-gnu/include/ncursesw
+installing ./menu.h in /usr/mipsel-linux-gnu/include/ncursesw
+make[1]: Leaving directory '/lab/build/deps/ncurses/menu'
+( cd form && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" install )
+make[1]: Entering directory '/lab/build/deps/ncurses/form'
+linking /usr/mipsel-linux-gnu/lib/libformw.so.6.4
+mipsel-linux-gnu-gcc  -O2 --param max-inline-insns-single=1200  -shared -Wl,-soname,`basename /usr/mipsel-linux-gnu/lib/libformw.so.6.4 .6.4`.6,-stats,-lc -o /usr/mipsel-linux-gnu/lib/libformw.so.6.4 ../obj_s/fld_arg.o ../obj_s/fld_attr.o ../obj_s/fld_current.o ../obj_s/fld_def.o ../obj_s/fld_dup.o ../obj_s/fld_ftchoice.o ../obj_s/fld_ftlink.o ../obj_s/fld_info.o ../obj_s/fld_just.o ../obj_s/fld_link.o ../obj_s/fld_max.o ../obj_s/fld_move.o ../obj_s/fld_newftyp.o ../obj_s/fld_opts.o ../obj_s/fld_pad.o ../obj_s/fld_page.o ../obj_s/fld_stat.o ../obj_s/fld_type.o ../obj_s/fld_user.o ../obj_s/frm_cursor.o ../obj_s/frm_data.o ../obj_s/frm_def.o ../obj_s/frm_driver.o ../obj_s/frm_hook.o ../obj_s/frm_opts.o ../obj_s/frm_page.o ../obj_s/frm_post.o ../obj_s/frm_req_name.o ../obj_s/frm_scale.o ../obj_s/frm_sub.o ../obj_s/frm_user.o ../obj_s/frm_win.o ../obj_s/fty_alnum.o ../obj_s/fty_alpha.o ../obj_s/fty_enum.o ../obj_s/fty_generic.o ../obj_s/fty_int.o ../obj_s/fty_ipv4.o ../obj_s/fty_num.o ../obj_s/fty_regex.o -L../lib -lncursesw  -ltinfow
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: total time in link: 0.090775
+/usr/lib/gcc-cross/mipsel-linux-gnu/6/../../../../mipsel-linux-gnu/bin/ld: data size 6803456
+cd /usr/mipsel-linux-gnu/lib && (ln -s -f libformw.so.6.4 libformw.so.6; ln -s -f libformw.so.6 libformw.so; )
+installing ./form.h in /usr/mipsel-linux-gnu/include/ncursesw
+make[1]: Leaving directory '/lab/build/deps/ncurses/form'
+( cd misc && make DESTDIR="" RPATH_LIST="/usr/mipsel-linux-gnu/lib" install )
+make[1]: Entering directory '/lab/build/deps/ncurses/misc'
+mkdir -p /usr/mipsel-linux-gnu/share/tabset
+DESTDIR= \
+prefix=/usr/mipsel-linux-gnu \
+exec_prefix=/usr/mipsel-linux-gnu \
+bindir=/usr/mipsel-linux-gnu/bin \
+top_srcdir=.. \
+srcdir=. \
+datadir=/usr/mipsel-linux-gnu/share \
+ticdir=/usr/mipsel-linux-gnu/share/terminfo \
+source=terminfo.tmp \
+cross_compiling=yes \
+/bin/sh ./run_tic.sh
+** Building terminfo database, please wait...
+Running tic to install /usr/mipsel-linux-gnu/share/terminfo ...
+
+	You may see messages regarding extended capabilities, e.g., AX.
+	These are extended terminal capabilities which are compiled
+	using
+		tic -x
+	If you have ncurses 4.2 applications, you should read the INSTALL
+	document, and install the terminfo without the -x option.
+
+ncurses 6.0.20161126
+"terminfo.tmp", line 4408, terminal 'mintty': error writing /usr/mipsel-linux-gnu/share/terminfo/m/mintty
+? tic could not build /usr/mipsel-linux-gnu/share/terminfo
+Makefile:109: recipe for target 'install.data' failed
+make[1]: *** [install.data] Error 1
+make[1]: Leaving directory '/lab/build/deps/ncurses/misc'
+Makefile:133: recipe for target 'install' failed
+make: *** [install] Error 2

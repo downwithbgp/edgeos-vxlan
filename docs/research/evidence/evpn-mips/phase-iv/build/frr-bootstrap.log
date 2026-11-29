@@ -1,0 +1,16 @@
+libtoolize: putting auxiliary files in AC_CONFIG_AUX_DIR, 'm4/ac'.
+libtoolize: linking file 'm4/ac/ltmain.sh'
+libtoolize: putting macros in AC_CONFIG_MACRO_DIRS, 'm4'.
+libtoolize: linking file 'm4/libtool.m4'
+libtoolize: linking file 'm4/ltoptions.m4'
+libtoolize: linking file 'm4/ltsugar.m4'
+libtoolize: linking file 'm4/ltversion.m4'
+libtoolize: linking file 'm4/lt~obsolete.m4'
+configure.ac:256: installing 'm4/ac/compile'
+configure.ac:99: installing 'm4/ac/config.guess'
+configure.ac:99: installing 'm4/ac/config.sub'
+configure.ac:181: installing 'm4/ac/install-sh'
+configure.ac:181: installing 'm4/ac/missing'
+Makefile.am: installing 'm4/ac/depcomp'
+configure.ac: installing 'm4/ac/ylwrap'
+parallel-tests: installing 'm4/ac/test-driver'

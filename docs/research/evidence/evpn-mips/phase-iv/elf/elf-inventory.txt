@@ -1,0 +1,41 @@
+=== vtysh --help ===
+Usage : vtysh [OPTION...]
+
+Integrated shell for FRR (version 10.7.1).
+Configured with:
+    '--host=mipsel-linux-gnu' '--build=x86_64-linux-gnu' '--prefix=/usr' '--sysconfdir=/etc/frr' '--localstatedir=/var' '--sbindir=/usr/lib/frr' '--libdir=/usr/lib/mipsel-linux-gnu' '--enable-vtysh' '--enable-user=root' '--enable-group=root' '--disable-capabilities' '--disable-doc' '--disable-watchfrr' '--disable-mgmtd' '--disable-ospfapi' '--disable-ospfd' '--disable-ospf6d' '--disable-ripd' '--disable-ripngd' '--disable-isisd' '--disable-pimd' '--disable-pbrd' '--disable-nhrpd' '--disable-ldpd' '--disable-eigrpd' '--disable-babeld' '--disable-vrrpd' '--disable-bfdd' '--disable-pathd' '--disable-fabricd' '--disable-protobuf' '--with-crypto=internal' 'build_alias=x86_64-linux-gnu' 'host_alias=mipsel-linux-gnu' 'PKG_CONFIG_LIBDIR=/usr/mipsel-linux-gnu/lib/pkgconfig' 'PYTHON=/opt/python3.8/bin/python3'
+
+-b, --boot               Execute boot startup configuration
+-c, --command            Execute argument as command
+-d, --daemon             Connect only to the specified daemon
+-f, --inputfile          Execute commands from specific file and exit
+-E, --echo               Echo prompt and command in -c mode
+-C, --dryrun             Check configuration for validity and exit
+
+=== deployed ELF inventory ===
+/lab/stage/rootfs/usr/bin/vtysh: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=4638c9c6a02865db05048189bbb99f9ba62f50ff, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/frr/bgpd: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=9a47bcb0a9dac807fadabcce4698474e3519e455, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/frr/fpm_listener: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=3144bb38142caecc4585ee6e0170c8a642559c77, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/frr/frr-reload.py: Python script, ASCII text executable
+/lab/stage/rootfs/usr/lib/frr/frr-reload: POSIX shell script, ASCII text executable
+/lab/stage/rootfs/usr/lib/frr/frr: Bourne-Again shell script, ASCII text executable
+/lab/stage/rootfs/usr/lib/frr/frr_babeltrace.py: Python script, ASCII text executable
+/lab/stage/rootfs/usr/lib/frr/frrcommon.sh: Bourne-Again shell script, ASCII text executable
+/lab/stage/rootfs/usr/lib/frr/frrinit.sh: Bourne-Again shell script, ASCII text executable
+/lab/stage/rootfs/usr/lib/frr/generate_support_bundle.py: Python script, ASCII text executable
+/lab/stage/rootfs/usr/lib/frr/mgmtd: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=aea500ded1b47cbbe9c28d22a16e6a2fbbec3942, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/frr/pim6d: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=a25d22107cc652c64ce7e756159fc0770d613533, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/frr/ssd: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=24c0cf70f218b84bf802e85d699056d23781877a, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/frr/staticd: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=aadb8945af7c67f105938bfc381efee7859ffc9b, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/frr/watchfrr.sh: Bourne-Again shell script, ASCII text executable
+/lab/stage/rootfs/usr/lib/frr/zebra: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=02682bfe8f5e987d3ccfba120d4b642678634265, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libatomic.so.1.2.0: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=5a4571500a308271a2f83bc48194126153424974, stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, BuildID[sha1]=e50798164e8f2857a047db6e5d3b9f19240b7bc1, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libhistory.so.8.2: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=2799047bbbc27dd2442d0d74be3bca027772431b, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libjson-c.so.2.0.2: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=f9653b1a189373068c07e0852aae02e73f01cb56, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libmgmt_be_nb.so.0.0.0: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=1b579cbfbdf49098461fed5e4b91d393678d2989, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libncursesw.so.6.4: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=1ef34446a871a6926f189932e58d53a7ccc25d54, not stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libpcre2-8.so.0.11.2: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=376971158ade59c3a639f99b0b3df1a3025f815f, not stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libreadline.so.8.2: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=8c98219936d4e2eaafc18799879bcae25294b223, with debug_info, not stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libtinfow.so.6.4: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=37d92ff3d2df13add5541141dab30a3a53ded4be, not stripped
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libyang.so.3.9.14: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=4e8f0227012148c99802b45216d6f6cafe9cb393, not stripped

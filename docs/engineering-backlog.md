@@ -616,12 +616,13 @@ Phase III trusted release lifecycle as merged; a non-publication hosted qualific
 ## ENG-IPV6-12: Native/isolated FRR EVPN port and EdgeOS coexistence
 
 **Problem.** The IPv6 EVPN reference fabric works with FRR 10.7.1 on x86_64, and the target FDB
-netlink contract is source-compatible with 4.14.54-UBNT. The native MIPS port is not complete:
-cross-building pcre2, json-c and libyang 3.13.6 for the Debian 9.13/glibc 2.24 `mipsel` sysroot
-succeeds, and FRR configures out-of-tree, but compilation stops because FRR 10.7.1 with
-`--disable-vtysh` still references `VTYSH_READ/WRITE/SERV` and a missing `vtysh_flush`. Enabling
-vtysh requires cross-building readline/ncurses. No FRR daemon binary, qemu load, target RSS/flash
-measurement or EdgeOS coexistence test exists.
+netlink contract is source-compatible with 4.14.54-UBNT. Phase IV resolved the former MIPS build
+blocker: FRR 10.7.1 builds with vtysh after cross-building readline/ncurses and a host Python 3.8,
+produces o32/MIPS32r2/FPXX ELF objects that load through the EdgeOS 3.0.1 loader/libc, and MIPS bgpd
+exchanges IPv6 BGP and EVPN type 2/3 routes with native FRR and GoBGP under qemu in isolated
+namespaces. The remaining work is not compilation: it is target-kernel/hardware qualification,
+VNI/FDB programming, resource measurement on the ER-X and the ownership boundary with EdgeOS
+`nsm`/`ribd`/Quagga.
 
 **Technical significance.** Native or isolated FRR is the smallest protocol surface: it uses FRR's
 existing EVPN/Zebra dataplane path and needs no custom agent. The external-interface research does not
@@ -632,21 +633,36 @@ those interfaces and versions, not a claim that every possible external architec
 Option D (custom agent) would own local MAC learning, FDB synchronization, withdrawal/replay, reconnect
 and partial `master self` failure recovery; it is not a small integration. The remaining uncertainty is
 the embedded build/resource envelope and the ownership boundary with the EdgeOS Quagga-family stack.
-The roadmap identifies native MIPS FRR execution and resource characterization as the next research
-milestone.
+Phase IV resolved the build and protocol questions; the roadmap now recommends dedicated-namespace
+qualification as the next step.
 
-**Proposed validation methodology.**
+**Phase IV result and remaining validation.**
 
-1. Resolve the `--disable-vtysh` build dependency by cross-building readline/ncurses or by a
-   documented upstream build fix; keep the change minimal and record it.
-2. Produce stripped `zebra` and `bgpd`, list their NEEDED libraries, and check every required
-   `GLIBC_*` symbol version against the target glibc 2.24.
-3. Run `zebra -v`/`bgpd -v` and a configuration check under `qemu-mipsel`; distinguish ELF loading
-   from daemon startup and from target-kernel interaction.
-4. In a separately authorized hardware session, measure RSS/PSS, flash footprint, startup time and
-   coexistence with EdgeOS; do not extrapolate x86_64 measurements.
-5. Define a single writer for VXLAN/bridge/FDB state and a reconciliation policy for restart,
-   interface delete/recreate and partial programming before any product change.
+1. Completed: `--disable-vtysh` reproduced and bypassed with a supported vtysh build;
+   readline/ncurses and a host Python 3.8 were cross-built/built without an FRR source patch.
+2. Completed: stripped `bgpd`/`zebra`/`vtysh` and `NEEDED`/GLIBC-symbol reports; highest required
+   symbol is `GLIBC_2.19` against target glibc 2.24.
+3. Completed: ELF loading, daemon startup, ZAPI/VTY sockets, IPv6 BGP and EVPN type 2/3
+   reception/withdrawal under qemu with the EdgeOS userspace loader/libc. This is not target-kernel
+   evidence.
+4. Pending: authorized hardware RSS/PSS, flash footprint, startup time and coexistence with EdgeOS
+   `nsm`/`ribd`/Quagga; do not extrapolate qemu or x86_64 measurements.
+5. Pending: a single-writer VXLAN/bridge/FDB ownership boundary, VNI import and a reconciliation
+   policy for restart, interface delete/recreate and partial programming.
+
+**Known Phase IV limitations.**
+
+* `--disable-mgmtd` leaves a zebra northbound notification loop; starting the mgmtd binary from that
+  build caused a zebra SIGBUS. A supported mgmtd configuration is not qualified.
+* qemu-user returns `EOPNOTSUPP` for generic netlink and shows netlink overrun messages; MIPS
+  zebra-controlled VNI/FDB/VXLAN programming and forwarding are not qualified.
+* MIPS bgpd requires `update-source` for a directly connected IPv6 link-local next hop, and FRR 10
+  requires `no bgp ebgp-requires-policy` or an explicit policy.
+* The cross kernel headers are 4.9.25; the target is 4.14.54-UBNT. Host Python 3.8 is a build-only
+  requirement. The exact target glibc patch level (`2.24-11+deb9u4`) differs from the sysroot
+  (`2.24-10`); symbol-version compatibility is verified, patch-level behavior is not.
+* No MIPS-controlled VXLAN forwarding, ER-X RSS/flash measurement, production package or EdgeOS
+  coexistence result exists.
 
 **Dependencies.** A target-compatible MIPS toolchain/sysroot (the Debian 9.13 crossenv is close),
 readline/ncurses for `mipsel`, FRR 10.7.1 source, the target 4.14.54-UBNT kernel, and an authorized
@@ -658,5 +674,6 @@ kernel behavior, and—only after hardware authorization—measured RSS/flash pl
 FDB/route ownership design.
 
 **References.** [`docs/research/evpn-reference-fabric.md`](research/evpn-reference-fabric.md),
+[`docs/research/frr-mips-feasibility.md`](research/frr-mips-feasibility.md),
 [`docs/research/evidence/evpn-mips/`](research/evidence/evpn-mips/),
 [`docs/research/evpn-kernel-capabilities.md`](research/evpn-kernel-capabilities.md).

@@ -6,14 +6,19 @@
 **Not authorized by this proposal:** Phase III execution, ER-X hardware access, FRR installation on production, product template/reconciler changes, CI/release changes.
 
 **Execution status (2026-11-29):** Phase II and a limited Phase III were executed on
-`research/ipv6-evpn-reference`; see [`evpn-reference-fabric.md`](evpn-reference-fabric.md). The
-three-VTEP FRR fabric, GoBGP interoperability control and MIPS spike are complete. No control-plane
-placement is selected. The MIPS port is blocked at FRR 10.7.1's `--disable-vtysh` build dependency;
-enabling vtysh requires cross-building readline/ncurses. The external-interface assessment does not
-find a viable option C that relies only on the investigated FRR 10.7.1 interfaces (FPM,
-`dplane_fpm_nl`, ZAPI) without a custom agent; this is scoped to those interfaces and versions, not a
-claim that every possible external architecture is impossible. This proposal's phase boundaries
-otherwise remain as written.
+`research/ipv6-evpn-reference`; see [`evpn-reference-fabric.md`](evpn-reference-fabric.md). Phase IV
+was executed on `research/frr-mips-feasibility`; see
+[`frr-mips-feasibility.md`](frr-mips-feasibility.md). The three-VTEP FRR fabric, GoBGP
+interoperability control and the MIPS build/runtime work are complete within their recorded evidence
+boundaries. No control-plane placement is selected. The former MIPS blocker is resolved: FRR 10.7.1
+builds with vtysh, targets the EdgeOS o32/MIPS32r2/FPXX ABI, loads through the EdgeOS 3.0.1
+loader/libc, and MIPS bgpd exchanges IPv6 BGP and EVPN type 2/3 routes with native FRR and GoBGP
+under qemu in isolated namespaces. No target-kernel or ER-X hardware result exists; VNI import, FDB
+programming and forwarding remain unqualified. The external-interface assessment still does not find
+a viable option C that relies only on the investigated FRR 10.7.1 interfaces (FPM, `dplane_fpm_nl`,
+ZAPI) without a custom agent; this is scoped to those interfaces and versions, not a claim that every
+possible external architecture is impossible. This proposal's phase boundaries otherwise remain as
+written.
 
 ## 1. Decision
 
@@ -114,22 +119,25 @@ Phase III is separately authorized. The goal is to replace one lab VTEP with an 
 * No production ER-X access, configuration, package installation, template/reconciler change, CI/release change or release asset change is implied by this roadmap.
 * Every future claim must state the evidence class (`I`, `A`, `N`, `N6`, `N6-R`, `H`, `L`, `—`) and the level (A–D) where IPv6-only is claimed.
 
-## 7. Next research milestone (proposed)
+## 7. Phase IV MIPS feasibility — executed
 
-**Native MIPS FRR execution and resource characterization.** This is the next research milestone, not
-work authorized by this record beyond documentation. The gates are:
+**Native MIPS FRR execution and resource characterization** was executed on
+`research/frr-mips-feasibility`; see [`frr-mips-feasibility.md`](frr-mips-feasibility.md). The gates
+were:
 
-1. Resolve the `--disable-vtysh` build dependency by cross-building readline/ncurses for `mipsel` or by
-   a minimal, documented upstream build fix.
-2. Produce stripped `bgpd` and `zebra`, list their `NEEDED` libraries, and verify every required
-   `GLIBC_*` symbol version against the target glibc 2.24.
-3. Run `zebra -v`/`bgpd -v` and a configuration check under `qemu-mipsel`; distinguish ELF loading from
-   daemon startup and from target-kernel interaction.
-4. In a separately authorized hardware session, measure RSS/PSS, flash footprint, startup time and
-   coexistence with the EdgeOS Quagga-family stack; do not extrapolate x86_64 measurements.
-5. Design the VXLAN/bridge/FDB ownership boundary and the restart/partial-programming reconciliation
-   policy before any product change.
+1. `--disable-vtysh`: reproduced; it is a broken upstream configuration. Enabling vtysh and
+   cross-building ncurses/readline resolves it without an FRR source patch. **Completed.**
+2. `bgpd`/`zebra`/`vtysh` produced; `NEEDED` libraries resolved through the EdgeOS loader; highest
+   required `GLIBC_*` is `GLIBC_2.19` against target glibc 2.24. **Completed.**
+3. ELF loading, daemon startup, ZAPI/VTY sockets, IPv6 BGP and EVPN type 2/3 reception/withdrawal were
+   demonstrated under qemu-user with the EdgeOS userspace loader/libc. This is not target-kernel or
+   hardware evidence. **Completed within that boundary.**
+4. Native RSS/PSS, flash, startup time and coexistence with EdgeOS `nsm`/`ribd`/Quagga remain
+   unmeasured and require a separately authorized hardware session. **Pending.**
+5. The VXLAN/bridge/FDB ownership boundary and restart/partial-programming reconciliation are not yet
+   demonstrated; a dedicated network namespace is the recommended first architecture. **Pending.**
 
-Native or isolated FRR (options A/B) is the leading architecture if these gates pass. Option C using
-only the investigated existing interfaces is not viable without a custom agent; option D remains a
-substantial new dataplane implementation and is not the default.
+The measured build is viable at the protocol level, but no production claim is made. Option B
+(dedicated network namespace) is the recommended next qualification path; option A requires a
+demonstrated ownership boundary; option C using only the investigated existing interfaces is not
+viable without a custom agent; option D remains a substantial new dataplane implementation.
