@@ -1,0 +1,28 @@
+# Coherent mgmtd variant identity
+date_utc=2026-11-29T16:06:18Z
+configure_args='--host=mipsel-linux-gnu --build=x86_64-linux-gnu --prefix=/usr --sysconfdir=/etc/frr --localstatedir=/var --sbindir=/usr/lib/frr --libdir=/usr/lib/mipsel-linux-gnu --enable-vtysh --enable-mgmtd --enable-user=root --enable-group=root --disable-capabilities --disable-doc --disable-watchfrr --disable-ospfapi --disable-ospfd --disable-ospf6d --disable-ripd --disable-ripngd --disable-isisd --disable-pimd --disable-pbrd --disable-nhrpd --disable-ldpd --disable-eigrpd --disable-babeld --disable-vrrpd --disable-bfdd --disable-pathd --disable-fabricd --disable-protobuf --with-crypto=internal'
+HAVE_MGMTD=1 MGMTD_TRUE='' (baseline: HAVE_MGMTD undefined, MGMTD_TRUE='#')
+source_commit=f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1
+
+## baseline hashes
+bdc2153c36538e6db17d1de6e36f1db78f85c3c827d15cc8ef7bba9add6e095e  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/bgpd
+3150b176de403838b0a2343c8d54172983efdfe490e6abcd0340f43864b9bda7  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/zebra
+57e34959b5dde43eb74a515511332dc4dc63bb922d6d440bac6accbc07dc3cbc  /home/vadim/frr-mips-lab/stage/rootfs/usr/bin/vtysh
+368199196325c3fde75092c2e10703f00f30210c954231961848a25422f85507  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/mgmtd
+8bbc5ab9338c93a2fee140577404dc531c88513ad673e8a804485f56f0f30da6  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/staticd
+afa3054647c10bd21b9c4a6eb67425ef023e3c2a263044deb3384cd9f61bba31  /home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0
+## variant hashes
+a5f676fdae8613c0796efd2edf1b48afa94d58082a0c70f850a7f2c934c26969  /home/vadim/frr-mips-lab/stage/rootfs-mgmt/usr/lib/frr/bgpd
+7b59b8a6de693f8e9feaf78b11337c419e2f3d35735689c44da295734a4d5ec9  /home/vadim/frr-mips-lab/stage/rootfs-mgmt/usr/lib/frr/zebra
+7a5cf4e8d4a8d887822de51cd73dd2947ff41c3fdc1668a6b62aa722e30c0c9a  /home/vadim/frr-mips-lab/stage/rootfs-mgmt/usr/lib/frr/mgmtd
+d3f28a9ed7008252217a8884bb887f3963387d3b5c9b1c231a4480c960ed740b  /home/vadim/frr-mips-lab/stage/rootfs-mgmt/usr/lib/frr/staticd
+bd59f625f36264320c94aeee86efeeaf23109d870fcadda3e01eb308309a2d67  /home/vadim/frr-mips-lab/stage/rootfs-mgmt/usr/bin/vtysh
+d6b63d5453859195c2238c8ad3c44d6af519784d4164db2947c9fb4649494e68  /home/vadim/frr-mips-lab/stage/rootfs-mgmt/usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0
+30e6683e089fc5f92025f3248c15c5efa1408c0bc4d93061e6f1fa3be80bd738  /home/vadim/frr-mips-lab/stage/rootfs-mgmt/usr/lib/mipsel-linux-gnu/libmgmt_be_nb.so.0.0.0
+## size deltas
+usr/lib/frr/bgpd baseline=14125768 variant=14125772
+usr/lib/frr/zebra baseline=7654212 variant=7654216
+usr/lib/frr/mgmtd baseline=1079552 variant=1079556
+usr/lib/frr/staticd baseline=977580 variant=977584
+usr/bin/vtysh baseline=13735772 variant=13735776
+usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0 baseline=7750996 variant=7751004

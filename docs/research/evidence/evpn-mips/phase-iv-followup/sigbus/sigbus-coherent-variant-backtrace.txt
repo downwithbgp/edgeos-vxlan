@@ -1,0 +1,27 @@
+2026/11/29 15:56:20 ZEBRA: [ZP5X2-8KRMD][EC 100663299] Can't open generic-netlink-cmd (NS 0) socket: Protocol not supported
+2026/11/29 15:56:20 ZEBRA: [G1H7Z-M5CS4] Failure to create generic-netlink-cmd (NS 0) socket
+2026/11/29 15:56:20 ZEBRA: [QBKSZ-0KHCW][EC 4043309138] Disabling MPLS support (no kernel support)
+2026/11/29 15:56:20 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 15:56:20 ZEBRA: [T83RR-8SM5G] zebra 10.7.1 starting: vty@0
+2026/11/29 15:56:21 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 15:56:21 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 15:56:21 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 15:56:21 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+2026/11/29 15:56:21 ZEBRA: [TF6P2-X0GVD][EC 100663299] netlink_send_msg error: Operation not supported
+ZEBRA: Received signal 10 at 1795967781 (si_addr 0x55a32591); aborting...
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(zlog_backtrace_sigsafe+0x74) [0x2b37ff84]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(zlog_signal+0x114) [0x2b380204]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(+0xf3b94) [0x2b3d7b94]
+ZEBRA: [0x2b2ac008]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(mgmt_msg_send_msg+0xda) [0x2b3909d6]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(msg_conn_send_msg+0x1d8) [0x2b391d0c]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(+0xa4e90) [0x2b388e90]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(mgmt_be_send_ds_replace_notification+0x60) [0x2b38c22c]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(+0xc9260) [0x2b3ad260]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(nb_oper_walk+0x2cc) [0x2b3b4534]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(+0xc9d78) [0x2b3add78]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(event_call+0xbc) [0x2b3f1f58]
+ZEBRA: /usr/lib/mipsel-linux-gnu/libfrr.so.0(frr_run+0xf8) [0x2b373a80]
+ZEBRA: /usr/lib/frr/zebra(main+0x598) [0x55598c1c]
+ZEBRA: /lib/mipsel-linux-gnu/libc.so.6(__libc_start_main+0x108) [0x2b7304b8]
+ZEBRA: in thread timer_walk_start scheduled from /lab/build/frr-src/lib/northbound_notif.c:719 nb_notif_set_walk_timer()

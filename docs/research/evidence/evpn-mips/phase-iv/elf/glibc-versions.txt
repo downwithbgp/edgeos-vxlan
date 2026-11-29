@@ -1,0 +1,48 @@
+=== maximum GLIBC symbol version per deployed ELF ===
+/usr/lib/frr/bgpd                                                      GLIBC_2.3.4
+/usr/lib/frr/fpm_listener                                              GLIBC_2.3
+/usr/lib/frr/mgmtd                                                     GLIBC_2.3
+/usr/lib/frr/pim6d                                                     GLIBC_2.2
+/usr/lib/frr/ssd                                                       GLIBC_2.3
+/usr/lib/frr/staticd                                                   GLIBC_2.2
+/usr/lib/frr/zebra                                                     GLIBC_2.4
+/usr/lib/mipsel-linux-gnu/libatomic.so.1                               GLIBC_2.2
+/usr/lib/mipsel-linux-gnu/libatomic.so.1.2.0                           GLIBC_2.2
+/usr/lib/mipsel-linux-gnu/libfrr.so                                    GLIBC_2.19
+/usr/lib/mipsel-linux-gnu/libfrr.so.0                                  GLIBC_2.19
+/usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0                              GLIBC_2.19
+/usr/lib/mipsel-linux-gnu/libhistory.so.8                              GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libhistory.so.8.2                            GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libjson-c.so.2                               GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libjson-c.so.2.0.2                           GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libmgmt_be_nb.so                             GLIBC_2.2
+/usr/lib/mipsel-linux-gnu/libmgmt_be_nb.so.0                           GLIBC_2.2
+/usr/lib/mipsel-linux-gnu/libmgmt_be_nb.so.0.0.0                       GLIBC_2.2
+/usr/lib/mipsel-linux-gnu/libncursesw.so.6                             GLIBC_2.7
+/usr/lib/mipsel-linux-gnu/libncursesw.so.6.4                           GLIBC_2.7
+/usr/lib/mipsel-linux-gnu/libpcre2-8.so.0                              GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libpcre2-8.so.0.11.2                         GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libreadline.so.8                             GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libreadline.so.8.2                           GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libtinfow.so.6                               GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libtinfow.so.6.4                             GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libyang.so.3                                 GLIBC_2.3
+/usr/lib/mipsel-linux-gnu/libyang.so.3.9.14                            GLIBC_2.3
+/usr/bin/vtysh                                                         GLIBC_2.3
+
+=== union of required GLIBC versions ===
+GLIBC_2.0
+GLIBC_2.2
+GLIBC_2.2.3
+GLIBC_2.2.4
+GLIBC_2.3
+GLIBC_2.3.2
+GLIBC_2.3.3
+GLIBC_2.3.4
+GLIBC_2.4
+GLIBC_2.6
+GLIBC_2.7
+GLIBC_2.9
+GLIBC_2.12
+GLIBC_2.14
+GLIBC_2.19

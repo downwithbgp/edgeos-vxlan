@@ -1,0 +1,126 @@
+# EdgeOS 3.0.1 target ABI evidence
+firmware=EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407
+captured_utc=2026-11-29T14:27:34Z
+
+## Loader and libc
+/tmp/reasonix-session-tmp-260840435/fwroot/lib/mipsel-linux-gnu/ld-2.24.so
+      [Requesting program interpreter: /lib/ld.so.1]
+GNU C Library (Debian GLIBC 2.24-11+deb9u4) stable release version 2.24, by Roland McGrath et al.
+
+## Highest exported GLIBC symbol versions in target libc
+GLIBC_2.24
+
+## ELF identity: representative target binaries
+--- /tmp/reasonix-session-tmp-260840435/fwroot/bin/bash
+  Class:                             ELF32
+  Data:                              2's complement, little endian
+  Machine:                           MIPS R3000
+  Flags:                             0x70001007, noreorder, pic, cpic, o32, mips32r2
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+CPR1 size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ISA Extension: None
+   0x00000001 (NEEDED)                     Shared library: [libtinfo.so.5]
+   0x00000001 (NEEDED)                     Shared library: [libdl.so.2]
+   0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+   0x00000001 (NEEDED)                     Shared library: [ld.so.1]
+
+--- /tmp/reasonix-session-tmp-260840435/fwroot/sbin/ip
+  Class:                             ELF32
+  Data:                              2's complement, little endian
+  Machine:                           MIPS R3000
+  Flags:                             0x70001007, noreorder, pic, cpic, o32, mips32r2
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+CPR1 size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ISA Extension: None
+   0x00000001 (NEEDED)                     Shared library: [libdl.so.2]
+   0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+
+--- /tmp/reasonix-session-tmp-260840435/fwroot/sbin/bridge
+  Class:                             ELF32
+  Data:                              2's complement, little endian
+  Machine:                           MIPS R3000
+  Flags:                             0x70001007, noreorder, pic, cpic, o32, mips32r2
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+CPR1 size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ISA Extension: None
+   0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+
+--- /tmp/reasonix-session-tmp-260840435/fwroot/usr/sbin/bgpd
+  Class:                             ELF32
+  Data:                              2's complement, little endian
+  Machine:                           MIPS R3000
+  Flags:                             0x70001007, noreorder, pic, cpic, o32, mips32r2
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+CPR1 size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ISA Extension: None
+   0x00000001 (NEEDED)                     Shared library: [librt.so.1]
+   0x00000001 (NEEDED)                     Shared library: [libncurses.so.5]
+   0x00000001 (NEEDED)                     Shared library: [libtinfo.so.5]
+   0x00000001 (NEEDED)                     Shared library: [libm.so.6]
+   0x00000001 (NEEDED)                     Shared library: [libcrypt.so.1]
+   0x00000001 (NEEDED)                     Shared library: [libbsd.so.0]
+   0x00000001 (NEEDED)                     Shared library: [libcrypto.so.1.1]
+   0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+
+--- /tmp/reasonix-session-tmp-260840435/fwroot/lib/mipsel-linux-gnu/libc-2.24.so
+  Class:                             ELF32
+  Data:                              2's complement, little endian
+  Machine:                           MIPS R3000
+  Flags:                             0x70001007, noreorder, pic, cpic, o32, mips32r2
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+CPR1 size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ISA Extension: None
+   0x00000001 (NEEDED)                     Shared library: [ld.so.1]
+
+--- /tmp/reasonix-session-tmp-260840435/fwroot/lib/mipsel-linux-gnu/ld-2.24.so
+  Class:                             ELF32
+  Data:                              2's complement, little endian
+  Machine:                           MIPS R3000
+  Flags:                             0x50001007, noreorder, pic, cpic, o32, mips32
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32
+GPR size: 32
+CPR1 size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ISA Extension: None
+
+## Relevant target libraries present
+-rw-r--r-- 1 root root  200060 Feb 14  2018 libgcc_s.so.1
+lrwxrwxrwx 1 root root      18 Nov 14  2016 libjson-c.so.3 -> libjson-c.so.3.0.1
+-rw-r--r-- 1 root root   46740 Nov 14  2016 libjson-c.so.3.0.1
+lrwxrwxrwx 1 root root      17 Dec 28  2017 libncurses.so.5 -> libncurses.so.5.9
+-rw-r--r-- 1 root root  141068 Dec 28  2017 libncurses.so.5.9
+lrwxrwxrwx 1 root root      18 Dec 28  2017 libncursesw.so.5 -> libncursesw.so.5.9
+-rw-r--r-- 1 root root  194060 Dec 28  2017 libncursesw.so.5.9
+lrwxrwxrwx 1 root root      17 Mar 21  2017 libpcre.so.3 -> libpcre.so.3.13.3
+-rw-r--r-- 1 root root  489804 Mar 21  2017 libpcre.so.3.13.3
+-rwxr-xr-x 1 root root  145552 Feb  6  2019 libpthread-2.24.so
+lrwxrwxrwx 1 root root      18 Feb  6  2019 libpthread.so.0 -> libpthread-2.24.so
+lrwxrwxrwx 1 root root      18 May 15  2017 libreadline.so.7 -> libreadline.so.7.0
+-rw-r--r-- 1 root root  279500 May 15  2017 libreadline.so.7.0
+lrwxrwxrwx 1 root root      15 Dec 28  2017 libtinfo.so.5 -> libtinfo.so.5.9
+-rw-r--r-- 1 root root  139496 Dec 28  2017 libtinfo.so.5.9
+
+## Target libc has NPTL/TLS
+-rw-r--r-- 1 root root  10692 Feb  6  2019 /tmp/reasonix-session-tmp-260840435/fwroot/lib/mipsel-linux-gnu/libdl-2.24.so
+lrwxrwxrwx 1 root root     13 Feb  6  2019 /tmp/reasonix-session-tmp-260840435/fwroot/lib/mipsel-linux-gnu/libdl.so.2 -> libdl-2.24.so
+-rwxr-xr-x 1 root root 145552 Feb  6  2019 /tmp/reasonix-session-tmp-260840435/fwroot/lib/mipsel-linux-gnu/libpthread-2.24.so
+lrwxrwxrwx 1 root root     18 Feb  6  2019 /tmp/reasonix-session-tmp-260840435/fwroot/lib/mipsel-linux-gnu/libpthread.so.0 -> libpthread-2.24.so
+
+## Kernel/CPU identity retained in repository
+vermagic:       4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT

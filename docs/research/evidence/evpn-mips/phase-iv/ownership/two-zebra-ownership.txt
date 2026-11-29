@@ -1,0 +1,11 @@
+=== zebra A routes (proto 11) ===
+=== after zebra B start: IPv4 proto 11 ===
+=== after zebra B start: IPv6 proto 11 ===
+=== zebra B log ===
+2026/11/29 15:08:07 ZEBRA: [SAPXX-HP5B5][EC 4043309108] Extended Error: failed to retrieve link settings
+2026/11/29 15:08:07 ZEBRA: [WVJCK-PPMGD][EC 4043309093] generic-netlink-cmd (NS 0) error: Operation not supported, type=RTM_GETADDR(22), seq=3, pid=12347
+2026/11/29 15:08:07 ZEBRA: [SAPXX-HP5B5][EC 4043309108] Extended Error: failed to retrieve link settings
+2026/11/29 15:08:07 ZEBRA: [WVJCK-PPMGD][EC 4043309093] generic-netlink-cmd (NS 0) error: Operation not supported, type=RTM_GETADDR(22), seq=4, pid=12347
+2026/11/29 15:08:07 ZEBRA: [QBKSZ-0KHCW][EC 4043309138] Disabling MPLS support (no kernel support)
+=== stop zebra A ===
+=== after zebra A stop ===

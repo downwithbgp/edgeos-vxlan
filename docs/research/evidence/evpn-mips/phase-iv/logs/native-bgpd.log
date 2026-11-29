@@ -1,0 +1,11 @@
+2026/11/29 15:02:28 BGP: [T83RR-8SM5G] bgpd 10.7.1 starting: vty@0, bgp@<all>:179
+2026/11/29 15:02:28 BGP: [GNTN9-G7K6J] BGP-LS: Module initialized for instance VRF default
+2026/11/29 15:02:28 BGP: [GNTN9-G7K6J] BGP-LS: Module initialized for instance VRF default
+2026/11/29 15:02:38 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for IPv6 Unicast from 2001:db8:1::1 in vrf default
+2026/11/29 15:02:38 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for L2VPN EVPN from 2001:db8:1::1 in vrf default
+2026/11/29 15:02:38 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for IPv6 Unicast from 2001:db8:1::1 in vrf default
+2026/11/29 15:02:38 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for L2VPN EVPN from 2001:db8:1::1 in vrf default
+2026/11/29 15:04:08 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for IPv6 Unicast from 2001:db8:1::1 in vrf default
+2026/11/29 15:04:08 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for L2VPN EVPN from 2001:db8:1::1 in vrf default
+2026/11/29 15:04:08 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for IPv6 Unicast from 2001:db8:1::1 in vrf default
+2026/11/29 15:04:08 BGP: [M59KS-A3ZXZ] bgp_update_receive_eor: rcvd End-of-RIB for L2VPN EVPN from 2001:db8:1::1 in vrf default

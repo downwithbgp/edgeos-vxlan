@@ -1,0 +1,132 @@
+# Staged mipsel runtime dependency identities
+2026-11-29T15:20:26Z
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/bgpd 14125768 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/bgpd: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=9a47bcb0a9dac807fadabcce4698474e3519e455, with debug_info, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libfrr.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libyang.so.3]
+ 0x00000001 (NEEDED)                     Shared library: [libjson-c.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libatomic.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [librt.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x0000001d (RUNPATH)                    Library runpath: [/usr/lib/mipsel-linux-gnu:/usr/mipsel-linux-gnu/lib]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/zebra 7654212 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/frr/zebra: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=02682bfe8f5e987d3ccfba120d4b642678634265, with debug_info, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libfrr.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libyang.so.3]
+ 0x00000001 (NEEDED)                     Shared library: [libjson-c.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libatomic.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [librt.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x0000001d (RUNPATH)                    Library runpath: [/usr/lib/mipsel-linux-gnu:/usr/mipsel-linux-gnu/lib]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/bin/vtysh 13735772 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/bin/vtysh: ELF 32-bit LSB pie executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, for GNU/Linux 3.2.0, BuildID[sha1]=4638c9c6a02865db05048189bbb99f9ba62f50ff, with debug_info, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libfrr.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libreadline.so.8]
+ 0x00000001 (NEEDED)                     Shared library: [libyang.so.3]
+ 0x00000001 (NEEDED)                     Shared library: [libjson-c.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libatomic.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [librt.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x0000001d (RUNPATH)                    Library runpath: [/usr/lib/mipsel-linux-gnu:/usr/mipsel-linux-gnu/lib]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0 7750996 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld.so.1, BuildID[sha1]=e50798164e8f2857a047db6e5d3b9f19240b7bc1, with debug_info, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libcrypt.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libdl.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libyang.so.3]
+ 0x00000001 (NEEDED)                     Shared library: [libjson-c.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libatomic.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [librt.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [ld.so.1]
+ 0x0000001d (RUNPATH)                    Library runpath: [/usr/mipsel-linux-gnu/lib]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libyang.so.3.9.14 1670900 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libyang.so.3.9.14: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=4e8f0227012148c99802b45216d6f6cafe9cb393, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libdl.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libpcre2-8.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [ld.so.1]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libjson-c.so.2.0.2 122900 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libjson-c.so.2.0.2: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=f9653b1a189373068c07e0852aae02e73f01cb56, with debug_info, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libpcre2-8.so.0.11.2 399008 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libpcre2-8.so.0.11.2: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=376971158ade59c3a639f99b0b3df1a3025f815f, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libreadline.so.8.2 935264 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libreadline.so.8.2: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=8c98219936d4e2eaafc18799879bcae25294b223, with debug_info, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libncursesw.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libtinfow.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x0000001d (RUNPATH)                    Library runpath: [/usr/mipsel-linux-gnu/lib]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libncursesw.so.6.4 256552 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libncursesw.so.6.4: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=1ef34446a871a6926f189932e58d53a7ccc25d54, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libtinfow.so.6]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libtinfow.so.6.4 176848 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libtinfow.so.6.4: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=37d92ff3d2df13add5541141dab30a3a53ded4be, not stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libatomic.so.1.2.0 24820 bytes
+/home/vadim/frr-mips-lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libatomic.so.1.2.0: ELF 32-bit LSB shared object, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, BuildID[sha1]=5a4571500a308271a2f83bc48194126153424974, stripped
+  Tag_GNU_MIPS_ABI_FP: Hard float (32-bit CPU, Any FPU)
+ISA: MIPS32r2
+GPR size: 32
+FP ABI: Hard float (32-bit CPU, Any FPU)
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]

@@ -1,0 +1,15 @@
+# mgmtd-enabled minimal deployment (corrected, all ELF stripped)
+2026-11-29T16:05:20Z
+original_minimal_stripped_bytes=19286108
+mgmtd_minimal_unstripped_bytes=52180322 files=63
+mgmtd_minimal_stripped_bytes=20181074 files=63
+mgmtd_delta_bytes=894966
+mgmtd_compressed_tar_bytes=5924302
+mgmtd_apparent_bytes=20181074
+usr/lib/frr/bgpd 4159780
+usr/lib/frr/zebra 2193140
+usr/lib/frr/mgmtd 396764
+usr/lib/frr/staticd 266436
+usr/bin/vtysh 5304740
+usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0 2317480
+usr/lib/mipsel-linux-gnu/libmgmt_be_nb.so.0.0.0 231744

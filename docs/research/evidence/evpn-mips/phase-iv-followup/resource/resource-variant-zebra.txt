@@ -1,0 +1,28 @@
+zebra_pid=12841
+Rss:               27300 kB
+Pss:               23270 kB
+Shared_Clean:       8056 kB
+Shared_Dirty:          0 kB
+Private_Clean:      1748 kB
+Private_Dirty:     17496 kB
+Anonymous:         17488 kB
+VmSize:	 2637964 kB
+VmRSS:	   27300 kB
+Threads:	7
+fds=38
+Memory statistics for zebra:
+System allocator statistics:
+  Total heap allocated:  3252 KiB
+  Holding block headers: 0 bytes
+  Used small blocks:     0 bytes
+  Used ordinary blocks:  3088 KiB
+  Free small blocks:     1656 bytes
+  Free ordinary blocks:  164 KiB
+  Ordinary blocks:       4
+  Small blocks:          79
+  Holding blocks:        0
+(see system documentation for 'mallinfo' for meaning)
+--- qmem libfrr ---
+Type                          : Current#   Size       Total     Max#  MaxBytes
+Buffer data                   :        1   4108        4108        1      4108
+Buffer                        :        5     12          60        5        60

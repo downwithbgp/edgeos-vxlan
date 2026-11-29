@@ -1,0 +1,53 @@
+# FRR 10.7.1 mipsel deployment footprint
+2026-11-29T15:07:39Z
+
+## Full staged tree (includes target libc, qemu harness, debug, headers, static libs)
+127107755	/lab/stage/rootfs
+
+## FRR install payload (binaries, libfrr, headers, static libs, YANG)
+28595785	/lab/stage/rootfs/usr/lib/frr
+13735772	/lab/stage/rootfs/usr/bin/vtysh
+26640721	/lab/stage/rootfs/usr/lib/mipsel-linux-gnu
+528621	/lab/stage/rootfs/usr/share/yang
+
+## Third-party runtime libraries actually used (unstripped)
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libyang.so.3.9.14 1670900
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libjson-c.so.2.0.2 122900
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libpcre2-8.so.0.11.2 399008
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libreadline.so.8.2 935264
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libncursesw.so.6.4 256552
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libtinfow.so.6.4 176848
+
+## Unstripped vs stripped core objects
+usr/lib/frr/bgpd unstripped=14125768 stripped=4159780 debug=9965988
+usr/lib/frr/zebra unstripped=7654212 stripped=2193140 debug=5461072
+usr/bin/vtysh unstripped=13735772 stripped=5304740 debug=8431032
+usr/lib/mipsel-linux-gnu/libfrr.so.0.0.0 unstripped=7750996 stripped=2317480 debug=5433516
+usr/lib/mipsel-linux-gnu/libyang.so.3.9.14 unstripped=1670900 stripped=1593652 debug=77248
+usr/lib/mipsel-linux-gnu/libjson-c.so.2.0.2 unstripped=122900 stripped=42724 debug=80176
+usr/lib/mipsel-linux-gnu/libpcre2-8.so.0.11.2 unstripped=399008 stripped=389072 debug=9936
+usr/lib/mipsel-linux-gnu/libreadline.so.8.2 unstripped=935264 stripped=309612 debug=625652
+usr/lib/mipsel-linux-gnu/libncursesw.so.6.4 unstripped=256552 stripped=231068 debug=25484
+usr/lib/mipsel-linux-gnu/libtinfow.so.6.4 unstripped=176848 stripped=162700 debug=14148
+
+## Target baseline libraries already present on EdgeOS 3.0.1 (not new FRR payload)
+/lab/stage/rootfs/lib/mipsel-linux-gnu/libc-2.24.so 1611720
+/lab/stage/rootfs/lib/mipsel-linux-gnu/libm.so.6 12
+/lab/stage/rootfs/lib/mipsel-linux-gnu/libdl.so.2 13
+/lab/stage/rootfs/lib/mipsel-linux-gnu/librt.so.1 13
+/lab/stage/rootfs/lib/mipsel-linux-gnu/libpthread.so.0 18
+/lab/stage/rootfs/lib/mipsel-linux-gnu/libcrypt.so.1 16
+/lab/stage/rootfs/lib/mipsel-linux-gnu/libgcc_s.so.1 200060
+/lab/stage/rootfs/usr/lib/mipsel-linux-gnu/libatomic.so.1.2.0 24820
+
+## Minimal demonstrated deployment (bgpd+zebra+vtysh, YANG, target libc, new libs)
+49410360	/lab/stage/minimal
+files=60
+
+## Minimal stripped variant
+19286108	/lab/stage/minimal-stripped
+compressed_tar_bytes 5673121
+
+## Apparent vs allocated
+19286108	/lab/stage/minimal-stripped
+19286108	/lab/stage/minimal-stripped
