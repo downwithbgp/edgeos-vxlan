@@ -1,0 +1,18 @@
+# pcap: t18-stale-b
+01:35:06.676999 IP6 (hlim 63, next-header UDP (17) payload length: 106) 2001:db8:ff:3::c.38885 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5e07 -> 0x2ef0!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 1, next-header Options (0) payload length: 36) fe80::ff:fe00:b > ff02::16: HBH (rtalert: 0x0000) (padn) [icmp6 sum ok] ICMP6, multicast listener report v2, 1 group record(s) [gaddr ff02::1:ff00:b to_ex, 0 source(s)]
+01:35:07.188972 IP6 (hlim 63, next-header UDP (17) payload length: 86) 2001:db8:ff:1::a.36634 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5def -> 0x3d08!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::ff:fe00:a > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0a
+01:35:08.212973 IP6 (hlim 63, next-header UDP (17) payload length: 86) 2001:db8:ff:3::c.53874 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5df3 -> 0xf9aa!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::ff:fe00:b > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0b
+01:35:08.279890 IP6 (hlim 63, next-header UDP (17) payload length: 110) 2001:db8:ff:1::a.39245 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x63b6 -> 0x20f5!] VXLAN, flags [I] (0x08), vni 100
+IP6 (flowlabel 0xd3497, hlim 64, next-header TCP (6) payload length: 40) 2001:db8:100::a.40850 > 2001:db8:100::b.19011: Flags [S], cksum 0x5db5 (incorrect -> 0x1af4), seq 2904715013, win 64320, options [mss 1340,sackOK,TS val 2147634876 ecr 0,nop,wscale 7], length 0
+01:35:09.236968 IP6 (hlim 63, next-header UDP (17) payload length: 86) 2001:db8:ff:1::a.34617 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5def -> 0x8e83!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::4c07:a7ff:fe54:c313 > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): 4e:07:a7:54:c3:13
+01:35:09.300988 IP6 (hlim 63, next-header UDP (17) payload length: 110) 2001:db8:ff:1::a.43748 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x6a68 -> 0x23aa!] VXLAN, flags [I] (0x08), vni 100
+IP6 (flowlabel 0xc1c4f, hlim 64, next-header TCP (6) payload length: 40) 2001:db8:100::a.40850 > 2001:db8:100::b.19011: Flags [S], cksum 0x5db5 (incorrect -> 0x16f7), seq 2904715013, win 64320, options [mss 1340,sackOK,TS val 2147635897 ecr 0,nop,wscale 7], length 0
+01:35:10.324948 IP6 (hlim 63, next-header UDP (17) payload length: 110) 2001:db8:ff:1::a.47986 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x4e6b -> 0x03ad!] VXLAN, flags [I] (0x08), vni 100
+IP6 (flowlabel 0x227c8, hlim 64, next-header TCP (6) payload length: 40) 2001:db8:100::a.40850 > 2001:db8:100::b.19011: Flags [S], cksum 0x5db5 (incorrect -> 0x12f7), seq 2904715013, win 64320, options [mss 1340,sackOK,TS val 2147636921 ecr 0,nop,wscale 7], length 0

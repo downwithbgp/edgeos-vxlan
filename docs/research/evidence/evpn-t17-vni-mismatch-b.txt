@@ -1,0 +1,3 @@
+# pcap: t17-vni-mismatch-underlay
+01:34:57.092965 IP6 (hlim 63, next-header UDP (17) payload length: 106) 2001:db8:ff:1::a.35787 > 2001:db8:ff:2::b.4789: [bad udp cksum 0x5e03 -> 0x84a9!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 1, next-header Options (0) payload length: 36) fe80::4c07:a7ff:fe54:c313 > ff02::16: HBH (rtalert: 0x0000) (padn) [icmp6 sum ok] ICMP6, multicast listener report v2, 1 group record(s) [gaddr ff02::1:ff54:c313 to_ex, 0 source(s)]

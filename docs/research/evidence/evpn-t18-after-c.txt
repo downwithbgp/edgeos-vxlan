@@ -1,0 +1,4 @@
+# pcap: t18-after-c
+01:35:13.332939 IP6 (hlim 63, next-header UDP (17) payload length: 86) 2001:db8:ff:2::b.36684 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5df3 -> 0xef09!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::808:19ff:fe3d:2c8d > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): 0a:08:19:3d:2c:8d

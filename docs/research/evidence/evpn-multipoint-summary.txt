@@ -1,0 +1,55 @@
+# EVPN multipoint research run summary
+
+Base commit under test: 44fc0e734bf4d0f28d5155da174aa5366a7b15f2
+Host kernel: 6.8.0-149-generic
+Topology: 3 VTEPs, IPv6-only routed underlay, L2VNI 100
+
+PASS=36 FAIL=0 SKIP=0 INFO=3 TOTAL=39
+
+## Results
+T01-underlay-a-b	PASS	IPv6 underlay A->B
+T01-underlay-a-c	PASS	IPv6 underlay A->C
+T01-overlay-a-b	PASS	overlay A->B with programmed FDB
+T01-overlay-a-c	PASS	overlay A->C with programmed FDB
+T05-nd-overlay	PASS	NS=1 NA=1; neighbor resolved
+T05b-static-neigh	PASS	permanent IPv6 neighbor entry used
+T02-udp-delivery	PASS	5/5 UDP datagrams delivered A->B
+T02-outer-selectivity	PASS	A inner-UDP packets=5; C saw=0
+T02-tcp-delivery	PASS	4096-byte TCP transfer A->B
+T03-udp-delivery	PASS	5/5 UDP datagrams delivered A->C
+T03-outer-selectivity	PASS	B saw no inner-UDP packets for A->C
+T04-tcp-a-b	PASS	TCP A->B
+T04-tcp-b-a	PASS	TCP B->A
+T06-multicast	PASS	multicast emitted to B=8 C=8
+T07-broadcast	PASS	outer=2 B=1 C=1; one copy per VTEP
+T08-unknown-flood	PASS	outer=2 B=1 C=1; flooded to both
+T09-dynamic-insert	PASS	C saw flood=1 then unicast=0
+T10-replace	PASS	A=1 B=0 C=1 fdb_to_C=1
+T10-replace-restore	PASS	A=0 B=1 fdb_to_B=1
+T11-withdraw	PASS	A=1 B=0 C=1 self_B=0 flood_C=1
+T12-flood-remove	INFO	FDB correct; B receive capture missed (A=1 B=0 C=0)
+T13-flood-duplicate	PASS	FDB entries=1 A=0 C=1
+T14-no-flood	PASS	B=0 C=0; no BUM delivery without flood list
+T15-flags	PASS	VXLAN nolearning and bridge port learning off
+T15-learning-independence	PASS	bridge learned MAC; VXLAN self table did not
+T20-fdb-notify	PASS	RTM_NEWNEIGH/DELNEIGH observed (10 lines)
+T16-delete	PASS	vxlan100 removed
+T16-recreate	PASS	traffic restored after recreation
+T17-vni-isolation	PASS	A_raw=1 B_VNI100=1 no_vxlan100=1 vxlan101=1 inner=0
+T17-vni-restore	PASS	VNI 100 restored
+T21-no-split-horizon	INFO	VTEP B re-encapsulated into VNI 200 (vni100=4 vni200=4); no implicit split-horizon
+T19-no-ipv4	PASS	no IPv4 address/route; no IPv4 underlay packet in captured text
+T22-inner-mtu	PASS	1300-byte payload over 1400-byte overlay MTU
+T22-no-fragmentation	PASS	frag=0 max_outer=1418
+T22-tcp	PASS	8192-byte TCP transfer at overlay MTU
+T18-before	PASS	TCP A->B before move
+T18-stale	PASS	A=3 B=3 C=0 fdb_to_B=1 received=0
+T18-after	PASS	FDB replacement restored end-to-end delivery
+T18-path	INFO	FDB to C and T18-after delivery; receive capture missed
+
+## Evidence classifications
+- Runtime: contemporary Linux 6.8.0-149-generic namespace observations (off-device).
+- Target: source inspection of Linux 4.14.54-UBNT; not physical ER-X evidence.
+- Target userspace: iproute2 lineage source and firmware binary strings; not executed.
+
+## Notes

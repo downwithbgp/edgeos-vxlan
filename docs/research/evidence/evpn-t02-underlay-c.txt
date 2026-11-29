@@ -1,0 +1,6 @@
+# pcap: t02-underlay-c
+01:34:19.572968 IP6 (hlim 64, next-header UDP (17) payload length: 102) 2001:db8:ff:3::c.54053 > 2001:db8:ff:1::a.4789: [bad udp cksum 0x5e01 -> 0x2a04!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) fe80::ff:fe00:c > 2001:db8:100::a: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:100::a
+	  source link-address option (1), length 8 (1): 02:00:00:00:00:0c
+01:34:19.573126 IP6 (hlim 63, next-header UDP (17) payload length: 94) 2001:db8:ff:1::a.54053 > 2001:db8:ff:3::c.4789: [bad udp cksum 0x5df9 -> 0x2a14!] VXLAN, flags [I] (0x08), vni 100
+IP6 (hlim 255, next-header ICMPv6 (58) payload length: 24) 2001:db8:100::a > fe80::ff:fe00:c: [icmp6 sum ok] ICMP6, neighbor advertisement, length 24, tgt is 2001:db8:100::a, Flags [solicited]

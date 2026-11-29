@@ -1,0 +1,26 @@
+33:33:00:00:00:01 dev a-u self permanent
+01:00:5e:00:00:01 dev a-u self permanent
+33:33:ff:d9:f2:1d dev a-u self permanent
+33:33:ff:00:00:0a dev a-u self permanent
+02:00:00:00:00:0a dev a-ep vlan 1 used 26/26 master br100 static
+02:00:00:00:00:0a dev a-ep used 5/0 master br100 static
+de:40:7f:5b:7a:a6 dev a-ep vlan 1 used 26/26 master br100 permanent
+de:40:7f:5b:7a:a6 dev a-ep used 26/26 master br100 permanent
+33:33:00:00:00:01 dev a-ep self permanent
+01:00:5e:00:00:01 dev a-ep self permanent
+33:33:ff:5b:7a:a6 dev a-ep self permanent
+33:33:00:00:00:01 dev br100 self permanent
+01:00:5e:00:00:6a dev br100 self permanent
+33:33:00:00:00:6a dev br100 self permanent
+01:00:5e:00:00:01 dev br100 self permanent
+33:33:ff:7b:2f:da dev br100 self permanent
+02:00:00:00:00:0c dev vxlan100 vlan 1 used 26/26 extern_learn master br100
+02:00:00:00:00:0c dev vxlan100 used 7/26 extern_learn master br100
+02:00:00:00:00:0b dev vxlan100 vlan 1 used 0/0 extern_learn master br100
+02:00:00:00:00:0b dev vxlan100 used 0/0 extern_learn master br100
+c2:84:d3:77:0d:fd dev vxlan100 vlan 1 used 26/26 master br100 permanent
+c2:84:d3:77:0d:fd dev vxlan100 used 26/26 master br100 permanent
+00:00:00:00:00:00 dev vxlan100 dst 2001:db8:ff:2::b used 2/26 self extern_learn static
+00:00:00:00:00:00 dev vxlan100 dst 2001:db8:ff:3::c used 2/26 self extern_learn static
+02:00:00:00:00:0c dev vxlan100 dst 2001:db8:ff:3::c used 7/26 self extern_learn static
+02:00:00:00:00:0b dev vxlan100 dst 2001:db8:ff:3::c used 0/1 self extern_learn static
