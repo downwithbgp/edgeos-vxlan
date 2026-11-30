@@ -1,0 +1,14 @@
+2026-11-30T12:07:13Z watchdog start pid=30200 stale=60s restore_at=1796043065 deadline=1796043365 interval=5s
+2026-11-30T12:08:19Z watchdog exit
+2026-11-30T12:08:24Z watchdog start pid=1588 stale=8s restore_at=1796040623 deadline=1796040683 interval=5s
+2026-11-30T12:08:34Z heartbeat stale age=10s; invoking rollback
+2026-11-30T12:08:40Z rollback ok
+2026-11-30T12:08:40Z watchdog exit
+2026-11-30T12:08:53Z watchdog start pid=2876 stale=300s restore_at=1796040540 deadline=1796040552 interval=5s
+2026-11-30T12:09:03Z mutation hard stop reached; invoking rollback
+2026-11-30T12:09:10Z rollback ok
+2026-11-30T12:09:10Z watchdog exit
+2026-11-30T12:09:52Z watchdog start pid=4335 stale=60s restore_at=1796043065 deadline=1796043365 interval=5s
+2026-11-30T12:10:58Z heartbeat stale age=63s; invoking rollback
+2026-11-30T12:11:04Z rollback ok
+2026-11-30T12:11:04Z watchdog exit

@@ -6,12 +6,14 @@
 #
 # Checks:
 #   1. install, read-only snapshot and --verify
-#   2. sysctl restore (net.core.netdev_max_backlog)
-#   3. RPS restore on the research-path netdevs (itf0, switch0)
-#   4. IRQ 18 affinity write/restore support (conditional; exactness recorded)
-#   5. stale-heartbeat watchdog restore
-#   6. absolute-deadline watchdog restore
-#   7. final mutable/core state, config.boot hash and no-save/no-commit check
+#   2. guard watchdog
+#   3. sysctl restore (net.core.netdev_max_backlog)
+#   4. RPS restore on the research-path netdevs (itf0, switch0)
+#   5. partial-failure handling
+#   6. IRQ 18 affinity write/restore support (conditional; exactness recorded)
+#   7. stale-heartbeat watchdog restore
+#   8. mutation-hard-stop watchdog restore
+#   9. final mutable/core state, config.boot hash and no-save/no-commit check
 #
 # The validator changes runtime values temporarily. Run it only inside the
 # approved maintenance window with the maintainer's authorization. It writes
@@ -88,7 +90,8 @@ wait_result() {
 
 record "Phase VIII-B device-local runtime rollback validation"
 record "Date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-record "Target: $ERX_HOST"
+record "Target: <redacted>"
+printf 'Target: %s\n' "$ERX_HOST" >&2
 record "Rollback directory: $RDIR"
 record "Policy: sysfs/procfs only; no configure, commit, save, reload or reboot"
 record ""
@@ -127,11 +130,17 @@ fi
 # restores the snapshot after the stale interval.
 record ""
 record "== 2. guard watchdog =="
-GUARD_DEADLINE=$(( $(date +%s) + 900 ))
-if arm "$GUARD_DEADLINE" 90 >/dev/null 2>&1; then
-    ok "guard watchdog armed (stale=90s, deadline=$GUARD_DEADLINE)"
+disarm >/dev/null 2>&1 || true
+GUARD_NOW=$(date +%s)
+GUARD_RESTORE=$(( GUARD_NOW + 840 ))
+GUARD_DEADLINE=$(( GUARD_NOW + 900 ))
+if arm "$GUARD_RESTORE" "$GUARD_DEADLINE" 90 >/dev/null 2>&1; then
+    ok "guard watchdog armed (stale=90s, restore_at=$GUARD_RESTORE deadline=$GUARD_DEADLINE)"
 else
     bad "guard watchdog arm failed"
+    record "ABORT: guard watchdog not armed; destructive sections not run"
+    copy_logs "$OUTDIR/device-logs" >/dev/null 2>&1 || true
+    exit 1
 fi
 heartbeat >/dev/null 2>&1 || true
 
@@ -185,7 +194,29 @@ fi
     || bad "RPS masks not restored exactly"
 
 record ""
-record "== 5. Ethernet IRQ affinity support (conditional) =="
+record "== 5. partial-failure handling =="
+ORIG_BACKLOG=$(get_value sysctl net.core.netdev_max_backlog)
+spec=$(mktemp)
+printf 'sysctl\tnet.core.netdev_max_backlog\t1001\nsysctl\tnet.core.no_such_key\t1\n' >"$spec"
+if remote_apply "$spec" partial-fail >/dev/null 2>&1; then
+    bad "partial-failure apply returned success"
+else
+    ok "partial-failure apply rejected the invalid key and restored"
+fi
+rm -f "$spec"
+[ "$(get_value sysctl net.core.netdev_max_backlog)" = "$ORIG_BACKLOG" ] \
+    && ok "partial-failure restored the applied value" \
+    || bad "partial-failure did not restore the applied value"
+APPLY_LOG=$(ssh -o BatchMode=yes -o ConnectTimeout=8 -o LogLevel=ERROR "$ERX_HOST" \
+    "sudo -n cat $RDIR/apply.log 2>/dev/null || true" 2>/dev/null)
+if printf '%s\n' "$APPLY_LOG" | grep -q 'apply rejected: type=sysctl key=net.core.no_such_key'; then
+    ok "partial-failure apply.log records the rejected key"
+else
+    bad "partial-failure apply.log does not record the rejected key"
+fi
+
+record ""
+record "== 6. Ethernet IRQ affinity support (conditional) =="
 ORIG_IRQ=$(get_value irq_smp 18)
 ORIG_EFF=$(get_value irq_effective 18)
 info "original IRQ18 smp_affinity=$ORIG_IRQ effective=$ORIG_EFF"
@@ -207,11 +238,8 @@ else
     info "IRQ18 smp_affinity write rejected by the vendor kernel"
 fi
 heartbeat >/dev/null 2>&1 || true
-if remote_restore >/dev/null 2>&1; then
-    IRQ_RESTORE_RESULT=$(remote_result)
-else
-    IRQ_RESTORE_RESULT=$(remote_result)
-fi
+remote_restore >/dev/null 2>&1 || true
+IRQ_RESTORE_RESULT=$(remote_result)
 RESTORED_IRQ=$(get_value irq_smp 18)
 RESTORED_EFF=$(get_value irq_effective 18)
 info "after restore: smp_affinity=$RESTORED_IRQ effective=$RESTORED_EFF result=$IRQ_RESTORE_RESULT"
@@ -227,12 +255,15 @@ fi
 record "IRQ18_MIGRATION_SUPPORTED=$IRQ_SUPPORTED"
 
 record ""
-record "== 6. stale-heartbeat watchdog =="
+record "== 7. stale-heartbeat watchdog =="
 disarm >/dev/null 2>&1 || true
 ssh_run "rm -f $RDIR/result" >/dev/null 2>&1 || true
-STALE_DEADLINE=$(( $(date +%s) + 180 ))
-if arm "$STALE_DEADLINE" 20 >/dev/null 2>&1; then
-    ok "watchdog armed for the stale-heartbeat test (stale=20s)"
+STALE_NOW=$(date +%s)
+STALE_RESTORE=$(( STALE_NOW + 120 ))
+STALE_DEADLINE=$(( STALE_NOW + 180 ))
+STALE_LOG_START=$(remote_watchdog_log | wc -l)
+if arm "$STALE_RESTORE" "$STALE_DEADLINE" 15 >/dev/null 2>&1; then
+    ok "watchdog armed for the stale-heartbeat test (stale=15s)"
 else
     bad "watchdog arm failed for the stale-heartbeat test"
 fi
@@ -246,37 +277,40 @@ if wait_result OK 80 && [ "$(get_value sysctl net.core.netdev_max_backlog)" = "$
 else
     bad "watchdog did not restore within 80s (result=$(remote_result))"
 fi
-remote_watchdog_log | grep -q 'heartbeat stale' \
+remote_watchdog_log | tail -n +$((STALE_LOG_START + 1)) | grep -q 'heartbeat stale' \
     && ok "watchdog log records the stale heartbeat" \
     || bad "watchdog log does not record a stale heartbeat"
 disarm >/dev/null 2>&1 || true
 
 record ""
-record "== 7. absolute-deadline watchdog =="
+record "== 8. mutation-hard-stop watchdog =="
 ssh_run "rm -f $RDIR/result" >/dev/null 2>&1 || true
-DEADLINE_DEADLINE=$(( $(date +%s) + 20 ))
-if arm "$DEADLINE_DEADLINE" 300 >/dev/null 2>&1; then
-    ok "watchdog armed for the absolute-deadline test (deadline=$DEADLINE_DEADLINE)"
+DEADLINE_NOW=$(date +%s)
+DEADLINE_RESTORE=$(( DEADLINE_NOW + 15 ))
+DEADLINE_DEADLINE=$(( DEADLINE_NOW + 35 ))
+HARD_LOG_START=$(remote_watchdog_log | wc -l)
+if arm "$DEADLINE_RESTORE" "$DEADLINE_DEADLINE" 300 >/dev/null 2>&1; then
+    ok "watchdog armed for the mutation-hard-stop test (restore_at=$DEADLINE_RESTORE deadline=$DEADLINE_DEADLINE)"
 else
-    bad "watchdog arm failed for the absolute-deadline test"
+    bad "watchdog arm failed for the mutation-hard-stop test"
 fi
 if apply_one sysctl net.core.netdev_max_backlog 1001 watchdog-deadline >/dev/null 2>&1; then
-    ok "temporary value applied before the absolute-deadline test"
+    ok "temporary value applied before the mutation-hard-stop test"
 else
-    bad "temporary value apply failed before the absolute-deadline test"
+    bad "temporary value apply failed before the mutation-hard-stop test"
 fi
 if wait_result OK 80 && [ "$(get_value sysctl net.core.netdev_max_backlog)" = "$ORIG_BACKLOG" ]; then
-    ok "watchdog restored the snapshot at the absolute deadline"
+    ok "watchdog restored the snapshot at the mutation hard stop"
 else
-    bad "watchdog did not restore at the absolute deadline (result=$(remote_result))"
+    bad "watchdog did not restore at the mutation hard stop (result=$(remote_result))"
 fi
-remote_watchdog_log | grep -q 'absolute deadline' \
-    && ok "watchdog log records the absolute deadline" \
-    || bad "watchdog log does not record the absolute deadline"
+remote_watchdog_log | tail -n +$((HARD_LOG_START + 1)) | grep -q 'mutation hard stop' \
+    && ok "watchdog log records the mutation hard stop" \
+    || bad "watchdog log does not record the mutation hard stop"
 disarm >/dev/null 2>&1 || true
 
 record ""
-record "== 8. final state =="
+record "== 9. final state =="
 FINAL_HASH=$(remote_hash)
 [ "$FINAL_HASH" = "$INITIAL_HASH" ] && ok "config.boot SHA-256 unchanged" \
     || bad "config.boot SHA-256 changed ($INITIAL_HASH -> $FINAL_HASH)"

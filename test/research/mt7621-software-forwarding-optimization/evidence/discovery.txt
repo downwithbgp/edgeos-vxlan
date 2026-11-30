@@ -1,0 +1,79 @@
+Phase VIII-B read-only target discovery (2026-11-30, 11:50-12:06 UTC)
+
+Platform
+- EdgeRouter X ER-e50; MediaTek MT7621 ver:1 eco:3; MIPS 1004Kc V2.15.
+- EdgeOS 3.0.1 build 5862409; Linux 4.14.54-UBNT #1 SMP.
+- 253,192 kB RAM, no swap.
+
+CPU topology (verified from /sys/devices/system/cpu/*/topology)
+- cpu0 core_id=0, thread_siblings_list=0-1.
+- cpu1 core_id=0, thread_siblings_list=0-1.
+- cpu2 core_id=1, thread_siblings_list=2-3.
+- cpu3 core_id=1, thread_siblings_list=2-3.
+- Four logical CPUs = two physical cores x two SMT threads. CPU numbering does not
+  identify independent execution units.
+
+Interrupts (read-only /proc/interrupts)
+- IRQ 18, "1e100000.ethernet" (mtk_soc_eth): 276,355,771 interrupts, all on CPU0.
+- IRQ 19, "gsw": 3 interrupts, CPU0.
+- IRQ 20, "safenet-vdriver-eip93": 0.
+- IRQ 18 smp_affinity=f, smp_affinity_list=0-3, effective_affinity=1,
+  effective_affinity_list=0. The requested mask is all CPUs; the effective
+  target is CPU0. Writing 2/4 makes effective 2/4 and writing f restores
+  effective 1 (validated in the rollback test).
+
+RPS / RFS / XPS and queues
+- rps_cpus=0xe on eth0, eth1, eth2, eth3, eth4, itf0 and switch0.
+- rps_cpus=0 on the VLAN SVIs (including switch0.65), imq0, lo, sit0, tun0,
+  vxlan41913 and vxlan900.
+- rps_flow_cnt=0 on every queue; net.core.rps_sock_flow_entries=0.
+- xps_cpus=0 on every tx-0 queue.
+- One RX queue and one TX queue per interface.
+- ethtool -l / -c (channels/coalesce) are not supported.
+- ethtool -g itf0: RX 4096, TX 4096 (pre-set maximum 4095 on this vendor build).
+- itf0 qdisc pfifo_fast; switch0 qdisc noqueue.
+- The current 4096 RX descriptor setting differs from the 1024 figure recorded
+  in Phase VII; the current value is the baseline for Phase VIII-B.
+
+net.core controls
+- net.core.netdev_budget=300
+- net.core.netdev_budget_usecs=2000
+- net.core.netdev_max_backlog=1000
+- net.core.rps_sock_flow_entries=0
+- net.core.dev_weight=64 (per-NAPI poll weight; distinct from the global budget)
+
+Production baseline at capture
+- /config/config.boot 51,840 B, SHA-256
+  92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd.
+- Running-vs-startup effective state agrees; the textual diff is only trailing
+  comments/version lines.
+- system offload hwnat enable, system offload ipsec enable; HWNAT and IPSec
+  modules loaded; /proc/mt7621/hw_nat=1.
+- Production BGP: the 11:50 read-only capture counted 3 lines containing
+  "Established" across the IPv4 and IPv6 summaries; the 12:06:39 pre-mutation
+  snapshot recorded 2. The count is a line count, not a unique-session
+  inventory; the snapshot is the pre-mutation reference.
+- Route64: vxlan41913 up; policy-rule set and table 41913 populated.
+- Firewall: IPv4 157 -A rules SHA-256 8a2d926...; IPv6 141 a792dff...;
+  35 ipsets.
+- MemAvailable 131,132 kB; / 127,024 kB free; /tmp 126,428 kB free;
+  conntrack 921/262,144.
+- kernel tainted 4097 (pre-existing); no OOM/BUG/call trace in the captured ring.
+
+Endpoint calibration (host-only veth; 2026-11-30)
+- Controller is a KVM guest: virtio_net, 20 vCPU, 90 GiB RAM, one NIC,
+  RX ring 256.
+- veth paced UDP, 5 s sender / 7 s receiver, 0% loss:
+  64 B 50k -> 49,998 pps; 64 B 100k -> 100,008 pps; 64 B 200k -> 141,677 pps;
+  512 B 50k -> 49,995 pps; 512 B 100k -> 100,001 pps;
+  1400 B 50k -> 50,001 pps; 1400 B 100k -> 100,016 pps.
+- The Phase VIII-A routed calibration found the virtio receiver non-linear
+  around 42-46 kpps at 64 B and around 40 kpps at 1400 B. No bare-metal
+  receiver was available; the second LAN host was not accessed.
+
+Research-resource boundary
+- No ER-X research namespace or active experimental process at discovery.
+- /root.dev had no Phase VIII-A rollback scripts.
+- Host sadr-* namespaces and the pre-existing vxlan903/vxlan900c links were
+  preserved; the research p7a/p7b/p7v/epcal namespaces were created later and
+  removed at cleanup.

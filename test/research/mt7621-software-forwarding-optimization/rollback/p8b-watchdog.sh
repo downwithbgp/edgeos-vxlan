@@ -2,19 +2,21 @@
 # Device-local Phase VIII-B rollback watchdog.
 #
 # The controller touches `heartbeat` every few seconds while the experiment is
-# armed. If the heartbeat becomes stale (controller SSH lost, host crashed or
-# the experiment process died), or the absolute restoration deadline is
-# reached, this watchdog invokes p8b-rollback.sh --restore. It does not depend
-# on the controller connection after it has been started.
-#
-# The absolute deadline is passed by the controller as a Unix epoch. It must
-# fall inside the maintainer-approved window. The watchdog has no lifetime
-# beyond that deadline: reaching it is the trigger to restore.
+# armed. Restoration starts when the heartbeat becomes stale (controller SSH
+# lost, host crashed or the experiment process died) or at the mutation hard
+# stop (P8B_RESTORE_AT). The watchdog retries until the snapshot is restored.
+# P8B_DEADLINE is the absolute verified-restoration deadline: it is checked
+# while retrying and logged if it passes. The heartbeat cannot extend either
+# P8B_RESTORE_AT or P8B_DEADLINE.
 #
 # Environment:
-#   P8B_DEADLINE            absolute restoration deadline (Unix epoch, required)
+#   P8B_RESTORE_AT          mutation hard stop; restoration starts here (required)
+#   P8B_DEADLINE            absolute restoration deadline (required; backstop)
 #   P8B_WATCHDOG_STALE      heartbeat age in seconds before rollback (default 60)
 #   P8B_WATCHDOG_INTERVAL   polling interval in seconds (default 5)
+#
+# The heartbeat only prevents a stale-controller restore. It cannot move
+# P8B_RESTORE_AT or P8B_DEADLINE; those are fixed at arm time.
 
 set -u
 umask 077
@@ -25,6 +27,7 @@ PIDFILE=$DIR/watchdog.pid
 HEARTBEAT=$DIR/heartbeat
 ARMED=$DIR/armed
 STALE=${P8B_WATCHDOG_STALE:-60}
+RESTORE_AT=${P8B_RESTORE_AT:-0}
 DEADLINE=${P8B_DEADLINE:-0}
 INTERVAL=${P8B_WATCHDOG_INTERVAL:-5}
 
@@ -33,28 +36,55 @@ chmod 700 "$DIR" 2>/dev/null || true
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >>"$LOG"; }
 
+case "$RESTORE_AT" in
+    ''|*[!0-9]*)
+        log "invalid or missing P8B_RESTORE_AT=$RESTORE_AT; refusing to run"
+        exit 2
+        ;;
+esac
 case "$DEADLINE" in
     ''|*[!0-9]*)
         log "invalid or missing P8B_DEADLINE=$DEADLINE; refusing to run"
         exit 2
         ;;
 esac
-if [ "$DEADLINE" -le "$(date +%s)" ]; then
-    log "P8B_DEADLINE=$DEADLINE is not in the future; refusing to run"
+if [ "$RESTORE_AT" -le "$(date +%s)" ]; then
+    log "P8B_RESTORE_AT=$RESTORE_AT is not in the future; refusing to run"
     exit 2
 fi
+if [ "$DEADLINE" -le "$RESTORE_AT" ]; then
+    log "P8B_DEADLINE=$DEADLINE must be later than P8B_RESTORE_AT=$RESTORE_AT; refusing to run"
+    exit 2
+fi
+case "$STALE" in
+    ''|*[!0-9]*)
+        log "invalid P8B_WATCHDOG_STALE=$STALE; refusing to run"
+        exit 2
+        ;;
+esac
+case "$INTERVAL" in
+    ''|*[!0-9]*)
+        log "invalid P8B_WATCHDOG_INTERVAL=$INTERVAL; refusing to run"
+        exit 2
+        ;;
+esac
 
 printf '%s\n' "$$" >"$PIDFILE"
-log "watchdog start pid=$$ stale=${STALE}s deadline=${DEADLINE} interval=${INTERVAL}s"
+log "watchdog start pid=$$ stale=${STALE}s restore_at=${RESTORE_AT} deadline=${DEADLINE} interval=${INTERVAL}s"
 
 restore_and_exit() {
-    local reason=$1
+    local reason=$1 deadline_logged=0 now
     log "$reason; invoking rollback"
     while [ -f "$ARMED" ]; do
         if "$DIR/p8b-rollback.sh" --restore; then
             rm -f "$ARMED"
             log "rollback ok"
             break
+        fi
+        now=$(date +%s)
+        if [ "$now" -ge "$DEADLINE" ] && [ "$deadline_logged" -eq 0 ]; then
+            log "absolute restoration deadline passed; continuing restore retries"
+            deadline_logged=1
         fi
         log "rollback failed; retrying in ${INTERVAL}s"
         sleep "$INTERVAL"
@@ -63,8 +93,13 @@ restore_and_exit() {
 
 while [ -f "$ARMED" ]; do
     now=$(date +%s)
+    if [ "$now" -ge "$RESTORE_AT" ]; then
+        restore_and_exit "mutation hard stop reached"
+        break
+    fi
+    # Clock-jump/defensive guard; with the arm invariant RESTORE_AT fires first.
     if [ "$now" -ge "$DEADLINE" ]; then
-        restore_and_exit "absolute deadline reached"
+        restore_and_exit "absolute restoration deadline reached"
         break
     fi
     if [ -f "$HEARTBEAT" ]; then

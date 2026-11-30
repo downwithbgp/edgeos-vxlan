@@ -12,7 +12,9 @@
 #
 # The script is installed under /root.dev/p8b-rollback (mode 700). It is
 # independent of the controller SSH connection; the watchdog invokes it when
-# the controller heartbeat is stale or the absolute deadline is reached.
+# the controller heartbeat is stale or at the mutation hard stop. The absolute
+# deadline is the verified-restoration backstop, not a heartbeat-renewable
+# trigger.
 
 set -u
 umask 077
@@ -129,7 +131,8 @@ do_restore() {
     exec 9>"$LOCK"
     if ! flock -n 9; then
         log "another restore is running; exiting"
-        return 0
+        printf 'BUSY\n' >"$RESULT"
+        return 1
     fi
     log "restore start"
     while IFS=$'\t' read -r type key value; do
@@ -177,7 +180,7 @@ do_restore() {
     fi
     if [ "$core_fail" -ne 0 ] || [ "$config_now" != "$config_orig" ]; then
         log "restore wrote values but core state changed config=$config_now/$config_orig"
-        printf 'CONFIG_BOOT_CHANGED\n' >"$RESULT"
+        printf 'CORE_STATE_CHANGED\n' >"$RESULT"
         return 2
     fi
     if [ "$all_rc" -ne 0 ]; then

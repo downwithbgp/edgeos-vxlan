@@ -10,7 +10,7 @@
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh status
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh get <type> <key>
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh apply <spec-file> <label>
-#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh arm <deadline-epoch> [stale]
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh arm <restore-at-epoch> <deadline-epoch> [stale]
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh heartbeat
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh disarm
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh copy-logs <dir>
@@ -112,18 +112,25 @@ remote_apply() {
 
 arm() {
     need_host
-    local deadline=${1:-} stale=${2:-60} now
+    if ssh_run "test -f $RDIR/armed"; then
+        die "already armed; disarm before arming a second watchdog"
+    fi
+    local restore_at=${1:-} deadline=${2:-} stale=${3:-60} now
+    case "$restore_at" in ''|*[!0-9]*) die "restore-at epoch is required" ;; esac
     case "$deadline" in ''|*[!0-9]*) die "deadline epoch is required" ;; esac
     case "$stale" in ''|*[!0-9]*) die "stale must be numeric" ;; esac
     now=$(date +%s)
-    [ "$deadline" -gt "$now" ] || die "deadline must be in the future"
+    [ "$restore_at" -gt "$now" ] || die "restore-at must be in the future"
+    [ "$deadline" -gt "$restore_at" ] || die "deadline must be later than restore-at"
     "${SSH[@]}" "$ERX_HOST" \
-        "sudo -n bash -c 'touch $RDIR/heartbeat; touch $RDIR/armed; rm -f $RDIR/watchdog.pid; cd $RDIR; P8B_DEADLINE=$deadline P8B_WATCHDOG_STALE=$stale setsid nohup ./p8b-watchdog.sh >> watchdog.log 2>&1 < /dev/null & echo armed'" \
+        "sudo -n bash -c 'touch $RDIR/heartbeat; touch $RDIR/armed; rm -f $RDIR/watchdog.pid; cd $RDIR; P8B_RESTORE_AT=$restore_at P8B_DEADLINE=$deadline P8B_WATCHDOG_STALE=$stale setsid nohup ./p8b-watchdog.sh >> watchdog.log 2>&1 < /dev/null & echo armed'" \
         || die "arm failed"
     sleep 1
-    "${SSH[@]}" "$ERX_HOST" "sudo -n test -f $RDIR/watchdog.pid" \
-        || die "watchdog pid file missing after arm"
-    printf 'armed deadline=%s stale=%ss\n' "$deadline" "$stale"
+    if ! "${SSH[@]}" "$ERX_HOST" "sudo -n test -f $RDIR/watchdog.pid"; then
+        ssh_run "rm -f $RDIR/armed"
+        die "watchdog pid file missing after arm"
+    fi
+    printf 'armed restore_at=%s deadline=%s stale=%ss\n' "$restore_at" "$deadline" "$stale"
 }
 
 heartbeat() {
