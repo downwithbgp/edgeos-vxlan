@@ -37,6 +37,9 @@ deployments, not because IPv4 is unsupported.
 | [`architecture/ADR-native-evpn-integration.md`](architecture/ADR-native-evpn-integration.md) | Phase IX-A decision: four-package modular EVPN product, dedicated network namespace, private FRR runtime, file/resource ownership, compatibility and IX-B..IX-E implementation gates. |
 | [`architecture/evpn-configuration-model.md`](architecture/evpn-configuration-model.md) | Proposed `protocols evpn` grammar, validation, generated FRR mapping, op-mode commands and complete static/two-site/three-site/route-reflector examples. |
 | [`architecture/evpn-lifecycle.md`](architecture/evpn-lifecycle.md) | Desired-state state machine, generation-bound mutation authorization, failure recovery, resource/security model and lifecycle test gates. |
+| [`architecture/frr-runtime-implementation.md`](architecture/frr-runtime-implementation.md) | Phase IX-B implementation record: private FRR 10.7.1 package, pinned inputs, reproducibility, lifecycle guard, ELF/ABI evidence, corresponding source and remaining gates. |
+| [`architecture/frr-runtime-consumer-contract.md`](architecture/frr-runtime-consumer-contract.md) | Phase IX-B runtime-consumer contract for `edgeos-evpn` and future routing applications. |
+| [`architecture/frr-runtime-target-capabilities.md`](architecture/frr-runtime-target-capabilities.md) | Emulated EdgeOS 3.0.1 userspace capability record: dpkg, systemd, shells, locking, capabilities and open IX-C/IX-D gates. |
 
 These are architecture decisions, not product support claims. The current supported product remains
 the static VXLAN integration described by the guides above; EVPN is not implemented at this base.

@@ -1,0 +1,13 @@
+case "${1:-}" in
+    remove|purge|abort-install|abort-upgrade|disappear)
+        frr_lifecycle_end "$1"
+        ;;
+esac
+
+case "${1:-}" in
+    purge)
+        frr_lifecycle_purge_rundir
+        ;;
+esac
+
+exit 0

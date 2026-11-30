@@ -1,0 +1,24 @@
+# Pinned Debian 9 build tools installed into the disposable cross-build
+# container.  These packages are build-host tools, not target payload and not
+# part of the corresponding-source offer for the distributed binaries.
+#
+# The container has no network access.  The build verifies these digests and
+# installs the local .deb files with dpkg --unpack + dpkg --configure -a.
+3f0b4476aa0f37f233cf492d0b80c098f4e2b7a77e1863d4d333b7fd43bb83c8  autoconf_2.69-10_all.deb
+3ae460e116f1d6e5b8f76bdbc2dd52b9267484efeb80063c8a163c076d2ba108  automake_1%3a1.15-6_all.deb
+647e58e0b1d748759f52340b6d5425f04cfedc00492629cbcde937d27e42ef86  autotools-dev_20161112.1_all.deb
+3b2b85d268c05c53bf31188e529a35d6f11b0cb4b01c3cb03b3a255297a46095  bison_2%3a3.0.4.dfsg-1+b1_amd64.deb
+49ae69f0631796d0c0fa00c0ea4955bb0d3777efb755bcae6a67a67097fd078e  flex_2.6.1-1.3_amd64.deb
+ba3c0e9401fb5786714c26f5fd4eae9af248529c3ffe829b42f64a08d37539f9  libbison-dev_2%3a3.0.4.dfsg-1+b1_amd64.deb
+40544ce014a860a7b4ca99af0052fd6c9a0ce54c29cefa1d6aa6e2119cea854b  libglib2.0-0_2.50.3-2+deb9u9_amd64.deb
+95311ecc8342b3660246f8c7d2a506a768878f521bb26ec7286551ddf275b6fc  libltdl7_2.4.6-2_amd64.deb
+4021d318a8e9480d740fecfe5efba7a6d60eacc66a064ca3b5c1889b8c67e506  libsigsegv2_2.10-5_amd64.deb
+2781f99f13839a9439d4f65582c611a6e101b400d46a5e02c4fe30fea5f1956c  libtool_2.4.6-2_all.deb
+8cd8aea91350e1729d7367065b3ca2116867da4de6cdde1777c5be8aeff0dba5  m4_1.4.18-1_amd64.deb
+2358b0a709535dfc8014cb00c0f2bf3b545fcee5e7ebda06ffa88fc88cab4b51  pkg-config_0.29-4+b1_amd64.deb
+a29a655a32ddabbffb91a47776799a0ac86fc72d7e94facfe2be24aa5fef5432  libelf-dev_0.168-1+deb9u2_amd64.deb
+5b121ef199ef00bbc020231bd1b59e735927fa57183a61e8ea61ee726caa7f96  libelf1_0.168-1+deb9u2_amd64.deb
+8bb305381d35b2e534e43aa20eb0ddbc3838af06c04ae580fc8f21bf071b948b  iproute2_4.9.0-1+deb9u1_amd64.deb
+2334620fecaaedf84f2aeebc177d690d4625918cd26861a23781894836e4a3b1  procps_2%3a3.3.12-3+deb9u1_amd64.deb
+f5e67db76e1e09732cb11d53cad3bdd875154bee9a504055595a27ea579abaa6  libmnl0_1.0.4-2_amd64.deb
+4f4e89a0dc053377725622e01b683c89edae9c23cfd21be3006154fe233ab8a7  libprocps6_2%3a3.3.12-3+deb9u1_amd64.deb
