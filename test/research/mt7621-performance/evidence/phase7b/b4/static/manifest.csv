@@ -1,0 +1,6 @@
+case,client,server,proto,size,rate,flows,start,end,rc
+static-tcp1-erx-a,erx,2001:db8:60::2,tcp,0,0,1,1796006282,1796006296,0
+static-rev-tcp1-a,a,2001:db8:60::1,tcp,0,0,1,1796006299,1796006312,0
+static-tcp1-erx-b,erx,2001:db8:60::3,tcp,0,0,1,1796006315,1796006329,0
+static-udp1400-100m-a,a,2001:db8:60::1,udp,1400,100M,1,1796006332,1796006345,0
+static-udp64-10m-a,a,2001:db8:60::1,udp,64,10M,1,1796006347,1796006360,0

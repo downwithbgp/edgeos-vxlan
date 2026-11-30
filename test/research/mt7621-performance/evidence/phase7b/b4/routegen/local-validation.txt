@@ -1,0 +1,5 @@
+local gobgpd 3.37.0, no ER-X peer required:
+add 10: n=10 mode=add prep_ms=3 submit_ms=8; local RIB type:macadv=10
+del 10: n=10 mode=del prep_ms=2 submit_ms=8; local RIB type:macadv=0
+ER-X import after transitive-RT fix: VNI MACs 10, remote VTEP 2001:db8:7a::14, route RT:65010:5001, kernel FDB dst 7a::14=10.
+Type-3 IMET prerequisite (one route, GoBGP CLI): global rib -a evpn add multicast 2001:db8:7a::14 etag 0 rd 10.0.0.14:100 rt 65010:5001 encap vxlan

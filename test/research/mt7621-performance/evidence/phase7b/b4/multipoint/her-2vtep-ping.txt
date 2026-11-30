@@ -1,0 +1,120 @@
+PING ff02::1(ff02::1) from fe80::14b4:c7ff:feb9:9755%tne7-p tne7-p: 56 data bytes
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=1 ttl=64 time=0.217 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=1 ttl=64 time=0.515 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=1 ttl=64 time=1.31 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=1 ttl=64 time=1.32 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=1 ttl=64 time=1.32 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=1 ttl=64 time=1.32 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=2 ttl=64 time=0.206 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=2 ttl=64 time=0.492 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=2 ttl=64 time=1.23 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=2 ttl=64 time=1.24 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=2 ttl=64 time=1.24 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=2 ttl=64 time=1.25 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=3 ttl=64 time=0.181 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=3 ttl=64 time=0.444 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=3 ttl=64 time=1.04 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=3 ttl=64 time=1.06 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=3 ttl=64 time=1.07 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=3 ttl=64 time=1.22 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=4 ttl=64 time=0.202 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=4 ttl=64 time=0.482 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=4 ttl=64 time=1.23 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=4 ttl=64 time=1.24 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=4 ttl=64 time=1.25 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=4 ttl=64 time=1.25 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=5 ttl=64 time=0.188 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=5 ttl=64 time=0.455 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=5 ttl=64 time=1.22 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=5 ttl=64 time=1.23 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=5 ttl=64 time=1.24 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=5 ttl=64 time=1.24 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=6 ttl=64 time=0.231 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=6 ttl=64 time=0.553 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=6 ttl=64 time=1.56 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=6 ttl=64 time=1.57 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=6 ttl=64 time=1.58 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=6 ttl=64 time=1.76 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=7 ttl=64 time=0.186 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=7 ttl=64 time=0.456 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=7 ttl=64 time=1.28 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=7 ttl=64 time=1.29 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=7 ttl=64 time=1.30 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=7 ttl=64 time=1.30 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=8 ttl=64 time=0.214 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=8 ttl=64 time=0.487 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=8 ttl=64 time=1.30 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=8 ttl=64 time=1.31 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=8 ttl=64 time=1.31 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=8 ttl=64 time=1.32 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=9 ttl=64 time=0.176 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=9 ttl=64 time=0.444 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=9 ttl=64 time=1.32 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=9 ttl=64 time=1.33 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=9 ttl=64 time=1.53 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=9 ttl=64 time=1.54 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=10 ttl=64 time=0.186 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=10 ttl=64 time=0.459 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=10 ttl=64 time=1.05 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=10 ttl=64 time=1.06 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=10 ttl=64 time=1.07 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=10 ttl=64 time=1.07 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=11 ttl=64 time=0.183 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=11 ttl=64 time=0.452 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=11 ttl=64 time=1.02 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=11 ttl=64 time=1.03 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=11 ttl=64 time=1.04 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=11 ttl=64 time=1.05 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=12 ttl=64 time=0.183 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=12 ttl=64 time=0.451 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=12 ttl=64 time=1.04 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=12 ttl=64 time=1.05 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=12 ttl=64 time=1.06 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=12 ttl=64 time=1.06 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=13 ttl=64 time=0.238 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=13 ttl=64 time=0.553 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=13 ttl=64 time=1.39 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=13 ttl=64 time=1.40 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=13 ttl=64 time=1.40 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=13 ttl=64 time=1.41 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=14 ttl=64 time=0.279 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=14 ttl=64 time=0.718 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=14 ttl=64 time=1.54 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=14 ttl=64 time=1.55 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=14 ttl=64 time=1.56 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=14 ttl=64 time=1.56 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=15 ttl=64 time=0.198 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=15 ttl=64 time=0.469 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=15 ttl=64 time=1.01 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=15 ttl=64 time=1.02 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=15 ttl=64 time=1.03 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=15 ttl=64 time=1.03 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=16 ttl=64 time=0.247 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=16 ttl=64 time=0.542 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=16 ttl=64 time=1.44 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=16 ttl=64 time=1.45 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=16 ttl=64 time=1.45 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=16 ttl=64 time=1.46 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=17 ttl=64 time=0.182 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=17 ttl=64 time=0.452 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=17 ttl=64 time=1.27 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=17 ttl=64 time=1.28 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=17 ttl=64 time=1.29 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=17 ttl=64 time=1.30 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=18 ttl=64 time=0.195 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=18 ttl=64 time=0.474 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=18 ttl=64 time=1.12 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=18 ttl=64 time=1.13 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=18 ttl=64 time=1.14 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=18 ttl=64 time=1.15 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=19 ttl=64 time=0.198 ms
+64 bytes from fe80::99:ddff:fe61:2117%tne7-p: icmp_seq=19 ttl=64 time=0.481 ms (DUP!)
+64 bytes from fe80::b850:6cff:fe97:c769%tne7-p: icmp_seq=19 ttl=64 time=1.37 ms (DUP!)
+64 bytes from fe80::e457:d6ff:feb8:2cb9%tne7-p: icmp_seq=19 ttl=64 time=1.38 ms (DUP!)
+64 bytes from fe80::3436:6dff:fe6e:c4cf%tne7-p: icmp_seq=19 ttl=64 time=1.39 ms (DUP!)
+64 bytes from fe80::98d6:beff:fe25:2d24%tne7-p: icmp_seq=19 ttl=64 time=1.39 ms (DUP!)
+64 bytes from fe80::14b4:c7ff:feb9:9755%tne7-p: icmp_seq=20 ttl=64 time=0.202 ms
+
+--- ff02::1 ping statistics ---
+20 packets transmitted, 20 received, +95 duplicates, 0% packet loss, time 3873ms
+rtt min/avg/max/mdev = 0.176/0.960/1.765/0.472 ms

@@ -746,3 +746,58 @@ FDB/route ownership design.
 [`docs/research/frr-mips-feasibility.md`](research/frr-mips-feasibility.md),
 [`docs/research/evidence/evpn-mips/`](research/evidence/evpn-mips/),
 [`docs/research/evpn-kernel-capabilities.md`](research/evpn-kernel-capabilities.md).
+
+---
+
+## ENG-PERF-01: MT7621 forwarding-performance baseline and acceleration boundaries
+
+**Status (2026-11-29/30).** Phase VII (A and B) was executed on
+`research/mt7621-forwarding-performance`; see
+[`mt7621-forwarding-performance.md`](research/mt7621-forwarding-performance.md),
+[`mt7621-forwarding-performance-b.md`](research/mt7621-forwarding-performance-b.md),
+and the
+[`test/research/mt7621-performance/`](../test/research/mt7621-performance/) helpers/evidence.
+
+**Results.** The production HNAT is live and offloads eligible IPv4/IPv6 TCP/UDP flows in
+hardware, bypassing the research namespace and hairpinning same-port flows. Its measured
+path is 411–503 Mbps TCP and up to ~355 Mbps at 1400 B UDP (0–11% loss) at 4–14% ER-X CPU,
+but 44–80% loss for 64–512 B UDP at the actual offered rates. The HNAT transit matrix shows
+no `itf0`/`eth1`/`switch0.65` drop deltas; the earlier ~224k `itf0` rise was an ER-X
+userspace-endpoint diagnostic before the matrix, not the matrix itself. The ICMP software
+path is lossless at 1.4–7.1 kpps at 10–51% CPU (the host generator limits). Static VXLAN is
+183 Mbps TCP over an IPv6 underlay and 214 Mbps over an IPv4 underlay (direct endpoint
+baselines 558/510.6 Mbps; the original 372 Mbps "IPv4" baseline was an IPv6 run and is
+withdrawn), with large UDP at 50 Mbps and 0% loss and 64 B endpoint-limited; the
+encap/decap + bridge/veth path is CPU-only and has no hardware VXLAN offload.
+Phase VII-B B4 measured EVPN E01–E05, the matched static control, multipoint
+HER/withdrawal, latency under load and the 10/100/1,000-route persistent API
+generation: TCP 233–248 Mbps single-flow and 294 Mbps four-flow, 1,000 routes
+in 702 ms API submission with 1,000 synthetic FDB entries, and real-tenant
+pings 0% at the 1,000-route snapshot; the exact Phase VI runtime/functional
+evidence and the static-VXLAN dataplane carry them.
+P03 software bridge failed to forward and is a limitation. No production config, route,
+firewall, Route64, offload, affinity or kernel module was changed; the config hash, BGP
+state, normalized firewall hashes, Route64 and memory were verified after cleanup.
+
+**Phase VII-B corrections (2026-11-30).** The Phase VII-A baseline-family and `itf0`
+attribution errors are corrected in the record §1.1/§12 and
+[`evidence/corrections/`](../test/research/mt7621-performance/evidence/corrections/). The
+corrected direct IPv4 endpoint baseline is 510.6 Mbps TCP; the `vxlan-static.sh` baseline
+family bug is fixed. The B0 fresh baseline matched H0. B0–B5 are complete; the B4
+EVPN/static/HER/latency/API results and the B5 profiling/ranking/HNAT
+procedure/cleanup are in the B-phase record. A final-review record consolidates Phase VII
+and corrects the B4/B5 final-summary readings; see
+[`mt7621-forwarding-performance-final-review.md`](research/mt7621-forwarding-performance-final-review.md).
+
+**Dependencies.** A maintenance window and explicit authorization for the global
+HNAT-disabled comparison; a second host/port for a two-port switch comparison; target
+function-level profiling tooling (cross-built `perf`/oprofile/gdb/strace or kernel
+ftrace/kprobes plus debug symbols); a paced generator or second host for the UDP and
+small-packet ceiling.
+
+**Acceptance criteria.** The Phase VII-B record (B0–B5) is reproducible from the committed
+helpers and evidence; the HNAT/software boundary is established with
+counters/captures/negative controls; the VXLAN and EVPN comparisons state their
+endpoint/topology limits; the cleanup leaves production unchanged. The global HNAT
+procedure is a separate authorization deliverable; the Phase VIII implementation ranking
+is in the B5 record §7.2 and the B5 evidence.

@@ -1,0 +1,1 @@
+3 packets transmitted, 3 received, 0% packet loss, time 2032ms

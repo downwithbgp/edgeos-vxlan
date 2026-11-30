@@ -1,0 +1,26 @@
+VNI: 5001
+ Type: L2
+ Vlan: 1
+ Bridge: bre7
+ Tenant VRF: default
+ VxLAN interface: vxe7
+ VxLAN ifIndex: 12
+ SVI interface: bre7
+ SVI ifIndex: 11
+ Local VTEP IP: 2001:db8:7a::1
+ Mcast group: 0.0.0.0
+ Remote VTEPs for this VNI:
+  2001:db8:7a::14 flood: -
+  2001:db8:7a::2 flood: HER
+ Number of MACs (local and remote) known for this VNI: 2
+ Number of ARPs (IPv4 and IPv6, local and remote) known for this VNI: 3
+ Advertise-gw-macip: No
+ Advertise-svi-macip: No
+lladdr e2:fc:b4:5f:88:fd PERMANENT
+lladdr 9a:d6:be:25:2d:24 REACHABLE
+lladdr e2:fc:b4:5f:88:fd PERMANENT
+lladdr 9a:d6:be:25:2d:24 REACHABLE
+lladdr b6:37:01:f8:e5:0f REACHABLE
+lladdr fa:e1:25:54:bb:e7 REACHABLE
+??? lladdr 00:00:00:00:00:00 NOARP,PERMANENT
+??? lladdr 9a:d6:be:25:2d:24 REACHABLE

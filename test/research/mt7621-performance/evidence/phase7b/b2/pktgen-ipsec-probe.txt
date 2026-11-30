@@ -1,0 +1,4 @@
+pktgen 2.75 on the host: 5,000 packets, 128 B, 2,000 pps, flag IPSEC, errors 0.
+ER-X mv7 +48 rx/+42 tx; p7b mvb7 +5,024; host enp1s0 +5,535.
+The pktgen IPSEC packet was forwarded without entering the mv7 software namespace;
+it is not a reliable HNAT-ineligible software-path trigger. The C IP-option generator is used instead.

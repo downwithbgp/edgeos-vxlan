@@ -1,0 +1,6 @@
+lladdr 16:b4:c7:b9:97:55 extern_learn REACHABLE 
+lladdr 16:b4:c7:b9:97:55 extern_learn REACHABLE 
+lladdr fa:e1:25:54:bb:e7 PERMANENT 
+lladdr fa:e1:25:54:bb:e7 PERMANENT 
+2001:db8:7a::1 lladdr 00:00:00:00:00:00 NOARP PERMANENT 
+2001:db8:7a::1 lladdr 16:b4:c7:b9:97:55 extern_learn REACHABLE 

@@ -1,0 +1,7 @@
+The first five opt-* cases (2k/5k/10k/20k/40k) lost their per-case ER-X counter files
+and schedule rows during a transient SSH-collection failure. Their generator and host
+files exist; the ER-X switch0.65/itf0/eth1/CPU/softnet values in b2-summary.csv are
+taken from the continuous 1 Hz monitor log (off-device) over the counter-file mtime
+windows. The mv7 counters for those five cases are not available; the later opt-80k,
+opt-max and opt-1400 cases retain the per-case mv7 counters and confirm the software
+path. The monitor's switch0.65 SVI is the software-path proxy for the early cases.

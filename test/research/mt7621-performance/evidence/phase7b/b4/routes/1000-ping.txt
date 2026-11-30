@@ -1,0 +1,16 @@
+PING 2001:db8:60::2(2001:db8:60::2) from 2001:db8:60::1 tne7-p: 56 data bytes
+64 bytes from 2001:db8:60::2: icmp_seq=1 ttl=64 time=1.76 ms
+64 bytes from 2001:db8:60::2: icmp_seq=2 ttl=64 time=0.862 ms
+64 bytes from 2001:db8:60::2: icmp_seq=3 ttl=64 time=1.06 ms
+
+--- 2001:db8:60::2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+rtt min/avg/max/mdev = 0.862/1.233/1.768/0.387 ms
+PING 2001:db8:60::3(2001:db8:60::3) from 2001:db8:60::1 tne7-p: 56 data bytes
+64 bytes from 2001:db8:60::3: icmp_seq=1 ttl=64 time=1.71 ms
+64 bytes from 2001:db8:60::3: icmp_seq=2 ttl=64 time=0.831 ms
+64 bytes from 2001:db8:60::3: icmp_seq=3 ttl=64 time=0.783 ms
+
+--- 2001:db8:60::3 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2006ms
+rtt min/avg/max/mdev = 0.783/1.109/1.715/0.430 ms

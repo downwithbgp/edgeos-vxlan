@@ -1,0 +1,106 @@
+=== ER-X production verification (sanitized; production addresses/prefixes replaced by placeholders) ===
+--- config ---
+92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd  /config/config.boot
+51840
+--- firewall ---
+157
+8a2d926cbde7e7597747507a8bafce71000a2052960e0ce4cdddc52743f483a5  -
+141
+a792dff0932441d94435ddfab8f13773491ca59691a3310c6729d18da8789f31  -
+35
+--- bgp ---
+<prod-bgp-peer-1> <prod-as> <prod-bgp-state-1> 0
+<prod-bgp-peer-2> <prod-as> 0 <prod-bgp-state-2> Active
+Total number of neighbors 2
+Total number of Established sessions 1
+--- hwnat ---
+1
+IPSec offload module: loaded
+HWNAT offload module: loaded
+Traffic Analysis: export enabled, dpi enabled (version <version>)
+set system offload hwnat enable
+set system offload ipsec enable
+--- namespaces ---
+(none)
+--- processes ---
+no B4 mgmtd/zebra/staticd/bgpd/iperf3
+--- runtime/tmp ---
+/root.dev/vxres-20261130 absent
+/tmp/b4-* absent
+--- memory/storage ---
+MemTotal:         253192 kB
+MemAvailable:     132096 kB
+ubi0_0 220080 87380 127864 41% /root.dev
+tmpfs  126596    88 126508  0% /tmp
+--- interfaces (names/state; addresses sanitized) ---
+lo               UNKNOWN        <loopback>
+itf0             UNKNOWN        <link-local>
+imq0             UNKNOWN
+eth0@itf0        UP             <prod-wan>/<prefix> <prod-wan-v6>/128 <link-local>
+eth1@itf0        UP             <link-local>
+eth2@itf0        LOWERLAYERDOWN <link-local>
+eth3@itf0        LOWERLAYERDOWN <link-local>
+eth4@itf0        UP             <link-local>
+switch0@itf0     UP             <prod-lan>/24 <prod-lan-v6>/64 <link-local>
+switch0.200@switch0 UP          <prod-vlan-200>/24 <prod-vlan-200-v6>/64
+switch0.65@switch0 UP           <prod-lan>/24 <prod-lan-v6>/64
+switch0.46@switch0 UP           <prod-vlan-46>/24
+switch0.15@switch0 UP           <prod-vlan-15>/24 <prod-vlan-15-v6>/64
+switch0.9@switch0 UP            <link-local>
+switch0.8@switch0 UP            <prod-bgp-vlan-v6>/64
+switch0.990@switch0 UP          <prod-vlan-990>/24 <prod-vlan-990-v6>/64
+switch0.405@switch0 UP          <prod-vlan-405>/24 <prod-vlan-405-v6>/64
+sit0@NONE        DOWN
+tun0@NONE        UNKNOWN        <prod-tunnel-v6>/64 <link-local>
+vxlan900         UNKNOWN        <other-service-v4>/30 <other-service-v6>/64
+vxlan41913       UNKNOWN        <other-service-v6>/64
+--- routes (sanitized) ---
+default via <prod-wan-gw> dev eth0 proto zebra
+<prod-vlan-15> dev switch0.15 ...
+<prod-lan> dev switch0.65 ...
+<prod-vlan-405> dev switch0.405 ...
+<prod-vlan-200> dev switch0.200 ...
+<prod-vlan-46> dev switch0.46 ...
+<other-service> dev vxlan900 ...
+<prod-wan> dev eth0 ...
+<prod-lan>/24 dev switch0 ...
+<prod-vlan-990>/24 dev switch0.990 ...
+<prod-bgp-vlan-v6>/64 dev switch0.8 ...
+<prod-lan-v6>/64 dev switch0.65 ...
+<other-service-v6>/64 dev vxlan900 ...
+<other-service-v6>/64 dev vxlan41913 ...
+default via <prod-ra> dev eth0 ...
+--- conntrack ---
+1176
+262144
+
+=== host verification (sanitized) ===
+--- namespaces ---
+15 sadr-* namespaces (unrelated edgeos-ipv6-sadr; preserved)
+--- B4 processes (expect none) ---
+no B4 gobgpd/b4ref/iperf3 (the raw self-matching ps line is removed)
+--- B4 FRR extraction (expect none running) ---
+no running /tmp/b4-frr process
+--- interfaces ---
+lo
+enp1s0           UP             <prod-host-lan>/24 <prod-host-lan-v6>/64 <link-local>
+tailscale0       UNKNOWN        <host-tailscale>/32 <host-tailscale-v6>/128 <link-local>
+br-a37f17c28b3e  DOWN           <docker-bridge>
+docker0          UP             <docker-bridge>
+veth*            UP             <docker-veth>
+vxlan900c        UNKNOWN        <lab-ula>/64
+vxlan903         UNKNOWN        198.51.100.2/24 2001:db8:903::2/64 (documentation lab)
+--- routes ---
+default via <prod-gw> dev enp1s0
+<prod-host-lan> dev enp1s0
+<prod-route-via-vxlan903>
+<docker-bridge> dev docker0
+<docker-bridge> dev br-a37f17c28b3e linkdown
+198.51.100.0/24 dev vxlan903
+2001:db8:903::/64 dev vxlan903
+<prod-lan-v6>/64 dev enp1s0
+<lab-ula>/64 dev vxlan900c
+<host-tailscale-v6> dev tailscale0
+default via <prod-ra> dev enp1s0
+--- B4 config/run dirs (expect none) ---
+none

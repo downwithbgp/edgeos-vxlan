@@ -1,0 +1,5 @@
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+sit0@NONE        DOWN           
+mv7@if11         UP             198.51.100.1/32 203.0.113.1/32 2001:db8:7b::1/128 2001:db8:7a::1/128 fe80::f069:d9ff:fef3:44cb/64 
+198.51.100.0/24 dev mv7 scope link 
+203.0.113.0/24 dev mv7 scope link 

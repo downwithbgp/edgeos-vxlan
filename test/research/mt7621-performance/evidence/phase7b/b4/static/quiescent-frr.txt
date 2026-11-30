@@ -1,0 +1,26 @@
+=== BEFORE 1796006239 ===
+PROC mgmtd 0 7
+RSS mgmtd 4208
+PROC zebra 15 108
+RSS zebra 4468
+PROC staticd 1 2
+RSS staticd 1524
+PROC bgpd 7 66
+RSS bgpd 7908
+CPU 6457443 0 2345382 97936400 8113 0 3083237 0 0
+MemAvailable:     107848 kB
+ubi0_0                  220080     97564    117676  45% /root.dev
+LOGDIR_KB 16
+=== AFTER 1796006260 ===
+PROC mgmtd 0 7
+RSS mgmtd 4208
+PROC zebra 15 108
+RSS zebra 4468
+PROC staticd 1 2
+RSS staticd 1524
+PROC bgpd 7 66
+RSS bgpd 7908
+CPU 6457685 0 2345499 97944100 8113 0 3083298 0 0
+MemAvailable:     107692 kB
+ubi0_0                  220080     97564    117676  45% /root.dev
+LOGDIR_KB 16

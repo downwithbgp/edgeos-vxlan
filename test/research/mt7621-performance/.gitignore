@@ -1,0 +1,4 @@
+/evidence/raw/
+/evidence/*.monitor.txt
+/evidence/*.err
+__pycache__/

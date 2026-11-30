@@ -1,0 +1,6 @@
+Under-load VTEP withdrawal: ER-X tenant -> A (2001:db8:60::2) and B (2001:db8:60::3), UDP 20M/1400 B, 20 s; B bgpd stopped at t=10 s.
+A server log: 20.0 Mbps for 20 s, 0/35,711 lost (0%), 47.7 MB.
+B server log: after withdrawal, intervals report 0.00 bits/sec; the B client control connection ended with "select failed"; the B client JSON was not completed.
+ER-X VNI during: remote VTEPs 2001:db8:7a::14 (GoBGP, flood -) and 2001:db8:7a::2 (A); B (2001:db8:7b::2) removed.
+ER-X VNI before: A and B; after restore: A, B and 2001:db8:7a::14.
+Conclusion: forwarding through the remaining A VTEP was preserved (A receiver 0% loss); the withdrawn B VTEP's forwarding was removed. The B-side per-flow loss is inferred from the VNI/FDB removal and the broken control connection, not a clean client JSON.

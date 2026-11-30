@@ -1,0 +1,4 @@
+after.ping tx=50 rx=50 loss=0.0% min=0.677 med=0.950 p95=1.140 p99=1.710 max=2.090
+idle.ping tx=50 rx=50 loss=0.0% min=0.520 med=0.738 p95=0.916 p99=1.070 max=1.100
+load-100m.ping tx=50 rx=50 loss=0.0% min=0.561 med=0.705 p95=0.871 p99=0.931 max=1.280
+load-50m.ping tx=50 rx=50 loss=0.0% min=0.573 med=1.015 p95=2.040 p99=5.190 max=15.600
