@@ -136,16 +136,18 @@ The consumer must wrap its instance process with the helper:
 
 The helper:
 
-* validates the manifest, the payload digest and every listed payload
-  entry, and the selected executables;
-* in production requires the installed `dpkg-query` state to be
-  `install ok installed`;
 * takes a shared lock on `/run/edgeos-frr/.lifecycle.lock` and an
   exclusive lock on
   `/run/edgeos-frr/.lifecycle.consumers/<instance>.lock`, and holds both
   for the lifetime of the command;
 * refuses to start while a package transaction marker
-  `/run/edgeos-frr/.lifecycle.package` exists;
+  `/run/edgeos-frr/.lifecycle.package` exists, or while a package
+  operation holds the exclusive lock;
+* only then validates the manifest, the payload digest and every listed
+  payload entry, and the selected executables, so a package operation
+  cannot replace or remove files mid-verification;
+* in production requires the installed `dpkg-query` state to be
+  `install ok installed`;
 * creates `/run/edgeos-frr/frr/<instance>` and
   `/run/edgeos-frr/lib/frr/<instance>` with mode 0750 and a private umask;
   `/run/edgeos-frr` is mode 0700 and the lock files are mode 0600;
