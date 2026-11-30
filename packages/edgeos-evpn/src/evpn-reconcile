@@ -1245,7 +1245,8 @@ evpn_action_verify() {
 evpn_action_status() {
     local instance=$1 runtime_state gate
     evpn_state_init "$instance"
-    gate=$(evpn_gate_state)
+    evpn_gate_state_read || true
+    gate=${EVPN_GATE_STATE:-invalid}
     runtime_state=missing
     if [ -L "$EVPN_RUNTIME_CURRENT" ] || [ -d "$EVPN_RUNTIME_CURRENT" ]; then
         runtime_state=present
@@ -1260,6 +1261,7 @@ evpn_action_status() {
     printf 'namespace=%s\n' "$EVPN_NS"
     printf 'namespace_present=%s\n' "$(evpn_ns_exists && echo yes || echo no)"
     printf 'bridge_preservation=%s\n' "$gate"
+    printf 'bridge_preservation_detail=%s\n' "${EVPN_GATE_DETAIL:-}"
     printf 'runtime=%s\n' "$runtime_state"
     printf 'service=%s\n' "$(evpn_unit_active && echo active || echo inactive)"
     printf 'ready=%s\n' "$(evpn_kv_get "$EVPN_READY_FILE" observed 2>/dev/null || true)"

@@ -5,8 +5,10 @@
 
 set -u
 
-EVPN_TEST_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../../.." && pwd)
+EVPN_TEST_ROOT=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 EVPN_TEST_SRC="$EVPN_TEST_ROOT/packages/edgeos-evpn/src"
+# shellcheck disable=SC1091
+. "$EVPN_TEST_ROOT/packages/edgeos-evpn/test/gate-fixture.sh"
 EVPN_TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/evpn-unit.XXXXXX")
 trap 'rm -rf "$EVPN_TEST_TMP"' EXIT
 PASS=0
@@ -159,14 +161,5 @@ evpn_test_env() {
 }
 
 write_gate() {
-    local file=$1 result=${2:-pass} evidence=${3:-H}
-    cat >"$file" <<EOF
-schema=1
-platform-profile=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel
-evidence-class=$evidence
-result=$result
-qualified-at=2026-11-30
-record=unit-$evidence-$result
-EOF
-    chmod 0644 "$file"
+    write_test_gate "$@"
 }

@@ -20,7 +20,13 @@ case "$1" in
         fi
         ;;
     purge)
-        rm -rf "$ROOT"/run/edgeos-evpn "$ROOT"/etc/edgeos-evpn
+        rm -rf "$ROOT"/run/edgeos-evpn
+        rm -f "$ROOT"/etc/edgeos-evpn/bridge-preservation.qualified
+        if [ -d "$ROOT"/etc/edgeos-evpn/evidence ]; then
+            echo "edgeos-evpn: preserving hardware qualification evidence in /etc/edgeos-evpn/evidence" >&2
+        else
+            rm -rf "$ROOT"/etc/edgeos-evpn
+        fi
         ;;
 esac
 exit 0

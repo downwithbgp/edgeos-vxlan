@@ -2,8 +2,8 @@ Failure-injection and coexistence evidence
 ==========================================
 
 Test commands
-  bash packages/edgeos-evpn/test/run.sh          # 127 EVPN checks
-  bash test/run.sh                               # 574 checks total
+  bash packages/edgeos-evpn/test/run.sh          # 151 EVPN checks
+  bash test/run.sh                               # 598 checks total
   packages/edgeos-evpn/test/unit-core.sh
   packages/edgeos-evpn/test/unit-auth.sh
   packages/edgeos-evpn/test/unit-package.sh
@@ -38,8 +38,14 @@ PASS  First-apply FRR configuration failure (native FRR bgpd -C assertion):
 PASS  Static VXLAN coexistence/regression: no static source, template,
       debian/, installer, canonical-build or workflow file differs from
       origin/main; the 447-check static suite remains green inside the
-      574-check run. EVPN lives in a separate Debian source subtree and adds
+      598-check run. EVPN lives in a separate Debian source subtree and adds
       no dependency to the static package.
+PASS  Bridge qualification record: schema-2 live-bound identities, strict
+      data-only parsing, duplicate/unknown/malformed rejection, symlink and
+      permission rejection, evidence digest/path validation, schema-1
+      rejection, and status/stop/delete availability with an invalid gate
+      (23 checks in evpn-core). The package never creates a successful record
+      and purge preserves the evidence directory.
 
 NOT EXECUTED / BLOCKED
   Corrupted runtime payload and package-transaction marker/lock (IX-B hold

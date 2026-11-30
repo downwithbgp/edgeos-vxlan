@@ -99,21 +99,42 @@ explicit underlay next-hop design; `next-hop-self`/route maps are not v1 knobs.
 
 The accepted architecture adds an unconfigured EVPN veth host end to an existing EdgeOS bridge. The
 vendor bridge-reconciliation preservation behavior is not established off-device. Activation is
-blocked unless this root-owned marker exists and is valid:
+blocked unless this root-owned schema-2 record exists and validates:
 
 ```text
 # /etc/edgeos-evpn/bridge-preservation.qualified
-schema=1
+schema=2
 platform-profile=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel
+firmware-identity=EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407
+kernel-identity=4.14.54-UBNT
+kernel-build=<uname -v>
+bridge-engine-identity=module-sha256=<bridge.ko sha256>;templates-sha256=<vendor bridge template tree sha256>
+config-engine-version=vyatta-cfg=<version>;libvyatta-cfg1=<version>;vyatta-cfg-system=<version>
+procedure-version=ix-d1-bridge-preservation-v1
+evidence-path=/etc/edgeos-evpn/evidence/<record>.txt
+evidence-sha256=<sha256 of the evidence file>
 evidence-class=H
 result=pass
 qualified-at=YYYY-MM-DD
-record=<hardware evidence record>
+record=<human-readable evidence reference>
 ```
 
-The file must be a regular non-symlink file owned by root, mode 0644, not group/world writable. The
-package never creates it. Teardown, quiesce, disable, status and removal remain available. `show evpn
-status` reports the gate state. This gate is a blocking IX-D qualification item.
+The record and the referenced evidence file must be regular non-symlink files owned by root and not
+group/world writable; the evidence file lives under `/etc/edgeos-evpn/evidence`, is size-capped at
+64 KiB, and must match `evidence-sha256`. The validator parses the record strictly as data (no shell
+sourcing) and rejects schema 1, missing, duplicate, unknown or malformed fields, mismatched live
+platform/firmware/kernel/bridge-engine/config-engine identities, unsupported procedures, bad
+evidence digests, traversal paths, symlinks and unsafe permissions. Firmware, kernel release and the
+bridge-module/`libvyatta-cfg1` baseline are compiled into the product; the remaining identities are
+compared with the live `/etc/version`, `uname -r`/`uname -v`, the bridge module and template tree,
+and the installed `vyatta-cfg`/`libvyatta-cfg1`/`vyatta-cfg-system` versions.
+
+The package never creates the qualification record or evidence file; `postinst` creates only the
+empty evidence directory. `postrm purge` removes the gate record but preserves the evidence
+directory. The marker is a data-only qualification record, not cryptographic attestation. Test-only
+identity fixtures are guarded by `EVPN_TEST_MODE`; production does not honor path/profile overrides.
+Teardown, quiesce, disable, status and removal remain available. `show evpn status` reports the gate
+state and reason. This gate is a blocking IX-D1 qualification item.
 
 ## 5. Operational commands
 
@@ -165,7 +186,7 @@ remains an IX-D gate.
 
 ## 8. Qualification status
 
-Off-device: 574 checks (447 unchanged static + 127 EVPN); two byte-identical clean package builds;
+Off-device: 598 checks (447 unchanged static + 151 EVPN); two byte-identical clean package builds;
 two-site and three-site/external-RR native-reference integration with EVPN type 2/3 and tenant IPv6
 forwarding. The native reference is `N6-R` evidence with a test double, not the packaged MIPS
 runtime and not hardware. Packaged-MIPS dataplane, target dpkg/systemd execution, bridge-port

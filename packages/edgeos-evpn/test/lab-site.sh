@@ -10,6 +10,8 @@
 set -u
 REPO=${EVPN_REPO:-/workspace}
 LAB=${EVPN_LAB_DIR:-/tmp/lab}
+# shellcheck disable=SC1091
+. "$REPO/packages/edgeos-evpn/test/gate-fixture.sh"
 R=/usr/lib/edgeos-frr/10.7.1
 SITE_VTEP=${SITE_VTEP:?}
 SITE_PEER=${SITE_PEER:?}
@@ -244,15 +246,7 @@ interfaces bridge br5001|
 interfaces bridge br5001 mtu|1430
 EOF
 
-cat >"$LAB/gate" <<'EOF'
-schema=1
-platform-profile=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel
-evidence-class=H
-result=pass
-qualified-at=2026-11-30
-record=lab-simulated
-EOF
-chmod 0644 "$LAB/gate"
+write_test_gate "$LAB/gate"
 
 export EVPN_TEST_MODE=1
 export EVPN_CLI_API="$LAB/api"
@@ -279,6 +273,12 @@ export EVPN_MTU_LIMIT='$EVPN_MTU_LIMIT'
 export EVPN_ADDR='$EVPN_ADDR'
 export EVPN_LIBEXEC_DIR='$EVPN_LIBEXEC_DIR'
 export EVPN_BRIDGE_GATE_FILE='$EVPN_BRIDGE_GATE_FILE'
+export EVPN_TEST_FIRMWARE_IDENTITY='$EVPN_TEST_FIRMWARE_IDENTITY'
+export EVPN_TEST_KERNEL_IDENTITY='$EVPN_TEST_KERNEL_IDENTITY'
+export EVPN_TEST_KERNEL_BUILD='$EVPN_TEST_KERNEL_BUILD'
+export EVPN_TEST_BRIDGE_ENGINE_IDENTITY='$EVPN_TEST_BRIDGE_ENGINE_IDENTITY'
+export EVPN_TEST_CONFIG_ENGINE_VERSION='$EVPN_TEST_CONFIG_ENGINE_VERSION'
+export EVPN_TEST_FILE_UID=0
 exec "$REPO/packages/edgeos-evpn/src/evpn-reconcile" apply evpn0
 EOF
 chmod 0755 "$LAB/apply"

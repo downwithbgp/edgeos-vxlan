@@ -10,6 +10,9 @@ if [ -z "$ROOT" ] && command -v systemctl >/dev/null 2>&1; then
 fi
 
 if [ "$1" = configure ]; then
+    # The evidence directory is inert.  The package never creates a
+    # qualification record or evidence file.
+    install -d -m 0755 "$ROOT/etc/edgeos-evpn" "$ROOT/etc/edgeos-evpn/evidence"
     for dir in "$ROOT"/run/edgeos-evpn/evpn[0-9]*; do
         [ -d "$dir" ] || continue
         inst=${dir##*/}

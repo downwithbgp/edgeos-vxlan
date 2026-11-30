@@ -160,14 +160,90 @@ sed -i '/"-j -d link show dev eth1"/,/;;/d; /"link show dev eth1") exit 0 ;;/d' 
 if run_config >/dev/null 2>&1; then bad "rejects a missing underlay interface"; else ok; fi
 
 # ---------------------------------------------------------- bridge gate
+gate_state() {
+    ( . "$SRC/evpn-common.sh"; evpn_gate_state )
+}
+
 setup_case gate
-expect_ok "accepts a valid H gate marker" bash -c \
-    ". '$SRC/evpn-common.sh'; [ \"\$(evpn_gate_state)\" = qualified ]"
-write_gate "$CASE/gate" pass S
-expect_ok "rejects an S gate marker for production activation" bash -c \
-    ". '$SRC/evpn-common.sh'; [ \"\$(evpn_gate_state)\" = invalid ]"
+expect_ok "accepts a valid schema-2 H gate marker" test "$(gate_state)" = qualified
+
+setup_case gate_schema1
+sed -i 's/^schema=2$/schema=1/' "$CASE/gate"
+expect_ok "rejects schema 1" test "$(gate_state)" = invalid
+
+setup_case gate_missing
+sed -i '/^firmware-identity=/d' "$CASE/gate"
+expect_ok "rejects a missing firmware identity" test "$(gate_state)" = invalid
+
+setup_case gate_duplicate
+printf 'schema=2\n' >>"$CASE/gate"
+expect_ok "rejects a duplicate field" test "$(gate_state)" = invalid
+
+setup_case gate_unknown
+printf 'unknown-key=x\n' >>"$CASE/gate"
+expect_ok "rejects an unknown field" test "$(gate_state)" = invalid
+
+setup_case gate_malformed
+printf 'not-a-key-value\n' >>"$CASE/gate"
+expect_ok "rejects a malformed line" test "$(gate_state)" = invalid
+
+setup_case gate_firmware
+sed -i 's/^firmware-identity=.*/firmware-identity=wrong/' "$CASE/gate"
+expect_ok "rejects a wrong firmware identity" test "$(gate_state)" = invalid
+
+setup_case gate_kernel
+sed -i 's/^kernel-identity=.*/kernel-identity=wrong/' "$CASE/gate"
+expect_ok "rejects a wrong kernel identity" test "$(gate_state)" = invalid
+
+setup_case gate_kernel_build
+sed -i 's/^kernel-build=.*/kernel-build=wrong/' "$CASE/gate"
+expect_ok "rejects a wrong kernel build" test "$(gate_state)" = invalid
+
+setup_case gate_bridge
+sed -i 's/^bridge-engine-identity=.*/bridge-engine-identity=wrong/' "$CASE/gate"
+expect_ok "rejects a wrong bridge engine identity" test "$(gate_state)" = invalid
+
+setup_case gate_config
+sed -i 's/^config-engine-version=.*/config-engine-version=wrong/' "$CASE/gate"
+expect_ok "rejects a wrong config engine identity" test "$(gate_state)" = invalid
+
+setup_case gate_procedure
+sed -i 's/^procedure-version=.*/procedure-version=wrong/' "$CASE/gate"
+expect_ok "rejects an unsupported procedure" test "$(gate_state)" = invalid
+
+setup_case gate_evidence_hash
+sed -i 's/^evidence-sha256=.*/evidence-sha256=0000000000000000000000000000000000000000000000000000000000000000/' "$CASE/gate"
+expect_ok "rejects a bad evidence digest" test "$(gate_state)" = invalid
+
+setup_case gate_evidence_outside
+printf 'outside\n' >"$CASE/outside.txt"
+sed -i "s#^evidence-path=.*#evidence-path=$CASE/outside.txt#" "$CASE/gate"
+expect_ok "rejects evidence outside the evidence root" test "$(gate_state)" = invalid
+
+setup_case gate_evidence_symlink
+mv "$CASE/evidence/bridge-preservation.txt" "$CASE/evidence/real.txt"
+ln -s real.txt "$CASE/evidence/bridge-preservation.txt"
+expect_ok "rejects a symlinked evidence file" test "$(gate_state)" = invalid
+
+setup_case gate_mode
+chmod 0666 "$CASE/gate"
+expect_ok "rejects a group/world-writable record" test "$(gate_state)" = invalid
+
+setup_case gate_symlink
+mv "$CASE/gate" "$CASE/gate.real"
+ln -s gate.real "$CASE/gate"
+expect_ok "rejects a symlinked record" test "$(gate_state)" = invalid
+
+setup_case gate_actions
 write_gate "$CASE/gate" fail H
-expect_ok "rejects a failed gate record" bash -c \
-    ". '$SRC/evpn-common.sh'; [ \"\$(evpn_gate_state)\" = invalid ]"
+OUT=$("$SRC/evpn-reconcile" status evpn0 2>&1)
+rc=$?
+expect_ok "status remains available with an invalid gate" test "$rc" -eq 0
+expect_ok "status reports the invalid gate" grep -q 'bridge_preservation=invalid' <<<"$OUT"
+expect_ok "status reports the gate reason" grep -q 'bridge_preservation_detail=' <<<"$OUT"
+apply_blocked() { "$SRC/evpn-reconcile" apply evpn0 >/dev/null 2>&1; }
+expect_fail "apply is blocked by an invalid gate" apply_blocked
+expect_ok "stop remains available with an invalid gate" "$SRC/evpn-reconcile" stop evpn0
+expect_ok "delete remains available with an invalid gate" "$SRC/evpn-reconcile" delete evpn0
 
 finish

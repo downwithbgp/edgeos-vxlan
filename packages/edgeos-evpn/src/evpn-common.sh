@@ -10,7 +10,20 @@
 # API; runtime files are parsed as data, never sourced.
 
 EVPN_SCHEMA=1
-EVPN_PLATFORM_PROFILE=${EVPN_PLATFORM_PROFILE:-er-x-edgeos3.0.1-4.14.54-UBNT-mipsel}
+EVPN_GATE_SCHEMA=2
+EVPN_GATE_PROCEDURE=ix-d1-bridge-preservation-v1
+EVPN_EXPECT_FIRMWARE=EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407
+EVPN_EXPECT_KERNEL=4.14.54-UBNT
+EVPN_EXPECT_BRIDGE_MODULE_SHA=526f9ebe271fdc1ae43ec79903ca7fe900d10163529846674361b8174166c24d
+EVPN_EXPECT_LIBVYATTA_CFG=1:1.0.18+t5862406.er.3.0.1.ef8cbcb
+EVPN_TEST_MODE=${EVPN_TEST_MODE:-0}
+EVPN_PLATFORM_PROFILE_DEFAULT=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel
+EVPN_PLATFORM_PROFILE=$EVPN_PLATFORM_PROFILE_DEFAULT
+EVPN_GATE_FILE=/etc/edgeos-evpn/bridge-preservation.qualified
+if [ "$EVPN_TEST_MODE" = 1 ]; then
+    EVPN_PLATFORM_PROFILE=${EVPN_PLATFORM_PROFILE:-$EVPN_PLATFORM_PROFILE_DEFAULT}
+    EVPN_GATE_FILE=${EVPN_BRIDGE_GATE_FILE:-$EVPN_GATE_FILE}
+fi
 EVPN_EXPECT_RUNTIME_VERSION=${EVPN_EXPECT_RUNTIME_VERSION:-10.7.1+edgeos3.0.1.e50-1}
 EVPN_EXPECT_FRR_VERSION=${EVPN_EXPECT_FRR_VERSION:-10.7.1}
 EVPN_DEFAULT_MTU=1430
@@ -43,10 +56,8 @@ EVPN_CLI_API=${EVPN_CLI_API:-/opt/vyatta/sbin/my_cli_shell_api}
 EVPN_IP=${EVPN_IP:-ip}
 EVPN_BRIDGE=${EVPN_BRIDGE:-bridge}
 EVPN_SYSTEMCTL=${EVPN_SYSTEMCTL:-systemctl}
-EVPN_TEST_MODE=${EVPN_TEST_MODE:-0}
 EVPN_GROUP=${EVPN_GROUP:-vyattacfg}
 EVPN_ADDR=${EVPN_ADDR:-$EVPN_LIBEXEC_DIR/evpn-addr}
-EVPN_GATE_FILE=${EVPN_BRIDGE_GATE_FILE:-/etc/edgeos-evpn/bridge-preservation.qualified}
 EVPN_LOCK_WAIT=${EVPN_LOCK_WAIT:-5}
 
 EVPN_LOCK_HELD=0
@@ -64,6 +75,8 @@ EVPN_RUNTIME_FRR_VERSION=
 EVPN_RUNTIME_PREFIX=
 EVPN_PACKAGE_VERSION=
 EVPN_PLATFORM_MTU=
+EVPN_GATE_DETAIL=
+EVPN_GATE_STATE=
 
 evpn_log() {
     printf 'edgeos-evpn: %s\n' "$*" >&2
@@ -766,42 +779,326 @@ evpn_platform_mtu() {
 
 # --------------------------------------------------------------- bridge gate
 
+evpn_file_uid() {
+    if [ "$EVPN_TEST_MODE" = 1 ] && [ -n "${EVPN_TEST_FILE_UID:-}" ]; then
+        printf '%s\n' "$EVPN_TEST_FILE_UID"
+    else
+        stat -c %u "$1"
+    fi
+}
+
+evpn_gate_firmware_identity() {
+    local value
+    if [ "$EVPN_TEST_MODE" = 1 ] && [ -n "${EVPN_TEST_FIRMWARE_IDENTITY:-}" ]; then
+        printf '%s\n' "$EVPN_TEST_FIRMWARE_IDENTITY"
+        return 0
+    fi
+    [ -r /etc/version ] || return 1
+    value=$(sed -n '1p' /etc/version 2>/dev/null) || return 1
+    value=${value%$'\r'}
+    value=${value#"${value%%[![:space:]]*}"}
+    value=${value%"${value##*[![:space:]]}"}
+    [ -n "$value" ] || return 1
+    printf '%s\n' "$value"
+}
+
+evpn_gate_kernel_identity() {
+    if [ "$EVPN_TEST_MODE" = 1 ] && [ -n "${EVPN_TEST_KERNEL_IDENTITY:-}" ]; then
+        printf '%s\n' "$EVPN_TEST_KERNEL_IDENTITY"
+    else
+        uname -r
+    fi
+}
+
+evpn_gate_kernel_build() {
+    if [ "$EVPN_TEST_MODE" = 1 ] && [ -n "${EVPN_TEST_KERNEL_BUILD:-}" ]; then
+        printf '%s\n' "$EVPN_TEST_KERNEL_BUILD"
+    else
+        uname -v
+    fi
+}
+
+evpn_gate_bridge_engine_identity() {
+    local module templates module_sha tree_sha
+    if [ "$EVPN_TEST_MODE" = 1 ] && [ -n "${EVPN_TEST_BRIDGE_ENGINE_IDENTITY:-}" ]; then
+        printf '%s\n' "$EVPN_TEST_BRIDGE_ENGINE_IDENTITY"
+        return 0
+    fi
+    module="/lib/modules/$(uname -r)/kernel/net/bridge/bridge.ko"
+    templates=/opt/vyatta/share/vyatta-cfg/templates/interfaces/bridge
+    [ -f "$module" ] || return 1
+    module_sha=$(sha256sum "$module" 2>/dev/null | awk '{print $1}') || return 1
+    [ "$module_sha" = "$EVPN_EXPECT_BRIDGE_MODULE_SHA" ] || return 1
+    [ -d "$templates" ] || return 1
+    tree_sha=$(find "$templates" -type f -print 2>/dev/null | LC_ALL=C sort |
+        while IFS= read -r f; do sha256sum "$f"; done |
+        sha256sum | awk '{print $1}') || return 1
+    [ -n "$tree_sha" ] || return 1
+    printf 'module-sha256=%s;templates-sha256=%s\n' "$module_sha" "$tree_sha"
+}
+
+evpn_gate_config_engine_version() {
+    local cfg lib sys
+    if [ "$EVPN_TEST_MODE" = 1 ] && [ -n "${EVPN_TEST_CONFIG_ENGINE_VERSION:-}" ]; then
+        printf '%s\n' "$EVPN_TEST_CONFIG_ENGINE_VERSION"
+        return 0
+    fi
+    command -v dpkg-query >/dev/null 2>&1 || return 1
+    cfg=$(dpkg-query -W -f='${Version}' vyatta-cfg 2>/dev/null) || return 1
+    lib=$(dpkg-query -W -f='${Version}' libvyatta-cfg1 2>/dev/null) || return 1
+    sys=$(dpkg-query -W -f='${Version}' vyatta-cfg-system 2>/dev/null) || return 1
+    if [ -z "$cfg" ] || [ -z "$lib" ] || [ -z "$sys" ]; then
+        return 1
+    fi
+    [ "$lib" = "$EVPN_EXPECT_LIBVYATTA_CFG" ] || return 1
+    printf 'vyatta-cfg=%s;libvyatta-cfg1=%s;vyatta-cfg-system=%s\n' "$cfg" "$lib" "$sys"
+}
+
+evpn_gate_parse() {
+    local file=$1
+    awk '
+        BEGIN {
+            required["schema"] = 1
+            required["platform-profile"] = 1
+            required["firmware-identity"] = 1
+            required["kernel-identity"] = 1
+            required["kernel-build"] = 1
+            required["bridge-engine-identity"] = 1
+            required["config-engine-version"] = 1
+            required["procedure-version"] = 1
+            required["evidence-path"] = 1
+            required["evidence-sha256"] = 1
+            required["evidence-class"] = 1
+            required["result"] = 1
+            optional["qualified-at"] = 1
+            optional["record"] = 1
+            for (k in required) needed[k] = 1
+        }
+        {
+            if ($0 == "") { bad = 1; exit }
+            eq = index($0, "=")
+            if (eq < 2) { bad = 1; exit }
+            k = substr($0, 1, eq - 1)
+            v = substr($0, eq + 1)
+            if (k !~ /^[a-z0-9-]+$/ || v == "") { bad = 1; exit }
+            if (!(k in required) && !(k in optional)) { bad = 1; exit }
+            if (seen[k]++) { bad = 1; exit }
+            if (k in needed) delete needed[k]
+        }
+        END {
+            if (bad) exit 1
+            for (k in needed) exit 1
+            exit 0
+        }
+    ' "$file"
+}
+
+evpn_gate_evidence_root() {
+    if [ "$EVPN_TEST_MODE" = 1 ]; then
+        printf '%s/evidence\n' "$(dirname "$EVPN_GATE_FILE")"
+    else
+        printf '/etc/edgeos-evpn/evidence\n'
+    fi
+}
+
+evpn_gate_evidence_ok() {
+    local path=$1 want=$2 root mode size uid dir
+    root=$(evpn_gate_evidence_root)
+    case "$path" in
+        "$root"/*) ;;
+        *) EVPN_GATE_DETAIL="evidence-path is outside $root"; return 1 ;;
+    esac
+    case "/$path/" in
+        *"/../"* | *"/./"*) EVPN_GATE_DETAIL="evidence-path contains a traversal component"; return 1 ;;
+    esac
+    if [ ! -d "$root" ] || [ -L "$root" ]; then
+        EVPN_GATE_DETAIL="evidence directory is missing or a symlink"
+        return 1
+    fi
+    if [ ! -f "$path" ] || [ -L "$path" ]; then
+        EVPN_GATE_DETAIL="evidence file is missing, not regular, or a symlink"
+        return 1
+    fi
+    uid=$(evpn_file_uid "$path" 2>/dev/null || true)
+    [ "$uid" = 0 ] || { EVPN_GATE_DETAIL="evidence file is not root-owned"; return 1; }
+    mode=$(stat -c %a "$path" 2>/dev/null || true)
+    if [ -z "$mode" ] || [ $((8#$mode & 8#022)) -ne 0 ]; then
+        EVPN_GATE_DETAIL="evidence file mode is unsafe"
+        return 1
+    fi
+    size=$(stat -c %s "$path" 2>/dev/null || true)
+    if [ -z "$size" ] || [ "$size" -gt 65536 ]; then
+        EVPN_GATE_DETAIL="evidence file is missing or larger than 64 KiB"
+        return 1
+    fi
+    [ "$(sha256sum "$path" 2>/dev/null | awk '{print $1}')" = "$want" ] || {
+        EVPN_GATE_DETAIL="evidence digest mismatch"
+        return 1
+    }
+    dir=$(dirname "$path")
+    uid=$(evpn_file_uid "$dir" 2>/dev/null || true)
+    [ "$uid" = 0 ] || { EVPN_GATE_DETAIL="evidence directory is not root-owned"; return 1; }
+    mode=$(stat -c %a "$dir" 2>/dev/null || true)
+    if [ -z "$mode" ] || [ $((8#$mode & 8#022)) -ne 0 ]; then
+        EVPN_GATE_DETAIL="evidence directory mode is unsafe"
+        return 1
+    fi
+    return 0
+}
+
 evpn_gate_state() {
-    local file=$EVPN_GATE_FILE schema profile evidence result record uid mode
+    local file=$EVPN_GATE_FILE schema profile firmware kernel kernel_build bridge config \
+        procedure evidence_path evidence_sha evidence_class result uid mode
+    EVPN_GATE_DETAIL=
     if [ ! -e "$file" ]; then
         printf 'unqualified\n'
         return 0
     fi
     if [ -L "$file" ] || [ ! -f "$file" ]; then
+        EVPN_GATE_DETAIL="record is a symlink or not a regular file"
+        printf 'invalid\n'
+        return 0
+    fi
+    uid=$(evpn_file_uid "$file" 2>/dev/null || true)
+    mode=$(stat -c %a "$file" 2>/dev/null || true)
+    if [ "$uid" != 0 ]; then
+        EVPN_GATE_DETAIL="record is not root-owned"
+        printf 'invalid\n'
+        return 0
+    fi
+    if [ -z "$mode" ] || [ $((8#$mode & 8#022)) -ne 0 ]; then
+        EVPN_GATE_DETAIL="record mode is unsafe"
+        printf 'invalid\n'
+        return 0
+    fi
+    if ! evpn_gate_parse "$file"; then
+        EVPN_GATE_DETAIL="record is malformed, duplicated, unknown or missing fields"
         printf 'invalid\n'
         return 0
     fi
     schema=$(evpn_kv_get "$file" schema 2>/dev/null || true)
+    [ "$schema" = "$EVPN_GATE_SCHEMA" ] || {
+        EVPN_GATE_DETAIL="unsupported schema: ${schema:-missing}"
+        printf 'invalid\n'
+        return 0
+    }
     profile=$(evpn_kv_get "$file" platform-profile 2>/dev/null || true)
-    evidence=$(evpn_kv_get "$file" evidence-class 2>/dev/null || true)
+    [ "$profile" = "$EVPN_PLATFORM_PROFILE" ] || {
+        EVPN_GATE_DETAIL="platform profile mismatch"
+        printf 'invalid\n'
+        return 0
+    }
+    firmware=$(evpn_gate_firmware_identity) || {
+        EVPN_GATE_DETAIL="firmware identity is unavailable"
+        printf 'invalid\n'
+        return 0
+    }
+    [ "$firmware" = "$EVPN_EXPECT_FIRMWARE" ] || {
+        EVPN_GATE_DETAIL="live firmware is not the qualified firmware"
+        printf 'invalid\n'
+        return 0
+    }
+    kernel=$(evpn_gate_kernel_identity) || {
+        EVPN_GATE_DETAIL="kernel identity is unavailable"
+        printf 'invalid\n'
+        return 0
+    }
+    [ "$kernel" = "$EVPN_EXPECT_KERNEL" ] || {
+        EVPN_GATE_DETAIL="live kernel is not the qualified kernel"
+        printf 'invalid\n'
+        return 0
+    }
+    kernel_build=$(evpn_gate_kernel_build) || {
+        EVPN_GATE_DETAIL="kernel build identity is unavailable"
+        printf 'invalid\n'
+        return 0
+    }
+    bridge=$(evpn_gate_bridge_engine_identity) || {
+        EVPN_GATE_DETAIL="bridge engine identity is unavailable or does not match the baseline"
+        printf 'invalid\n'
+        return 0
+    }
+    config=$(evpn_gate_config_engine_version) || {
+        EVPN_GATE_DETAIL="config engine identity is unavailable or does not match the baseline"
+        printf 'invalid\n'
+        return 0
+    }
+    [ "$(evpn_kv_get "$file" firmware-identity 2>/dev/null || true)" = "$firmware" ] || {
+        EVPN_GATE_DETAIL="record firmware identity mismatch"
+        printf 'invalid\n'
+        return 0
+    }
+    [ "$(evpn_kv_get "$file" kernel-identity 2>/dev/null || true)" = "$kernel" ] || {
+        EVPN_GATE_DETAIL="record kernel identity mismatch"
+        printf 'invalid\n'
+        return 0
+    }
+    [ "$(evpn_kv_get "$file" kernel-build 2>/dev/null || true)" = "$kernel_build" ] || {
+        EVPN_GATE_DETAIL="record kernel build mismatch"
+        printf 'invalid\n'
+        return 0
+    }
+    [ "$(evpn_kv_get "$file" bridge-engine-identity 2>/dev/null || true)" = "$bridge" ] || {
+        EVPN_GATE_DETAIL="record bridge engine identity mismatch"
+        printf 'invalid\n'
+        return 0
+    }
+    [ "$(evpn_kv_get "$file" config-engine-version 2>/dev/null || true)" = "$config" ] || {
+        EVPN_GATE_DETAIL="record config engine identity mismatch"
+        printf 'invalid\n'
+        return 0
+    }
+    procedure=$(evpn_kv_get "$file" procedure-version 2>/dev/null || true)
+    [ "$procedure" = "$EVPN_GATE_PROCEDURE" ] || {
+        EVPN_GATE_DETAIL="unsupported qualification procedure: ${procedure:-missing}"
+        printf 'invalid\n'
+        return 0
+    }
+    evidence_class=$(evpn_kv_get "$file" evidence-class 2>/dev/null || true)
     result=$(evpn_kv_get "$file" result 2>/dev/null || true)
-    record=$(evpn_kv_get "$file" record 2>/dev/null || true)
-    uid=$(stat -c %u "$file" 2>/dev/null || true)
-    mode=$(stat -c %a "$file" 2>/dev/null || true)
-    if [ "$EVPN_TEST_MODE" = 1 ]; then
-        uid=0
-    fi
-    if [ "$schema" = 1 ] && [ "$profile" = "$EVPN_PLATFORM_PROFILE" ] &&
-        [ "$evidence" = H ] && [ "$result" = pass ] && [ -n "$record" ] &&
-        [ "$uid" = 0 ] && [ -n "$mode" ] && [ $((8#$mode & 8#022)) -eq 0 ]; then
-        printf 'qualified\n'
+    if [ "$evidence_class" != H ] || [ "$result" != pass ]; then
+        EVPN_GATE_DETAIL="evidence class/result is not H/pass"
+        printf 'invalid\n'
         return 0
     fi
-    printf 'invalid\n'
+    evidence_path=$(evpn_kv_get "$file" evidence-path 2>/dev/null || true)
+    evidence_sha=$(evpn_kv_get "$file" evidence-sha256 2>/dev/null || true)
+    case "$evidence_sha" in
+        *[!0-9a-f]*) EVPN_GATE_DETAIL="evidence digest is not a SHA-256 value"; printf 'invalid\n'; return 0 ;;
+    esac
+    [ "${#evidence_sha}" -eq 64 ] || {
+        EVPN_GATE_DETAIL="evidence digest is not a SHA-256 value"
+        printf 'invalid\n'
+        return 0
+    }
+    evpn_gate_evidence_ok "$evidence_path" "$evidence_sha" || {
+        printf 'invalid\n'
+        return 0
+    }
+    printf 'qualified\n'
+    return 0
+}
+
+# Capture the state without a command-substitution subshell so the reason in
+# EVPN_GATE_DETAIL survives for diagnostics and status.
+evpn_gate_state_read() {
+    local tmp
+    tmp=$(mktemp "${TMPDIR:-/tmp}/evpn-gate.XXXXXX") || return 1
+    if ! evpn_gate_state >"$tmp"; then
+        rm -f "$tmp" 2>/dev/null || true
+        return 1
+    fi
+    EVPN_GATE_STATE=$(cat "$tmp")
+    rm -f "$tmp" 2>/dev/null || true
+    return 0
 }
 
 evpn_gate_require() {
-    local state
-    state=$(evpn_gate_state)
-    [ "$state" = qualified ] || evpn_die \
-        "tenant activation is blocked: EdgeOS bridge-preservation gate is $state. \
+    evpn_gate_state_read || evpn_die "cannot evaluate the bridge-preservation gate"
+    [ "$EVPN_GATE_STATE" = qualified ] || evpn_die \
+        "tenant activation is blocked: EdgeOS bridge-preservation gate is $EVPN_GATE_STATE${EVPN_GATE_DETAIL:+: $EVPN_GATE_DETAIL}. \
 The EVPN veth attachment may be removed by vendor bridge reconciliation. \
-A qualifying hardware record (evidence class H) must install \
+A schema-2 hardware record (evidence class H) must install \
 $EVPN_GATE_FILE; see docs/edgeos-evpn.md."
 }
 

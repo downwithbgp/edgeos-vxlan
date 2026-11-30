@@ -75,11 +75,16 @@ The configuration API is read as data; an API diagnostic is not "absent". `exist
 only to identify the previously active subtree for removal.
 
 The tenant-bridge preservation gate is a separate activation prerequisite: a root-owned
-`/etc/edgeos-evpn/bridge-preservation.qualified` record with `evidence-class=H` and `result=pass`
-must exist. The package never creates it. The gate blocks activation/start/refresh only; teardown,
-quiesce, disable, status and removal remain available. This is because no retained EdgeOS rootfs or
-vendor `interfaces bridge` apply implementation was available to establish the assumption
-off-device; the gate remains `BLOCKED` for IX-D.
+`/etc/edgeos-evpn/bridge-preservation.qualified` schema-2 record must exist and validate. It binds
+the platform profile, firmware identity, kernel release/build, bridge-engine digest, config-engine
+versions, qualification procedure and a SHA-256 evidence file under `/etc/edgeos-evpn/evidence`.
+The validator compares those values with the live target and the compiled baseline; schema 1,
+malformed/duplicate/unknown fields, mismatches, traversal, symlinks and unsafe ownership/modes are
+rejected. The package never creates the record or evidence file; purge preserves the evidence
+directory. The gate blocks activation/start/refresh only; teardown, quiesce, disable, status and
+removal remain available. This is because no retained EdgeOS rootfs or vendor `interfaces bridge`
+apply implementation was available to establish the assumption off-device; the physical record
+remains `BLOCKED` for IX-D1.
 
 ## 4. Desired state, generation and mutation authorization
 
@@ -184,7 +189,7 @@ unqualified activation is visible.
 
 | Test | Result | Evidence |
 |---|---|---|
-| Off-device suite | **PASS** 574 checks (447 static + 127 EVPN) | `test/run.sh`, `packages/edgeos-evpn/test/run.sh` |
+| Off-device suite | **PASS** 598 checks (447 static + 151 EVPN) | `test/run.sh`, `packages/edgeos-evpn/test/run.sh` |
 | Package build/metadata/confinement | **PASS** | `unit-package.sh` 34 checks; package SHA `a74ac3ff…` |
 | Two clean builds | **PASS** byte-identical | `package-and-reproducibility.txt` |
 | Two-site native-reference EVPN | **PASS** 9/9 | `two-site-integration.txt` |

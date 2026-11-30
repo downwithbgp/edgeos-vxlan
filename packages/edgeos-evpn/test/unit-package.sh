@@ -96,7 +96,6 @@ fi
 exit 1
 EOF
 chmod +x "$EVPN_TEST_TMP/bin/ip"
-printf 'gate\n' >"$ROOT/etc/edgeos-evpn/gate"
 LOG="$EVPN_TEST_TMP/reconciler.log"
 : >"$LOG"
 
@@ -120,6 +119,10 @@ expect_ok "preinst upgrade called stop evpn0" grep -q 'stop evpn0' "$LOG"
 : >"$LOG"
 EVPN_TEST_CONFIG=1 expect_ok "postinst configure is inert without a was-running marker" \
     run_script postinst configure
+expect_ok "postinst created the inert qualification evidence directory" \
+    test -d "$ROOT/etc/edgeos-evpn/evidence"
+expect_ok "postinst did not create a qualification record" \
+    test ! -e "$ROOT/etc/edgeos-evpn/bridge-preservation.qualified"
 expect_ok "postinst did not start or refresh an unmarked instance" \
     bash -c "! grep -q 'package-refresh' '$LOG'"
 printf 'running=1\n' >"$ROOT/run/edgeos-evpn/evpn0/package-was-running"
@@ -128,10 +131,21 @@ EVPN_TEST_CONFIG=1 expect_ok "postinst refreshes a previously running instance" 
     run_script postinst configure
 expect_ok "postinst called package-refresh evpn0" grep -q 'package-refresh evpn0' "$LOG"
 
+# Only now create the qualification fixture: the postinst assertion above
+# requires that the package itself did not create it.
+printf 'gate\n' >"$ROOT/etc/edgeos-evpn/bridge-preservation.qualified"
+printf 'hardware evidence\n' >"$ROOT/etc/edgeos-evpn/evidence/hw.txt"
+
 EVPN_TEST_LIVE_NS=0 expect_ok "postrm remove clears runtime state" run_script postrm remove
-expect_ok "postrm remove preserved the bridge gate record" test -f "$ROOT/etc/edgeos-evpn/gate"
+expect_ok "postrm remove preserved the bridge gate record" \
+    test -f "$ROOT/etc/edgeos-evpn/bridge-preservation.qualified"
+expect_ok "postrm remove preserved qualification evidence" \
+    test -f "$ROOT/etc/edgeos-evpn/evidence/hw.txt"
 expect_fail "postrm remove cleared the runtime state directory" test -d "$ROOT/run/edgeos-evpn"
-expect_ok "postrm purge clears the gate record" run_script postrm purge
-expect_fail "postrm purge cleared /etc/edgeos-evpn" test -d "$ROOT/etc/edgeos-evpn"
+expect_ok "postrm purge removes the gate record" run_script postrm purge
+expect_fail "postrm purge left the gate record" \
+    test -e "$ROOT/etc/edgeos-evpn/bridge-preservation.qualified"
+expect_ok "postrm purge preserved qualification evidence" \
+    test -f "$ROOT/etc/edgeos-evpn/evidence/hw.txt"
 
 finish
