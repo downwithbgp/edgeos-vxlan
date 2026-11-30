@@ -1,0 +1,56 @@
+PING 2001:db8:50::2 (2001:db8:50::2) 56 data bytes
+64 bytes from 2001:db8:50::2: icmp_seq=1 ttl=64 time=0.705 ms
+64 bytes from 2001:db8:50::2: icmp_seq=2 ttl=64 time=1.12 ms
+64 bytes from 2001:db8:50::2: icmp_seq=3 ttl=64 time=0.668 ms
+64 bytes from 2001:db8:50::2: icmp_seq=4 ttl=64 time=0.564 ms
+64 bytes from 2001:db8:50::2: icmp_seq=5 ttl=64 time=1.27 ms
+64 bytes from 2001:db8:50::2: icmp_seq=6 ttl=64 time=0.680 ms
+64 bytes from 2001:db8:50::2: icmp_seq=7 ttl=64 time=0.600 ms
+64 bytes from 2001:db8:50::2: icmp_seq=8 ttl=64 time=0.483 ms
+64 bytes from 2001:db8:50::2: icmp_seq=9 ttl=64 time=0.575 ms
+64 bytes from 2001:db8:50::2: icmp_seq=10 ttl=64 time=1.11 ms
+64 bytes from 2001:db8:50::2: icmp_seq=11 ttl=64 time=0.482 ms
+64 bytes from 2001:db8:50::2: icmp_seq=12 ttl=64 time=0.631 ms
+64 bytes from 2001:db8:50::2: icmp_seq=13 ttl=64 time=2.24 ms
+64 bytes from 2001:db8:50::2: icmp_seq=14 ttl=64 time=0.702 ms
+64 bytes from 2001:db8:50::2: icmp_seq=15 ttl=64 time=0.779 ms
+64 bytes from 2001:db8:50::2: icmp_seq=16 ttl=64 time=0.847 ms
+64 bytes from 2001:db8:50::2: icmp_seq=17 ttl=64 time=0.860 ms
+64 bytes from 2001:db8:50::2: icmp_seq=18 ttl=64 time=1.55 ms
+64 bytes from 2001:db8:50::2: icmp_seq=19 ttl=64 time=1.20 ms
+64 bytes from 2001:db8:50::2: icmp_seq=20 ttl=64 time=1.14 ms
+64 bytes from 2001:db8:50::2: icmp_seq=21 ttl=64 time=1.28 ms
+64 bytes from 2001:db8:50::2: icmp_seq=22 ttl=64 time=1.08 ms
+64 bytes from 2001:db8:50::2: icmp_seq=23 ttl=64 time=0.607 ms
+64 bytes from 2001:db8:50::2: icmp_seq=24 ttl=64 time=0.652 ms
+64 bytes from 2001:db8:50::2: icmp_seq=25 ttl=64 time=0.496 ms
+64 bytes from 2001:db8:50::2: icmp_seq=26 ttl=64 time=0.830 ms
+64 bytes from 2001:db8:50::2: icmp_seq=27 ttl=64 time=1.30 ms
+64 bytes from 2001:db8:50::2: icmp_seq=28 ttl=64 time=2.46 ms
+64 bytes from 2001:db8:50::2: icmp_seq=29 ttl=64 time=0.882 ms
+64 bytes from 2001:db8:50::2: icmp_seq=30 ttl=64 time=1.20 ms
+64 bytes from 2001:db8:50::2: icmp_seq=31 ttl=64 time=0.650 ms
+64 bytes from 2001:db8:50::2: icmp_seq=32 ttl=64 time=0.575 ms
+64 bytes from 2001:db8:50::2: icmp_seq=33 ttl=64 time=1.44 ms
+64 bytes from 2001:db8:50::2: icmp_seq=34 ttl=64 time=0.563 ms
+64 bytes from 2001:db8:50::2: icmp_seq=35 ttl=64 time=0.572 ms
+64 bytes from 2001:db8:50::2: icmp_seq=36 ttl=64 time=0.555 ms
+64 bytes from 2001:db8:50::2: icmp_seq=37 ttl=64 time=0.616 ms
+64 bytes from 2001:db8:50::2: icmp_seq=38 ttl=64 time=0.741 ms
+64 bytes from 2001:db8:50::2: icmp_seq=39 ttl=64 time=0.880 ms
+64 bytes from 2001:db8:50::2: icmp_seq=40 ttl=64 time=0.781 ms
+64 bytes from 2001:db8:50::2: icmp_seq=41 ttl=64 time=0.636 ms
+64 bytes from 2001:db8:50::2: icmp_seq=42 ttl=64 time=0.596 ms
+64 bytes from 2001:db8:50::2: icmp_seq=43 ttl=64 time=0.992 ms
+64 bytes from 2001:db8:50::2: icmp_seq=44 ttl=64 time=0.782 ms
+64 bytes from 2001:db8:50::2: icmp_seq=45 ttl=64 time=0.875 ms
+64 bytes from 2001:db8:50::2: icmp_seq=46 ttl=64 time=0.725 ms
+64 bytes from 2001:db8:50::2: icmp_seq=47 ttl=64 time=0.919 ms
+64 bytes from 2001:db8:50::2: icmp_seq=48 ttl=64 time=0.527 ms
+64 bytes from 2001:db8:50::2: icmp_seq=49 ttl=64 time=0.785 ms
+64 bytes from 2001:db8:50::2: icmp_seq=50 ttl=64 time=0.761 ms
+
+--- 2001:db8:50::2 ping statistics ---
+50 packets transmitted, 50 received, 0% packet loss, time 5063ms
+rtt min/avg/max/mdev = 0.482/0.879/2.456/0.399 ms
+ping rtt=0.482/0.879/2.456/0.399 ms loss=0%

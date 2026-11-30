@@ -1,0 +1,45 @@
+# Compressed manual validation summary from the 60-minute Phase VIII-B window.
+# The reusable validator is ../rollback/validate-rollback.sh; this summary
+# includes the manual partial-failure check and the observed completion after
+# the foreground call returned. The SSH target is intentionally omitted.
+Phase VIII-B compressed rollback validation
+T0=1796040365 restore_at=1796043065 deadline=1796043365 now=1796040432 2026-11-30T12:07:12Z
+
+== guard watchdog ==
+PASS  guard armed
+== sysctl exact restore ==
+INFO  original backlog=1000
+PASS  temporary backlog applied
+PASS  restore rc=0
+PASS  backlog restored
+== RPS exact restore ==
+INFO  original itf0=e switch0=e
+PASS  RPS temp applied
+PASS  RPS temp readback
+PASS  RPS restored exactly
+== partial failure handling ==
+PASS  partial-failure apply rejected and restored
+PASS  partial-failure restored the applied value
+== IRQ18 support and exact restore ==
+INFO  original irq18 smp=f effective=1
+INFO  after write smp=2 effective=2
+PASS  IRQ18 smp_affinity accepted
+INFO  after restore smp=f effective=1
+PASS  IRQ18 smp_affinity restored
+PASS  IRQ18 effective affinity restored
+INFO  IRQ18 migration effective=1
+== stale-heartbeat watchdog ==
+PASS  stale-test watchdog armed
+PASS  stale-test value applied
+PASS  watchdog restored after stale heartbeat
+PASS  watchdog log records stale heartbeat
+== mutation-hard-stop watchdog ==
+PASS  hard-stop watchdog armed
+PASS  hard-stop value applied
+
+== observed completion after the foreground call returned ==
+PASS  hard-stop watchdog triggered at 12:09:03Z and restored by 12:09:10Z (watchdog.log: "mutation hard stop reached"; "rollback ok")
+PASS  post-validation state: net.core.netdev_max_backlog=1000, itf0/switch0 rps_cpus=e, IRQ18 smp_affinity=f/effective_affinity=1, result=OK
+PASS  config.boot SHA-256 92aaf640...c174cd unchanged; hw_nat=1; HWNAT and IPSec modules loaded
+PASS  IRQ18 migration supported: smp_affinity=2/effective=2, then restored to smp=f/effective=1
+INFO  The validation command was foreground-capped at 2 minutes; the watchdog completed the hard-stop restore and the state was verified immediately afterwards.

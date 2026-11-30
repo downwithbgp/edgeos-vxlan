@@ -1,0 +1,38 @@
+PASS  test snapshot created
+PASS  mutation without authorization is rejected
+PASS  rejected mutation left the value unchanged
+PASS  mutation after stale heartbeat is rejected
+PASS  stale mutation left the value unchanged
+PASS  mutation after the absolute deadline is rejected
+PASS  deadline mutation left the value unchanged
+PASS  dead watchdog PID is rejected
+PASS  dead-PID mutation left the value unchanged
+PASS  heartbeat generation mismatch is rejected
+PASS  heartbeat-mismatch mutation left the value unchanged
+PASS  rollback after authorization succeeds
+PASS  rollback restored the value
+PASS  mutation after rollback is rejected
+PASS  post-rollback mutation left the value unchanged
+PASS  stale generation is rejected
+PASS  stale-generation mutation left the value unchanged
+PASS  partial-failure mutation is rejected
+PASS  partial failure restored the applied value
+PASS  partial failure revoked the generation
+PASS  valid authorization permits the mutation
+PASS  valid mutation wrote the expected value
+PASS  valid mutation was restored
+PASS  restoration works after authorization expiry
+PASS  expired-authorization restore wrote the value
+PASS  expired authorization still rejects mutation
+PASS  mutation is rejected while the rollback lock is held
+PASS  locked mutation left the value unchanged
+PASS  mutation succeeds after the lock is released
+PASS  post-lock mutation wrote the value
+PASS  setup-delay: live watchdog permits the first mutation
+PASS  setup-delay: first mutation wrote the value
+PASS  setup-delay: stale watchdog restored the value
+PASS  setup-delay: watchdog log records the stale heartbeat
+PASS  setup-delay: expired generation cannot mutate again
+PASS  setup-delay: rejected mutation left the value unchanged
+
+Summary: 36 passed, 0 failed
