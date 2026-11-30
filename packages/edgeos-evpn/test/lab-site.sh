@@ -14,6 +14,7 @@ R=/usr/lib/edgeos-frr/10.7.1
 SITE_VTEP=${SITE_VTEP:?}
 SITE_PEER=${SITE_PEER:?}
 SITE_RD=${SITE_RD:?}
+SITE_ROUTER_ID=${SITE_ROUTER_ID:?}
 SITE_TENANT_ADDR=${SITE_TENANT_ADDR:?}
 SITE_NAME=${SITE_NAME:-site}
 
@@ -27,9 +28,6 @@ ln -sfn /run/edgeos-frr/lib/frr /opt/frr-ref/var/lib/frr
 
 # Underlay transport: a VLAN on the container veth.  The Docker IPv6 bridge
 # forwards tagged frames; the VTEP address lives on the macvlan in evpn0.
-ip link add eth1 type veth peer name eth1p 2>/dev/null || true
-ip link set eth1 up 2>/dev/null || true
-ip link set eth1p up 2>/dev/null || true
 ip link add link eth0 name eth0.10 type vlan id 10 2>/dev/null || true
 ip link set eth0.10 up
 ip link set eth0 up
@@ -229,7 +227,7 @@ protocols evpn evpn0 vtep underlay-interface|eth0.10
 protocols evpn evpn0 vtep local-address|$SITE_VTEP
 protocols evpn evpn0 bgp|
 protocols evpn evpn0 bgp local-as|65010
-protocols evpn evpn0 bgp router-id|10.0.0.${SITE_NAME#site}
+protocols evpn evpn0 bgp router-id|$SITE_ROUTER_ID
 protocols evpn evpn0 bgp neighbor|
 protocols evpn evpn0 bgp neighbor $SITE_PEER|
 protocols evpn evpn0 bgp neighbor $SITE_PEER remote-as|65010

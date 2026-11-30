@@ -129,6 +129,36 @@ setup_case underlay_bridge
 sed -i 's/"link_type":"ether"}/"link_type":"ether","master":"br0"}/' "$CASE/ip"
 if run_config >/dev/null 2>&1; then bad "rejects an underlay bridge port"; else ok; fi
 
+# ---------------------------------------------------------- multiple VNIs
+setup_case multiveni
+cat >>"$CASE/db" <<'EOF'
+protocols evpn evpn0 vni 5002|
+protocols evpn evpn0 vni 5002 mtu|1430
+protocols evpn evpn0 vni 5002 route-distinguisher|65010:2
+protocols evpn evpn0 vni 5002 route-target|
+protocols evpn evpn0 vni 5002 route-target import|65010:5002
+protocols evpn evpn0 vni 5002 route-target export|65010:5002
+protocols evpn evpn0 vni 5002 tenant|
+protocols evpn evpn0 vni 5002 tenant bridge|br5002
+interfaces bridge br5002|
+interfaces bridge br5002 mtu|1430
+EOF
+OUT4=$(run_config)
+expect_ok "accepts two VNIs with distinct RDs/RTs/bridges"     grep -qx 'vni.5002.rd=65010:2' <<<"$OUT4"
+
+# ---------------------------------------------------------- runtime/prereq failures
+setup_case missing_runtime
+rm -f "$CASE/runtime/current"
+if run_config >/dev/null 2>&1; then bad "rejects a missing FRR runtime"; else ok; fi
+
+setup_case wrong_runtime_version
+sed -i 's/^package-version=.*/package-version=10.7.1+wrong/' "$CASE/runtime/10.7.1/share/edgeos-frr-runtime.manifest"
+if run_config >/dev/null 2>&1; then bad "rejects a mismatched FRR runtime version"; else ok; fi
+
+setup_case missing_underlay
+sed -i '/"-j -d link show dev eth1"/,/;;/d; /"link show dev eth1") exit 0 ;;/d' "$CASE/ip"
+if run_config >/dev/null 2>&1; then bad "rejects a missing underlay interface"; else ok; fi
+
 # ---------------------------------------------------------- bridge gate
 setup_case gate
 expect_ok "accepts a valid H gate marker" bash -c \
