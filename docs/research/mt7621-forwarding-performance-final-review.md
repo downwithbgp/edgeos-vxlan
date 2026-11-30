@@ -260,7 +260,9 @@ config/firewall/hw_nat/memory/NAND measurements are retained. The vendor
 EdgeOS login banner was stripped from the text evidence; the B4/B5 helper
 scripts require `ERX_HOST` and no longer contain the management address; the
 B3 p7a neighbor entry is sanitized to
-`<prod-router-link-local>`/`<prod-mac>`. The B4 route capture contains only
+`<prod-router-link-local>`/`<prod-mac>`. Two B5 route prefixes that escaped the
+first sanitization pass are replaced by `<prod-lan>`/`<prod-vlan-990>`; the B5
+checksums are regenerated. The B4 route capture contains only
 `2001:db8:7a::1`/`::14`; the HER captures only `2001:db8:7a::1`/`::2` and
 `ff02::1`; the B1 first-packet evidence uses the experimental research MACs
 (`3e:d0:6c:e1:7e:b5`, `f2:69:d9:f3:44:cb`, `4e:0b:17:af:ad:87`); the B3 P03
