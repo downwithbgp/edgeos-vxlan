@@ -225,7 +225,8 @@ if ($cmd eq 'validate-ifname') {
 }
 
 if ($cmd eq 'json-link-kind' || $cmd eq 'json-link-master' || $cmd eq 'json-link-peer'
-    || $cmd eq 'json-link-ifindex' || $cmd eq 'json-link-mtu' || $cmd eq 'json-link-exists') {
+    || $cmd eq 'json-link-ifindex' || $cmd eq 'json-link-mtu' || $cmd eq 'json-link-address'
+    || $cmd eq 'json-link-exists') {
     my $data = json_input();
     exit(1) if ref($data) eq 'ARRAY' && !@$data;
     my $link = json_first($data);
@@ -239,6 +240,8 @@ if ($cmd eq 'json-link-kind' || $cmd eq 'json-link-master' || $cmd eq 'json-link
         print(($link->{ifindex} // ''), "\n");
     } elsif ($cmd eq 'json-link-mtu') {
         print(($link->{mtu} // ''), "\n");
+    } elsif ($cmd eq 'json-link-address') {
+        print(($link->{address} // ''), "\n");
     }
     exit 0;
 }

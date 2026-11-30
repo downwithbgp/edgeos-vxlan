@@ -62,7 +62,7 @@ evpn_no_unowned_device() {
 
 evpn_mac_for_instance() {
     local seed hash
-    seed="$EVPN_INSTANCE:$DESIRED_UNDERLAY"
+    seed="$EVPN_INSTANCE:$DESIRED_VTEP_TEXT"
     hash=$(printf '%s' "$seed" | sha256sum | awk '{print $1}')
     printf '02:%s:%s:%s:%s:%s\n' \
         "${hash:0:2}" "${hash:2:2}" "${hash:4:2}" "${hash:6:2}" "${hash:8:2}"
@@ -309,6 +309,13 @@ evpn_macvlan_ensure() {
             evpn_die "$EVPN_MACVLAN exists without an ownership record"
         kind=$(evpn_link_kind_ns "$EVPN_NS" "$EVPN_MACVLAN")
         [ "$kind" = macvlan ] || evpn_die "$EVPN_MACVLAN is not a macvlan"
+        current_mac=$(evpn_link_address_ns "$EVPN_NS" "$EVPN_MACVLAN")
+        expected_mac=$(evpn_mac_for_instance)
+        if [ "$current_mac" != "$expected_mac" ]; then
+            evpn_mutation_guard
+            evpn_ip -n "$EVPN_NS" link set dev "$EVPN_MACVLAN" address "$expected_mac" ||
+                return 1
+        fi
         if ! evpn_addr_present_ns "$EVPN_NS" "$EVPN_MACVLAN" "$DESIRED_VTEP_TEXT"; then
             evpn_mutation_guard
             evpn_ip -n "$EVPN_NS" addr add "$DESIRED_VTEP_TEXT" dev "$EVPN_MACVLAN" ||

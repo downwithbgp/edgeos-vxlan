@@ -950,6 +950,12 @@ evpn_link_mtu_ns() {
         "$EVPN_ADDR" json-link-mtu 2>/dev/null
 }
 
+evpn_link_address_ns() {
+    local ns=$1 dev=$2
+    evpn_ip_json -n "$ns" -d link show dev "$dev" 2>/dev/null |
+        "$EVPN_ADDR" json-link-address 2>/dev/null
+}
+
 evpn_addr_present_ns() {
     local ns=$1 dev=$2 addr=$3
     evpn_ip_json -n "$ns" addr show dev "$dev" 2>/dev/null |
