@@ -229,7 +229,9 @@ chroot "$ROOT" "$QEMU_IN_ROOT" /bin/sh -c \
     '/usr/lib/edgeos-frr/current/bin/edgeos-frr-runtime-hold --instance evpn0 --runtime-prefix /usr/lib/edgeos-frr/current -- /bin/sleep 300' \
     >"$CONSUMER_LOG" 2>&1 &
 consumer_pid=$!
-for _ in $(seq 1 100); do
+# Payload verification runs under the shared lock before the activation
+# record appears; under qemu-user it can take tens of seconds.
+for _ in $(seq 1 2400); do
     [ -e "$ROOT/run/edgeos-frr/.lifecycle.consumers/evpn0.active/record" ] && break
     sleep 0.05
 done
@@ -257,7 +259,7 @@ esac
 
 kill -TERM "$consumer_pid" 2>/dev/null || true
 wait "$consumer_pid" 2>/dev/null || true
-for _ in $(seq 1 100); do
+for _ in $(seq 1 400); do
     [ ! -e "$ROOT/run/edgeos-frr/.lifecycle.consumers/evpn0.active" ] && break
     sleep 0.05
 done
@@ -347,7 +349,7 @@ if [ -f "$UPGRADE" ]; then
         '/usr/lib/edgeos-frr/current/bin/edgeos-frr-runtime-hold --instance upgrade0 --runtime-prefix /usr/lib/edgeos-frr/current -- /bin/sleep 300' \
         >"$EVIDENCE_DIR/consumer-upgrade.log" 2>&1 &
     upgrade_consumer_pid=$!
-    for _ in $(seq 1 100); do
+    for _ in $(seq 1 2400); do
         [ -e "$ROOT/run/edgeos-frr/.lifecycle.consumers/upgrade0.active/record" ] && break
         sleep 0.05
     done
@@ -362,7 +364,7 @@ if [ -f "$UPGRADE" ]; then
         bad "refused upgrade changed the version to '$VERSION'"
     kill -TERM "$upgrade_consumer_pid" 2>/dev/null || true
     wait "$upgrade_consumer_pid" 2>/dev/null || true
-    for _ in $(seq 1 100); do
+    for _ in $(seq 1 400); do
         [ ! -e "$ROOT/run/edgeos-frr/.lifecycle.consumers/upgrade0.active" ] && break
         sleep 0.05
     done

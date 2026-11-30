@@ -429,8 +429,6 @@ if [ -z "$ROOT" ]; then
         fail "runtime package state is not installed: ${status:-missing}"
 fi
 
-verify_payload "$PAYLOAD_REL" "$PAYLOAD_SHA"
-
 mkdir -p "$RUNDIR" "$CONSUMERS" || fail "cannot create $RUNDIR"
 chmod 0700 "$RUNDIR" "$CONSUMERS" 2>/dev/null || true
 if [ ! -e "$LOCK" ]; then
@@ -438,9 +436,11 @@ if [ ! -e "$LOCK" ]; then
 fi
 chmod 0600 "$LOCK" 2>/dev/null || true
 
-# Block package upgrade/removal for the lifetime of this process.  The global
-# lock is associated with the open file description inherited by the child;
-# it is released only when every holder exits.
+# Block package upgrade/removal before reading the payload.  The global lock
+# is associated with the open file description inherited by the child; it is
+# released only when every holder exits.  It is taken before payload
+# verification so a concurrent package operation cannot replace or remove
+# files while they are being hashed.
 exec 9>>"$LOCK" || fail "cannot open lifecycle lock"
 if ! flock -n -s 9; then
     exec 9>&-
@@ -450,6 +450,8 @@ if [ -e "$MARKER" ]; then
     exec 9>&-
     fail "a package lifecycle operation is in progress (marker present); refusing to start $INSTANCE"
 fi
+
+verify_payload "$PAYLOAD_REL" "$PAYLOAD_SHA"
 
 # Per-instance exclusive lock: duplicate activation and package scans use the
 # same lock, so a PID check is not the primary duplicate protection.
