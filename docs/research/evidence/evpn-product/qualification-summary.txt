@@ -28,6 +28,10 @@ PASS  Auxiliary IPv6 unicast AF eliminated: the generated configuration and
       AF summary and namespace IPv6 table show no IPv6 unicast BGP state. The
       EVPN AF alone establishes the session and carries type 2/3 forwarding.
       See ipv6-unicast-af.txt.
+PASS  Runtime-hold lifetime: global and per-instance locks held, duplicate
+      activation refused, runtime replacement blocked, SIGTERM cleanup,
+      SIGKILL child survival with locks retained, and explicit stop cleanup
+      (16 checks). See runtime-hold-lifetime.txt.
 PASS  Explicit RD/RT configuration used in the live fabric (RDs 65010:1/2/3,
       RT 65010:5001).
 PASS  Static VXLAN regression: no static source/package/CI/release diff; the
