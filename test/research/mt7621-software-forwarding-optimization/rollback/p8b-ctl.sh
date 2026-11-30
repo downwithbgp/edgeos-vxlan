@@ -1,0 +1,192 @@
+#!/bin/bash
+# Controller-side installer and operator for the Phase VIII-B runtime rollback.
+#
+# Usage:
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh install
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh snapshot
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh fetch-snapshot <local-file>
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh verify
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh restore
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh status
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh get <type> <key>
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh apply <spec-file> <label>
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh arm <deadline-epoch> [stale]
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh heartbeat
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh disarm
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh copy-logs <dir>
+#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh uninstall
+#
+# The device scripts live in /root.dev/p8b-rollback (mode 700). They write only
+# sysfs/procfs values from the snapshot; they never call `commit` or `save`.
+
+set -u
+
+ERX_HOST=${ERX_HOST:-}
+HERE=$(cd "$(dirname "$0")" && pwd)
+RDIR=/root.dev/p8b-rollback
+SSH=(ssh -o BatchMode=yes -o ConnectTimeout=8 -o LogLevel=ERROR)
+
+die() { printf '%s\n' "$*" >&2; exit 1; }
+need_host() { [ -n "$ERX_HOST" ] || die "ERX_HOST is required"; }
+
+safe_token() {
+    case "$1" in
+        ''|*[!A-Za-z0-9_.:-]*) die "unsafe token: $1" ;;
+    esac
+}
+
+ssh_run() {
+    need_host
+    "${SSH[@]}" "$ERX_HOST" "sudo -n bash -c '$*'"
+}
+
+install_scripts() {
+    need_host
+    local f
+    "${SSH[@]}" "$ERX_HOST" "sudo -n mkdir -p $RDIR && sudo -n chmod 700 $RDIR" \
+        || die "cannot create $RDIR"
+    for f in p8b-lib.sh p8b-snapshot.sh p8b-rollback.sh p8b-watchdog.sh p8b-apply.sh; do
+        "${SSH[@]}" "$ERX_HOST" \
+            "sudo -n bash -c 'cat > $RDIR/$f && chmod 700 $RDIR/$f'" <"$HERE/$f" \
+            || die "cannot install $f"
+    done
+    printf '%s\n' "installed $RDIR (p8b-lib, snapshot, rollback, watchdog, apply; mode 700)"
+}
+
+remote_snapshot() {
+    need_host
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-snapshot.sh"
+}
+
+fetch_snapshot() {
+    need_host
+    local out=${1:-./original-values.txt}
+    "${SSH[@]}" "$ERX_HOST" "sudo -n cat $RDIR/original-values.txt" >"$out" \
+        || die "cannot fetch snapshot"
+    chmod 600 "$out" 2>/dev/null || true
+    printf '%s\n' "wrote $out"
+}
+
+remote_verify() {
+    need_host
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-rollback.sh --verify"
+}
+
+remote_restore() {
+    need_host
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-rollback.sh --restore"
+}
+
+remote_status() {
+    need_host
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-rollback.sh --status"
+    ssh_run "ps w | grep -v grep | grep p8b-watchdog || true"
+}
+
+remote_get() {
+    need_host
+    local type=$1 key=$2
+    safe_token "$type"
+    safe_token "$key"
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-rollback.sh --get $type $key"
+}
+
+remote_apply() {
+    need_host
+    local spec=$1 label=$2 remote=/tmp/p8b-spec.$$
+    safe_token "$label"
+    [ -r "$spec" ] || die "spec file is not readable: $spec"
+    "${SSH[@]}" "$ERX_HOST" "sudo -n bash -c 'cat > $remote && chmod 600 $remote'" <"$spec" \
+        || die "cannot upload spec"
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-apply.sh $remote $label"
+    local rc=$?
+    "${SSH[@]}" "$ERX_HOST" "sudo -n rm -f $remote" 2>/dev/null || true
+    return "$rc"
+}
+
+arm() {
+    need_host
+    local deadline=${1:-} stale=${2:-60} now
+    case "$deadline" in ''|*[!0-9]*) die "deadline epoch is required" ;; esac
+    case "$stale" in ''|*[!0-9]*) die "stale must be numeric" ;; esac
+    now=$(date +%s)
+    [ "$deadline" -gt "$now" ] || die "deadline must be in the future"
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n bash -c 'touch $RDIR/heartbeat; touch $RDIR/armed; rm -f $RDIR/watchdog.pid; cd $RDIR; P8B_DEADLINE=$deadline P8B_WATCHDOG_STALE=$stale setsid nohup ./p8b-watchdog.sh >> watchdog.log 2>&1 < /dev/null & echo armed'" \
+        || die "arm failed"
+    sleep 1
+    "${SSH[@]}" "$ERX_HOST" "sudo -n test -f $RDIR/watchdog.pid" \
+        || die "watchdog pid file missing after arm"
+    printf 'armed deadline=%s stale=%ss\n' "$deadline" "$stale"
+}
+
+heartbeat() {
+    need_host
+    ssh_run "touch $RDIR/heartbeat"
+}
+
+disarm() {
+    need_host
+    ssh_run "rm -f $RDIR/armed"
+    local n=0
+    while [ "$n" -lt 20 ]; do
+        if ! ssh_run "test -f $RDIR/watchdog.pid"; then
+            ssh_run "rm -f $RDIR/watchdog.pid"
+            printf '%s\n' "disarmed"
+            return 0
+        fi
+        sleep 1
+        n=$((n + 1))
+    done
+    printf '%s\n' "disarm: watchdog pid file still present; inspect the device" >&2
+    return 1
+}
+
+copy_logs() {
+    need_host
+    local out=${1:-./p8b-evidence}
+    mkdir -p "$out"
+    local f
+    for f in rollback.log watchdog.log apply.log result verify-all.log \
+             verify-mutable.log original-values.txt; do
+        "${SSH[@]}" "$ERX_HOST" "sudo -n cat $RDIR/$f" >"$out/$f" 2>/dev/null || true
+    done
+    printf '%s\n' "copied logs to $out"
+}
+
+uninstall() {
+    need_host
+    ssh_run "rm -rf $RDIR"
+    printf '%s\n' "removed $RDIR"
+}
+
+main() {
+    local action=${1:-}
+    shift || true
+    case "$action" in
+        install) install_scripts ;;
+        snapshot) remote_snapshot ;;
+        fetch-snapshot) fetch_snapshot "$@" ;;
+        verify) remote_verify ;;
+        restore) remote_restore ;;
+        status) remote_status ;;
+        get) remote_get "$@" ;;
+        apply) remote_apply "$@" ;;
+        arm) arm "$@" ;;
+        heartbeat) heartbeat ;;
+        disarm) disarm ;;
+        copy-logs) copy_logs "$@" ;;
+        uninstall) uninstall ;;
+        *) die "usage: $0 install|snapshot|fetch-snapshot|verify|restore|status|get|apply|arm|heartbeat|disarm|copy-logs|uninstall" ;;
+    esac
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    main "$@"
+fi
