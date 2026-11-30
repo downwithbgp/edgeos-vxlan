@@ -6,3 +6,4 @@ docs/research/evidence/**/*.txt -whitespace
 docs/research/evidence/**/*.log -whitespace
 test/research/frr-mips-align/patches/*.patch -whitespace
 test/research/mt7621-performance/evidence/** -whitespace
+build/frr-runtime/patches/*.patch -whitespace

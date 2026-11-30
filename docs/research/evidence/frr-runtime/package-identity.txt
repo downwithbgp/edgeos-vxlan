@@ -1,0 +1,18 @@
+Package: edgeos-frr-runtime
+Version: 10.7.1+edgeos3.0.1.e50-1
+Architecture: mipsel
+Filename: edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb
+Size: 5049398 bytes
+SHA-256: 565fb7d664495d9558e81cd27b48dec05b4d909219d0fb70ceb72edcc10ac8bf
+Installed-Size: 17624 KiB
+Depends: libc6 (>= 2.19), libatomic1, util-linux (>= 2.29)
+Provides: edgeos-frr-runtime-abi-10.7 (= 10.7.1)
+Build identity: sha256:dfc16ddc43c6aac978eb9727af27a1e6d437d9375987082d74fc330abce1df52
+Payload manifest SHA-256: 90f29d882c535e47f3e08c79dbb01ecdc2e936daa8b99c8dc549320c3d443356
+Package-files manifest SHA-256: 8d363232ac787017b94d2e565338e094ed217b7f31ca1a7ceca4563e41b5baac
+Corresponding source: 113370675 bytes
+Corresponding-source SHA-256: 2b9e1d66e2c3b71b56915d21a1fde09a2dbbd8c14d467174224680680d3384e9
+Source build tree: a1c3ef6064e8900ffd32467a4286f12acdbf557e
+FRR: 10.7.1, f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1
+Target profile: er-x-edgeos3.0.1-4.14.54-UBNT-mipsel
+Max required GLIBC: 2.19 (target 2.24)

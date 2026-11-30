@@ -1,0 +1,39 @@
+edgeos-frr-runtime reproducibility record (2026-11-30)
+
+Source build tree: a1c3ef6064e8900ffd32467a4286f12acdbf557e
+Pinned inputs: build/frr-runtime/inputs.conf, sources.sha256, build-tools.sha256
+SOURCE_DATE_EPOCH: 1795996800 (2026-11-30T00:00:00Z)
+
+Build A:
+  output: final-a
+  host context: TZ=UTC, LC_ALL=C, LANG=C, umask 0022
+  package SHA-256: 565fb7d664495d9558e81cd27b48dec05b4d909219d0fb70ceb72edcc10ac8bf
+
+Build B:
+  output: final-b
+  host context: TZ=America/New_York, LC_ALL=C.UTF-8, LANG=C.UTF-8, umask 0077
+  package SHA-256: 565fb7d664495d9558e81cd27b48dec05b4d909219d0fb70ceb72edcc10ac8bf
+
+Comparison:
+  .deb byte comparison: IDENTICAL
+  runtime.manifest: IDENTICAL
+  payload.manifest: IDENTICAL
+  package-files.manifest: IDENTICAL
+  build-provenance.txt: IDENTICAL
+  license-inventory.txt: IDENTICAL
+  payload member hashes (binaries/libraries/YANG/licenses): IDENTICAL
+
+Corresponding source:
+  canonical artifact: edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_corresponding-source.tar.gz
+  size: 113370675 bytes
+  SHA-256: 2b9e1d66e2c3b71b56915d21a1fde09a2dbbd8c14d467174224680680d3384e9
+  The build-A and build-B source archives have identical member content; byte
+  identity of the source archive itself is not claimed because the two host
+  umasks affected staging-directory modes.  make-source-archive.sh now sets
+  umask 0022 explicitly; the canonical artifact above was generated with it.
+  No compiled output was reused between builds.
+
+Static VXLAN regression:
+  origin/main build: edgeos-vxlan 448902a9ce9d8aca30f6fb1d0a013eef42801d69d3c417b73515ee4ad0f78662
+                     edgeos-vxlan-kmod bf030dccd950d28aa97e7363707652986328a88b6e9108ca7cf584a7ba729bb4
+  branch build:      byte-identical for both packages

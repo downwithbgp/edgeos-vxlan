@@ -169,8 +169,8 @@ GitHub Actions policy/approval; CI secrets must not be committed.
 * `scripts/apt-update-ubuntu-only.sh` scopes CI dependency refresh to the distribution's own source
   file. The dataplane job checks for tools before acquiring them; the IPv6-only job uses the runner
   image and installs only tcpdump when capture tooling is absent.
-* The existing off-device suite remains green at 376 checks (11 build + 64 helper + 122 firewall +
-  93 templates + 70 mock + 16 qualification-evidence contract). The new namespace suite is separate
+* The existing off-device suite remains green at 440 checks (11 build + 64 helper + 122 firewall +
+  93 templates + 70 mock + 16 qualification-evidence contract + 64 FRR runtime contract). The new namespace suite is separate
   and reports its own pass/fail/skip counts.
 
 **Level C and Level D are not achieved.** Installer/management over IPv6 only is deferred to
@@ -753,6 +753,28 @@ model, namespace firewall/HNAT boundaries, reproducibility/licensing of the runt
 physical qualification. The implementation milestones are IX-B (reproducible runtime package),
 IX-C (native configuration/reconciliation), IX-D (physical lifecycle qualification) and IX-E
 (experimental release preparation).
+
+**Phase IX-B implementation (2026-11-30).** The `edgeos-frr-runtime`
+package implementation is recorded in
+[`architecture/frr-runtime-implementation.md`](architecture/frr-runtime-implementation.md),
+with the consumer contract in
+[`architecture/frr-runtime-consumer-contract.md`](architecture/frr-runtime-consumer-contract.md)
+and the emulated target userspace record in
+[`architecture/frr-runtime-target-capabilities.md`](architecture/frr-runtime-target-capabilities.md).
+An actual `mipsel` Debian package (5,049,398 bytes, SHA-256
+`565fb7d6…`) was built from pinned inputs, installed with the target
+dpkg 1.18.25 in a retained-rootfs fixture, and exercised through the
+package-installed mgmtd/zebra/bgpd/vtysh under qemu.  The target
+lifecycle suite passed 52/52 checks, the MGMTd alignment regression
+passed against the packaged `libfrr`, and two independent clean builds
+are recorded.  The runtime includes the two retained alignment patches
+and starts nothing on install.  Remaining limitations are explicit:
+the qemu-user netlink overrun stops zebra after mgmtd registration; the
+no-mgmtd workaround is not a supported mode; EVPN type 2 MAC-only was
+not re-originated by the GoBGP CLI; physical installation, boot,
+vendor-kernel FDB/forwarding, dedicated-user capabilities and the
+four-package transaction remain IX-D gates.  No artifact was published,
+tagged or merged.
 
 **Dependencies.** A target-compatible MIPS toolchain/sysroot (the Debian 9.13 crossenv is close),
 readline/ncurses for `mipsel`, FRR 10.7.1 source, the target 4.14.54-UBNT kernel, and an authorized
