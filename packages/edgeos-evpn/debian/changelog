@@ -1,3 +1,10 @@
+edgeos-evpn (0.5.1+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Correct the guard unit SyslogIdentifier key found by static unit
+    verification; the instance unit is unchanged.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Mon, 30 Nov 2026 23:30:00 +0000
+
 edgeos-evpn (0.5.0+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Remove the unnecessary auxiliary IPv6 unicast address family and generate
