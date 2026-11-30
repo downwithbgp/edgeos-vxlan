@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize a Phase VIII-A A1 results CSV by case (median/min/max)."""
+"""Summarize a Phase VIII-A A1/B/A2 results CSV by case (median/min/max)."""
 
 import csv
 import statistics
@@ -27,7 +27,7 @@ FIELDS = [
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit("usage: summarize-a1.py <a1-results.csv>")
+        sys.exit("usage: summarize-a1.py <results.csv>")
     rows = list(csv.DictReader(open(sys.argv[1], newline="")))
     groups = defaultdict(list)
     for row in rows:

@@ -126,7 +126,7 @@ copy_logs() {
     local out=${1:-./rollback-evidence}
     mkdir -p "$out"
     local f
-    for f in rollback.log watchdog.log result restore-session.log check-session.log; do
+    for f in rollback.log watchdog.log result restore-session.log check-session.log disable-runtime.txt state-change.log disable-session.log check-disable-session.log; do
         ssh -o BatchMode=yes -o ConnectTimeout=8 "$ERX_HOST" "sudo -n cat $RDIR/$f" \
             >"$out/$f" 2>/dev/null || true
     done

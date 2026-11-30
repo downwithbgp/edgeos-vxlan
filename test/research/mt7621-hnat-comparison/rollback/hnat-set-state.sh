@@ -58,8 +58,19 @@ verify_enabled() {
 }
 
 verify_disabled() {
-    [ "$(cat /proc/mt7621/hw_nat 2>/dev/null)" = "0" ] &&
-        ! /usr/sbin/ubnt-adk show-offload 2>&1 | grep -q 'HWNAT offload module: loaded'
+    local hw off
+    hw=$(cat /proc/mt7621/hw_nat 2>/dev/null || printf missing)
+    off=$(/usr/sbin/ubnt-adk show-offload 2>&1 || true)
+    {
+        printf 'verify %s hw_nat=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$hw"
+        printf '%s\n' "$off"
+    } >>"$DIR/disable-runtime.txt"
+    [ "$hw" = "0" ] || return 1
+    if printf '%s\n' "$off" | grep -q 'HWNAT offload module: loaded'; then
+        log "verify failed: show ubnt offload still reports loaded with hw_nat=0"
+        return 1
+    fi
+    return 0
 }
 
 do_check() {

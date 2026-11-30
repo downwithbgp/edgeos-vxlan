@@ -1,0 +1,6 @@
+bin/
+raw/
+*.err
+*.counters
+*-server.log
+iperf-server.log

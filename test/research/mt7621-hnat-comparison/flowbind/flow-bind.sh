@@ -15,6 +15,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 OUTDIR=${1:-"$HERE/../evidence/phase8a/flowbind"}
 BIN=${BIN:-"$HERE/../evidence/phase8a/bin"}
 REPORT=$OUTDIR/flowbind-results.txt
+FAST=${FLOWBIND_FAST:-0}
 mkdir -p "$OUTDIR"
 
 [ -n "$ERX_HOST" ] || { printf '%s\n' "ERX_HOST is required" >&2; exit 1; }
@@ -174,7 +175,7 @@ record_start() {
     local hash hw
     hash=$(ssh -o BatchMode=yes -o ConnectTimeout=8 "$ERX_HOST" 'sudo -n sha256sum /config/config.boot' 2>/dev/null | awk '{print $1}')
     hw=$(ssh -o BatchMode=yes -o ConnectTimeout=8 "$ERX_HOST" 'sudo -n cat /proc/mt7621/hw_nat' 2>/dev/null)
-    printf 'start config=%s hw_nat=%s\n' "$hash" "$hw" | tee "$REPORT"
+    printf 'start config=%s hw_nat=%s mode=%s\n' "$hash" "$hw" "$([ "$FAST" = 1 ] && printf fast || printf full)" | tee "$REPORT"
 }
 
 install_remote
@@ -182,11 +183,15 @@ record_start
 
 bind_capture udp4 "udp and host 198.51.100.2 and host 203.0.113.2 and port 22001" 4 22001
 bind_capture udp6 "ip6 and host 2001:db8:7a::2 and host 2001:db8:7b::2 and port 22002" 6 22002
-tcp_bind_capture
+if [ "$FAST" != "1" ]; then
+    tcp_bind_capture
+fi
 midflow_route
 midflow_firewall
 before_flow_controls
-expiry_test
+if [ "$FAST" != "1" ]; then
+    expiry_test
+fi
 
 remote_simple route-restore >/dev/null 2>&1 || true
 remote_simple fw-del >/dev/null 2>&1 || true

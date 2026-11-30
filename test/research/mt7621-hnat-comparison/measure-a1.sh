@@ -13,11 +13,12 @@ set -u
 
 ERX_HOST=${ERX_HOST:-}
 MODE=${1:-all}
+STATE=${STATE:-A1}
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUTDIR=${2:-"$HERE/evidence/phase8a"}
 RAW=$OUTDIR/raw
 BIN=$OUTDIR/bin
-CSV=$OUTDIR/a1-results.csv
+CSV=$OUTDIR/$(printf '%s' "$STATE" | tr '[:upper:]' '[:lower:]')-results.csv
 
 mkdir -p "$RAW" "$BIN"
 
@@ -168,7 +169,7 @@ measure() {
     mem=$(counter 10 "$after"); minmem=$(counter 10 "$before")
     [ "$mem" -lt "$minmem" ] && minmem=$mem
     printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
-        "$case" A1 "$family" "$proto" "$size" "$flows" "$direction" "$target_pps" \
+        "$case" "$STATE" "$family" "$proto" "$size" "$flows" "$direction" "$target_pps" \
         "$sent" "$recv" "$sent_pps" "$recv_pps" "$offered_bps" "$received_bps" "$loss" "$retrans" \
         "$mv7rx" "$mv7tx" "$ethrx" "$ethetx" "$swrx" "$swtx" "$itfd" "$sn_drop" "$sn_sq" \
         "$(cpu_busy cpu "$before" "$after")" "$(cpu_busy cpu0 "$before" "$after")" \
@@ -209,6 +210,33 @@ udp_matrix() {
     done
 }
 
+b_matrix() {
+    local rep
+    for rep in 1 2; do
+        measure tcp4-f1-fwd 4 tcp 0 1 forward 0 0 "$rep"
+        measure tcp4-f4-fwd 4 tcp 0 4 forward 0 0 "$rep"
+        measure tcp6-f1-fwd 6 tcp 0 1 forward 0 0 "$rep"
+        measure tcp6-f4-fwd 6 tcp 0 4 forward 0 0 "$rep"
+        measure udp4-64-20k 4 udp 64 1 forward 20000 0 "$rep"
+        measure udp4-512-20k 4 udp 512 1 forward 20000 0 "$rep"
+        measure udp4-1400-20k 4 udp 1400 1 forward 20000 0 "$rep"
+        measure udp6-64-20k 6 udp 64 1 forward 20000 0 "$rep"
+        measure udp6-512-20k 6 udp 512 1 forward 20000 0 "$rep"
+        measure udp6-1400-20k 6 udp 1400 1 forward 20000 0 "$rep"
+    done
+}
+
+a2_matrix() {
+    local rep
+    for rep in 1 2; do
+        measure tcp4-f1-fwd 4 tcp 0 1 forward 0 0 "$rep"
+        measure tcp6-f1-fwd 6 tcp 0 1 forward 0 0 "$rep"
+        measure udp4-64-20k 4 udp 64 1 forward 20000 0 "$rep"
+        measure udp4-1400-20k 4 udp 1400 1 forward 20000 0 "$rep"
+        measure udp6-64-20k 6 udp 64 1 forward 20000 0 "$rep"
+    done
+}
+
 sw_matrix() {
     local rep
     for rep in 1 2 3; do
@@ -230,7 +258,9 @@ case "$MODE" in
     tcp) tcp_matrix ;;
     udp) udp_matrix ;;
     sw) sw_matrix ;;
+    b) b_matrix ;;
+    a2) a2_matrix ;;
     all) tcp_matrix; udp_matrix; sw_matrix ;;
-    *) printf 'usage: %s tcp|udp|sw|all [outdir]\n' "$0" >&2; exit 2 ;;
+    *) printf 'usage: %s tcp|udp|sw|b|a2|all [outdir]\n' "$0" >&2; exit 2 ;;
 esac
 printf 'wrote %s\n' "$CSV"

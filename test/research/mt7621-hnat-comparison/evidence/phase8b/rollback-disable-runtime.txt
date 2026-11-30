@@ -1,0 +1,18 @@
+hw_nat=0
+IPSec offload module: loaded
+
+HWNAT offload module: not loaded
+
+Traffic Analysis    :
+  export    : enabled
+  dpi       : enabled
+    version       : 1.564
+hw_nat=0
+IPSec offload module: loaded
+
+HWNAT offload module: not loaded
+
+Traffic Analysis    :
+  export    : enabled
+  dpi       : enabled
+    version       : 1.564

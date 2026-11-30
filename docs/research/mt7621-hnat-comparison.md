@@ -1,9 +1,9 @@
 # MT7621 HNAT isolation and forwarding correctness: Phase VIII-A
 
-**Status:** A1 (HNAT-enabled) measurements and rollback preparation complete;
-B (HNAT-disabled) and A2 (restored) require maintainer authorization for the
-global change and maintenance window. This record is completed after that
-window.
+**Status:** complete, 2026-11-30. A1 (HNAT enabled), B (HNAT disabled, 428 s)
+and A2 (restored) executed; the global HNAT setting was restored and verified.
+This record includes the approved maintenance-window results and the
+Phase VIII-B recommendation.
 **Date:** 2026-11-30 UTC
 **Branch:** `research/mt7621-hnat-comparison`
 **Base:** `origin/main` `31b9551` (PR #19 merged)
@@ -122,7 +122,8 @@ The full CSV is `.../evidence/phase8a/a1-results.csv` and the summary is
 | IPv6 1 flow reverse | 539.90 / 537.58 | 474.02-545.58 | 8.1 (6.6-8.3) | 102 | 395,767 |
 
 All TCP cells were lossless at the application level. The namespace counter
-(`mv7`) is 99-575 packets while the physical port (`eth1`) moves 337-419k;
+(`mv7`) is 99-575 packets while the physical port (`eth1`) moves
+361-419k in the repeat medians (raw 304-422k);
 that is the HNAT bypass signature, and the ER-X CPU stays at 5-11%. The
 4-flow cases carry 494-558 Mbps received at 8-9% CPU. The single-run reverse
 IPv4 minimum (413.73 Mbps) is a thermal/session outlier; the other two
@@ -150,7 +151,8 @@ as receiver-limited and are not ER-X ceilings.
 | IPv6 1400 B 30k pps | 336.00 / 336.00 | 0% | 7.1 | 71 | 150,593 |
 
 `itf0` `rx_dropped` and softnet `dropped` were zero for every UDP row;
-`time_squeeze` deltas were 11-323. The `mv7` deltas are 43-128 against
+`time_squeeze` deltas were 17-226 in the repeat medians (raw 7-323).
+The `mv7` deltas are 43-128 against
 `eth1` 100-201k, again the HNAT bypass. The clean matched points for A/B/A
 are 20 kpps at 64/512 B and 20-30 kpps at 1400 B.
 
@@ -170,7 +172,38 @@ The namespace and VLAN SVI counters now track the offered count; the ER-X CPU
 is 22-32% and `time_squeeze` is present. One 64 B/20k repeat added 46 `itf0`
 and softnet drops; the other repeats were clean. The 1400 B/20k software path
 carried 224 Mbps payload at 0% loss. The A1 software matrix did not reach the
-Phase VII ~27 kpps 64 B plateau; the B window extends the ramp.
+Phase VII ~27 kpps 64 B plateau; the B state measured the native software path
+for both families, and the A1 IP-option rows are the ineligible-flow control.
+
+### 5.4 A/B/A comparison
+
+A1 = HNAT enabled; B = HNAT disabled (428 s); A2 = restored. A1 cells are
+medians of three repeats; B/A2 cells are the two per-repeat values unless a
+median is stated. TCP is the received rate; UDP rows are the clean 20 kpps
+points unless stated. Full CSVs: `evidence/phase8a/a1-results.csv`, `evidence/phase8b/b-results.csv`,
+`evidence/phase8a2/a2-results.csv`.
+
+| Metric | A1 | B | A2 |
+|---|---|---|---|
+| TCP IPv4 1-flow received | 522.1 Mbps | 302.7 / 267.8 Mbps | 415.1 / 441.7 Mbps |
+| TCP IPv4 4-flow received | 558.5 Mbps | 407.7 / 345.8 Mbps | not repeated |
+| TCP IPv6 1-flow received | 496.8 Mbps | 300.2 / 255.9 Mbps | 345.4 / 421.0 Mbps |
+| TCP IPv6 4-flow received | 494.3 Mbps | 395.0 / 410.1 Mbps | not repeated |
+| TCP ER-X CPU aggregate | 5.0-9.8% (medians) | 39.7-70.3% (two runs) | 3.8-9.3% (two runs) |
+| TCP `mv7` / `eth1` RX | 99-575 / 361-419k (medians; raw eth1 304-422k) | 201-324k / 188-319k (two runs) | 227-334 / 259-325k (two runs) |
+| UDP 64 B 20k loss | 0% | 0-0.11% | 0% |
+| UDP 512 B 20k loss | 0% | 0-2.74% | not repeated |
+| UDP 1400 B 20k loss | 0% | 0% | 0% |
+| UDP `itf0` drops | 0 | 0-2,740 | 0 |
+| UDP `time_squeeze` | 17-226 (medians; raw 7-323) | 1,364-1,586 (medians; raw 1,193-1,670) | 50-182 (medians; raw 14-333) |
+
+The A/B contrast is unambiguous: disabling HNAT moves the same flows onto the
+Linux software path, lowers TCP throughput by roughly 20-50% at 5-10x the CPU,
+and makes `mv7` track `eth1`. A2 restores the HNAT signature (small `mv7`, low
+CPU, zero `itf0` drops, zero UDP loss); its TCP per-repeat range is 345.4-441.7 Mbps (medians 383.2-428.4) versus A1
+medians 494.3-558.5 (raw 474.3-570.7); the difference is retained as
+session/thermal variance rather than a restoration failure. The A2 config hash, `hw_nat`, offload state and production
+checks are identical to A1.
 
 ## 6. Flow binding and forwarding-decision invalidation
 
@@ -205,6 +238,20 @@ forwarding decision made before binding and does not re-check a later
 namespace route or FORWARD policy. This is a policy caveat, not proof that
 HNAT violates an established-connection firewall policy. A missing
 intermediate counter is not by itself a policy-bypass proof.
+
+**B-state contrast (HNAT disabled).** The same low-rate capture saw 199
+packets on `mv7` (software path; the `mv7` text capture double-counts to 398
+and the `eth1` packet socket remains 0 while the `eth1` statistics increment).
+The route removal at t=9 s stopped the flow: 89,999 sent / 45,284 received.
+The firewall DROP at t=9 s counted 31,470 packets: 89,999 sent / 44,782
+received. The before-flow controls were unchanged (route removed 99/0,
+restored 99/99; firewall DROP 99/0 with counter 99, removed 99/99). The
+receiver exited after 2 s of silence during the outage (observed `max_seq`
+45,283, elapsed 10.06 s); the post-restore packets were outside its observed
+window. `lost_total` is 0 because it covers only the contiguous 0..45,283
+range; `sent - received` is the interruption figure. The
+bound-flow policy caveat is therefore an HNAT property, not generic namespace
+behaviour.
 
 ## 7. Static/EVPN VXLAN and namespace traversal
 
@@ -246,9 +293,26 @@ ER-X userspace endpoint. No isolated namespace-traversal cost is claimed.
 The native software path (§5.3) and the veth bridge baseline from Phase VII-B
 are the available controls.
 
+### 7.2 B-state static VXLAN
+
+The same static IPv6 VXLAN control was repeated with HNAT disabled:
+
+| Case | A1 (HNAT enabled) | B (HNAT disabled) | ER-X CPU A1 / B |
+|---|---|---|---|
+| Static VXLAN TCP 1 flow | 185.8 / 183.1 Mbps | 176.0 / 173.6 Mbps | 51.0% / 58.0% |
+| Static VXLAN UDP 64 B 50M | 34.7 / 4.02 Mbps | 35.5 / 2.40 Mbps | 65.5% / 54.0% |
+| Static VXLAN UDP 1382 B 50M | 50.0 / 49.8 Mbps | 50.0 / 49.8 Mbps | 33.0% / 21.6% |
+
+The 1382 B UDP result is unchanged; the TCP difference is 5% and the 64 B
+case is userspace-endpoint-limited in both states. The locally generated
+VXLAN encap/decap path is not HNAT-offloaded, so disabling HNAT does not
+change the VXLAN dataplane beyond single-run/thermal variance. This is the
+informative "unchanged VXLAN result" with the A/B controls; it does not
+establish an EVPN-specific result.
+
 ## 8. Maintenance-window approval packet
 
-**This section gates B/A2. No global HNAT change has been made.**
+**Approved and executed 2026-11-30. B state 428 s; restored and verified.**
 
 ### 8.1 Exact current state
 
@@ -285,7 +349,7 @@ exit
 
 and requires `/proc/mt7621/hw_nat` = 0 and `show ubnt offload` to stop
 reporting `HWNAT offload module: loaded`. If either check fails, it
-immediately invokes the rollback and reports `DISABLE_FAILED_RESTORED` or
+after the retry budget, invokes the rollback and reports `DISABLE_FAILED_RESTORED` or
 `DISABLE_FAILED_RESTORE_FAILED`.
 
 Restore:
@@ -303,15 +367,23 @@ verifies `hw_nat` = 1 and the HWNAT module loaded. Neither path calls `save`.
 
 `/root.dev/hnat-rollback` (mode 700) contains the rollback, watchdog and
 set-state scripts. The watchdog restores on a 45 s stale heartbeat and has a
-2,700 s maximum lifetime. Validation on 2026-11-30: 19/19 checks, including
-idempotent restore, a held configuration session, forced commit
+2,700 s maximum lifetime. Validation on 2026-11-30: 19/19 rollback checks,
+including idempotent restore, a held configuration session, forced commit
 failure/retry, stale-heartbeat watchdog, `config.boot` hash unchanged end to
-end, and no executable `save`.
+end, and no executable `save`. The disable-failure auto-restore path was
+exercised after the window with `HNAT_SET_STATE_TEST_FAIL=1`: result
+`DISABLE_FAILED_RESTORED`, `hw_nat=1`, config.boot unchanged
+(`evidence/phase8b/disable-failure-test.txt`). The test reinstalled the
+device scripts at 11:03Z after the window and removed them again; the cleanup
+record notes this separate install/remove cycle.
 
 ### 8.4 Duration and production implications
 
-* Proposed B state duration: **30 minutes maximum**, within a **60-minute**
-  session; 10 s cases with 10 s cooldown; 30 s between states.
+* Approved: **20-minute** B window within a **45-minute** session. Actual B
+  state: **428 s** (10:44:47-10:51:55Z). The executed matrix ran 5-10 s cases
+  back-to-back with the harness's ~2 s counter/SSH overhead, not a separate
+  10 s cooldown; the 428 s B state and the 20 kpps matched points carry this
+  thermal limitation.
 * Production IPv4/IPv6 routed TCP/UDP moves from HNAT to the Linux software
   path. Throughput falls and per-CPU/softnet load rises; management SSH may
   be delayed. BGP and Route64 are low-rate and expected to stay reachable.
@@ -335,10 +407,13 @@ case or management becomes unresponsive.
 The device-local watchdog is the primary independent recovery. The
 maintainer-provided serial console and backup router remain available and are
 not exercised by this procedure. No reboot, module reload or `save` is used.
-The current window is proposed, not yet confirmed.
+Executed: disable -> B -> restore -> A2. Final config
+`92aaf640...c174cd`, `hw_nat=1`, HWNAT loaded; production BGP/Route64/
+firewall/management verified. The device-local scripts were removed after
+the window; the validated procedure and logs are retained in the evidence.
 
 
-## 9. A1 limitations
+## 9. Limitations (A1/B/A2)
 
 * One host NIC; no independent bare-metal receiver (a second LAN host was
   reachable but no authorized key/credential was available).
@@ -349,5 +424,82 @@ The current window is proposed, not yet confirmed.
   counter split and captures.
 * Production background traffic shares the VLAN 65 link and the ER-X CPU;
   the `eth1`/`switch0.65` deltas include it.
-* A1 is a single session; thermal and long-duration stability are not
+* A1 used three repeats; B and A2 used two repeats. A2 TCP per-repeat range
+  is 345.4-441.7 Mbps (medians 383.2-428.4) versus A1 medians 494.3-558.5
+  (raw 474.3-570.7); the HNAT signature (`mv7` 227-334 vs `eth1` 259-325k,
+  CPU 3.8-9.3%, zero UDP loss) confirms restoration, not throughput
+  equivalence.
+* The B `flowbind` receiver exited after 2 s of silence during the outage
+  (`max_seq` 45,283, elapsed 10.06 s), so the post-restore packets were outside
+  its observed window; `lost_total` covers only 0..45,283. Use
+  `sent - received` for the interruption.
+* The `eth1` packet socket sees 0 for the bound A1 flow and for the B software
+  path while the `eth1` statistics increment; packet-socket visibility is a
+  capture limitation, not a forwarding result.
+* The EVPN-controlled runtime was not re-staged; the static VXLAN control is
+  the dataplane comparison.
+* The B fast mode skipped the TCP bind capture and the 60 s expiry test; the
+  A1 full mode covered them.
+* The B/A2 per-row CSVs do not embed `hw_nat`; the B rows are bracketed by the
+  device rollback logs (disable ok 10:44:43, restore ok 10:51:58) and the A2
+  rows by the restore OK.
+* A1/B/A2 are one session; thermal and long-duration stability are not
   qualified.
+
+## 10. Phase VIII-B optimization decision
+
+The A/B/A data does not justify a driver-first change. The A1 HNAT path is
+not CPU-bound: 494.3-558.5 Mbps TCP (medians) and 0-0.02% UDP loss at the
+clean points, 5.0-9.8% aggregate CPU, zero `itf0`/softnet drops. The B software
+path is the demonstrated bottleneck for HNAT-ineligible/disabled traffic:
+255.9-410.1 Mbps TCP at 39.7-70.3% CPU, `itf0` +0-2,740, `time_squeeze`
+2,851-5,118.
+
+Ranked by demonstrated relevance and measurement confidence:
+
+1. **Software receive / RPS / IRQ / NAPI / softnet backlog** - configuration
+   level, reversible, and directly supported by the B CPU/time_squeeze/`itf0`
+   evidence. This is the first Phase VIII-B target.
+2. **Measurement endpoint** - a bare-metal receiver or second host; the KVM
+   virtio receiver is the dominant uncertainty in the A1/A2 absolute numbers.
+   This is a measurement prerequisite, not a product change.
+3. **VXLAN GSO/GRO/queueing and endpoint** - VXLAN is unchanged by HNAT; the
+   ER-X userspace endpoint and CPU bound the absolute number. Medium
+   relevance; kernel/driver work.
+4. **`itf0` page-pool / driver allocation** - the 20 kpps/512 B drops are
+   real, but secondary to CPU/softnet. Driver modification is higher risk and
+   follows the configuration tuning.
+5. **Global HNAT policy** - keep enabled. The A1 path is 1.2-1.9x the matched
+   B TCP throughput at roughly 5-10x lower CPU. The operational risk is the bound-flow
+   policy caveat (later namespace route/FORWARD changes are not re-checked),
+   not a reason to disable HNAT.
+
+No tuning, driver change, IRQ/RPS/XPS change or sysctl change was made in
+Phase VIII-A.
+
+## 11. Final repository and restoration state
+
+* Branch: `research/mt7621-hnat-comparison`; base `origin/main` `31b9551`
+  (PR #19 merged); A1/preparation commit `d2768f9`; this record is the final
+  commit on the branch. No push, merge, tag or release.
+* Off-device regression: `bash test/run.sh` - 376 checks (11 build + 64 helper
+  + 122 firewall + 93 templates + 70 mock + 16 evidence), all pass.
+  shellcheck on the new research scripts, `perl -c src/vyatta-vxlan-addr` and
+  `git diff --cached --check` pass; CI's shellcheck glob does not include
+  `test/research/**`.
+* Production restoration: `/config/config.boot` 51,840 B SHA-256
+  `92aaf640...c174cd`; `hw_nat=1`; IPSec and HWNAT loaded; BGP 2 neighbors /
+  1 Established; Route64 5 IPv6 rules / 2 routes / `vxlan41913` up; firewall
+  IPv4 157 `8a2d926...`, IPv6 141 `a792dff...`, 35 ipsets; MemAvailable
+  130,828 kB; NAND free 127,036 kB; conntrack 1,112; management ping 3/3;
+  no new kernel OOM/BUG/call trace.
+* Cleanup: ER-X `vxres7`/`mv7`, the research `/tmp` files, the host
+  `p7a`/`p7b`/`p7v`/`epcal`/`qs`/`qr`/`qpa`/`qpb` namespaces and the
+  `/root.dev/hnat-rollback` scripts were removed. Preserved: `crane.txt`,
+  the 15 unrelated `sadr-*` host namespaces, the pre-existing
+  `vxlan903`/`vxlan900c` host links, the `frr-mips-lab` build/lab, and
+  production configuration/routes/firewall/BGP/Route64/interfaces.
+* Evidence: `test/research/mt7621-hnat-comparison/evidence/` contains the
+  baseline, endpoint, rollback, A1, B and A2 CSV/JSON/monitor records with
+  `SHA256SUMS`; the raw production baseline and config backup remain private
+  off-device.
