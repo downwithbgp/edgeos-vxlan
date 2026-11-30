@@ -437,9 +437,20 @@ else
 fi
 
 # ------------------------------------------------------------ log checks
-SIGBUS=$(grep -c -i 'sigbus' "$EVIDENCE_DIR"/*.log 2>/dev/null | awk -F: '{s+=$2} END {print s+0}')
-NB=$(grep -c 'NB_OP_CHANGE' "$EVIDENCE_DIR"/*.log 2>/dev/null | awk -F: '{s+=$2} END {print s+0}')
-BE=$(grep -c 'BE-client' "$EVIDENCE_DIR"/*.log 2>/dev/null | awk -F: '{s+=$2} END {print s+0}')
+count_logs()
+{
+    pattern=$1
+    total=0
+    for f in "$EVIDENCE_DIR"/*.log; do
+        [ -e "$f" ] || continue
+        n=$(grep -c "$pattern" "$f" 2>/dev/null || true)
+        total=$((total + ${n:-0}))
+    done
+    printf '%s\n' "$total"
+}
+SIGBUS=$(count_logs '[Ss][Ii][Gg][Bb][Uu][Ss]')
+NB=$(count_logs 'NB_OP_CHANGE')
+BE=$(count_logs 'BE-client')
 [ "$SIGBUS" -eq 0 ] && ok "no alignment-induced SIGBUS in the runtime logs" ||
     bad "SIGBUS observed $SIGBUS times"
 [ "$NB" -eq 0 ] && ok "no NB_OP_CHANGE notification storm" ||
@@ -458,7 +469,7 @@ wait "$MGMTDPID" 2>/dev/null || true
 kill -TERM "$GOBGPPID" 2>/dev/null || true
 wait "$GOBGPPID" 2>/dev/null || true
 sleep 1
-if pgrep -f '/usr/bin/qemu-mipsel-static' >/dev/null 2>&1; then
+if pgrep -f 'qemu-mipsel-static /usr/lib/edgeos-frr/' >/dev/null 2>&1; then
     bad "runtime processes remain after shutdown"
 else
     ok "clean shutdown left no runtime process"

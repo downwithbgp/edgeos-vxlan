@@ -132,11 +132,26 @@ for exe in mgmtd zebra bgpd staticd vtysh; do
     chmod 0755 "$ROOTFS$PREFIX/bin/$exe"
 done
 ln -s "${PREFIX##*/}" "$ROOTFS/usr/lib/edgeos-frr/current"
+PAYLOAD_MANIFEST="$ROOTFS$PREFIX/share/payload.manifest"
+{
+    printf 'dir - bin\n'
+    for exe in mgmtd zebra bgpd staticd vtysh; do
+        printf '%s 755 bin/%s\n' \
+            "$(sha256sum "$ROOTFS$PREFIX/bin/$exe" | awk '{print $1}')" "$exe"
+    done
+} >"$PAYLOAD_MANIFEST"
+PAYLOAD_SHA=$(sha256sum "$PAYLOAD_MANIFEST" | awk '{print $1}')
 cat >"$TMP/manifest" <<EOF
 runtime-format=1
 package-version=$INPUT_VERSION
 target-profile=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel
 runtime-prefix=$PREFIX
+architecture=mipsel
+isa=mips32r2
+abi=o32
+float-abi=fpxx
+interpreter=/lib/ld.so.1
+glibc-max-required=2.19
 bin-dir=$PREFIX/bin
 lib-dir=$PREFIX/lib
 yang-dir=$PREFIX/share/yang
@@ -145,8 +160,14 @@ daemons=mgmtd,zebra,bgpd,staticd
 management-executables=vtysh,mgmtd
 lifecycle-helper=$PREFIX/bin/edgeos-frr-runtime-hold
 run-dir=/run/edgeos-frr
+pathspace-run-dir=/run/edgeos-frr/frr
+pathspace-libstate-dir=/run/edgeos-frr/lib/frr
 payload-manifest=share/payload.manifest
-payload-manifest-sha256=0000000000000000000000000000000000000000000000000000000000000000
+payload-manifest-sha256=$PAYLOAD_SHA
+supported-mode=coherent-mgmtd
+no-mgmtd-fallback=forbidden
+qualified-capabilities=mgmtd-frontend,alignment-regression
+unqualified-capabilities=zebra-evpn-fdb-package-level
 EOF
 install -m 0644 "$TMP/manifest" "$ROOTFS$PREFIX/share/edgeos-frr-runtime.manifest"
 
@@ -159,6 +180,8 @@ fi
 
 # --------------------------------------------------------------- helper runs
 RUNDIR="$ROOTFS/run/edgeos-frr"
+marker="$RUNDIR/.lifecycle.package"
+lock="$RUNDIR/.lifecycle.lock"
 run_helper()
 {
     EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" "$@"
@@ -179,42 +202,46 @@ fi
 [ -d "$RUNDIR/lib/frr/inst0" ] && ok || bad "helper created instance libstate directory"
 [ ! -e "$RUNDIR/.lifecycle.consumers/inst0.active" ] &&
     ok || bad "helper removed activation record"
+[ "$(stat -c %a "$RUNDIR")" = 700 ] && ok || bad "runtime directory is 0700"
+[ "$(stat -c %a "$RUNDIR/.lifecycle.lock")" = 600 ] && ok || bad "global lock is 0600"
 
-# Wrong version/profile and missing executable fail closed.
-if EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance badver --runtime-prefix "$PREFIX" \
-        --expect-version 0.0.0 -- /bin/true >/dev/null 2>"$TMP/err"; then
-    bad "wrong package version is rejected"
-else
-    ok
-fi
-if EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance badprof --runtime-prefix "$PREFIX" \
-        --expect-profile wrong -- /bin/true >/dev/null 2>"$TMP/err"; then
-    bad "wrong profile is rejected"
-else
-    ok
-fi
-mv "$ROOTFS$PREFIX/bin/zebra" "$TMP/zebra.saved"
-if EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance missing --runtime-prefix "$PREFIX" \
+# Payload digest mismatch is rejected.
+cp "$ROOTFS$PREFIX/bin/zebra" "$TMP/zebra.payload"
+printf '#!/bin/sh\nexit 1\n' >"$ROOTFS$PREFIX/bin/zebra"
+if EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance corrupt --runtime-prefix "$PREFIX" \
         -- /bin/true >/dev/null 2>"$TMP/err"; then
-    bad "missing daemon is rejected"
+    bad "corrupt payload is rejected"
 else
     ok
 fi
-mv "$TMP/zebra.saved" "$ROOTFS$PREFIX/bin/zebra"
+mv "$TMP/zebra.payload" "$ROOTFS$PREFIX/bin/zebra"
 
-# A hostile manifest value is rejected without execution.
-cp "$ROOTFS$PREFIX/share/edgeos-frr-runtime.manifest" "$TMP/manifest.good"
-sed 's/^package-version=.*/package-version=$(touch \/tmp\/frr-pwned)/' \
-    "$TMP/manifest.good" >"$ROOTFS$PREFIX/share/edgeos-frr-runtime.manifest"
-rm -f "$TMP/pwned"
-if EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance hostile --runtime-prefix "$PREFIX" \
-        -- /bin/true >/dev/null 2>"$TMP/err"; then
-    bad "hostile manifest value is rejected"
+# A live child keeps the global lock after the supervisor is killed.
+EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance orphan --runtime-prefix "$PREFIX" \
+    -- /bin/sleep 30 >/dev/null 2>"$TMP/err" &
+orphan_supervisor=$!
+for _ in $(seq 1 100); do
+    [ -e "$RUNDIR/.lifecycle.consumers/orphan.active/record" ] &&
+        awk -F= '$1 == "child-pid" { found = 1 } END { exit !found }' \
+            "$RUNDIR/.lifecycle.consumers/orphan.active/record" && break
+    sleep 0.05
+done
+orphan_child=$(awk -F= '$1 == "child-pid" { print $2 }' "$RUNDIR/.lifecycle.consumers/orphan.active/record" 2>/dev/null || true)
+kill -KILL "$orphan_supervisor" 2>/dev/null || true
+wait "$orphan_supervisor" 2>/dev/null || true
+sleep 0.2
+if flock -n -x "$lock" true 2>/dev/null; then
+    bad "killed supervisor released the lock while its child remained"
 else
     ok
 fi
-[ ! -e /tmp/frr-pwned ] && ok || bad "hostile manifest value did not execute"
-install -m 0644 "$TMP/manifest.good" "$ROOTFS$PREFIX/share/edgeos-frr-runtime.manifest"
+[ -n "$orphan_child" ] && kill -KILL "$orphan_child" 2>/dev/null || true
+for _ in $(seq 1 100); do
+    flock -n -x "$lock" true 2>/dev/null && break
+    [ -n "$orphan_child" ] && { kill -KILL "$orphan_child" 2>/dev/null || true; }
+    sleep 0.05
+done
+rm -f "$marker"
 
 # ---------------------------------------------------------- maintainer guard
 assemble() # assemble NAME
@@ -253,6 +280,63 @@ run_init() # run_init NAME ARGS...
 marker="$RUNDIR/.lifecycle.package"
 lock="$RUNDIR/.lifecycle.lock"
 
+# A recycled PID with a different process identity is not the marker owner.
+sleep 30 &
+live_pid=$!
+printf 'package=edgeos-frr-runtime\noperation=install\npid=%s\nboot-id=deadbeef\nstarttime=1\n' "$live_pid" >"$marker"
+run_init preinst upgrade
+[ $? -eq 0 ] && ok || bad "PID reuse with a different identity is treated as stale"
+kill "$live_pid" 2>/dev/null || true
+wait "$live_pid" 2>/dev/null || true
+
+# A live consumer record blocks package operations even without the global lock.
+boot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)
+start=$(awk '{rest=$0; sub(/^.*\) /, "", rest); split(rest, a, " "); print a[20]}' "/proc/$$/stat" 2>/dev/null || true)
+mkdir -p "$RUNDIR/.lifecycle.consumers/record.active"
+printf 'instance=record\npid=%s\npid-boot-id=%s\npid-starttime=%s\n' "$$" "$boot" "$start" \
+    >"$RUNDIR/.lifecycle.consumers/record.active/record"
+run_init preinst upgrade
+[ $? -ne 0 ] && ok || bad "live consumer record blocks a package operation"
+rm -rf "$RUNDIR/.lifecycle.consumers/record.active"
+
+# Wrong version/profile and missing executable fail closed.
+if EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance badver --runtime-prefix "$PREFIX" \
+        --expect-version 0.0.0 -- /bin/true >/dev/null 2>"$TMP/err"; then
+    bad "wrong package version is rejected"
+else
+    ok
+fi
+if EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance badprof --runtime-prefix "$PREFIX" \
+        --expect-profile wrong -- /bin/true >/dev/null 2>"$TMP/err"; then
+    bad "wrong profile is rejected"
+else
+    ok
+fi
+mv "$ROOTFS$PREFIX/bin/zebra" "$TMP/zebra.saved"
+if EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance missing --runtime-prefix "$PREFIX" \
+        -- /bin/true >/dev/null 2>"$TMP/err"; then
+    bad "missing daemon is rejected"
+else
+    ok
+fi
+mv "$TMP/zebra.saved" "$ROOTFS$PREFIX/bin/zebra"
+
+# A hostile manifest value is rejected without execution.
+cp "$ROOTFS$PREFIX/share/edgeos-frr-runtime.manifest" "$TMP/manifest.good"
+sed 's/^package-version=.*/package-version=$(touch \/tmp\/frr-pwned)/' \
+    "$TMP/manifest.good" >"$ROOTFS$PREFIX/share/edgeos-frr-runtime.manifest"
+rm -f "$TMP/pwned"
+if EDGEOS_FRR_ROOT="$ROOTFS" "$HELPER" --instance hostile --runtime-prefix "$PREFIX" \
+        -- /bin/true >/dev/null 2>"$TMP/err"; then
+    bad "hostile manifest value is rejected"
+else
+    ok
+fi
+[ ! -e /tmp/frr-pwned ] && ok || bad "hostile manifest value did not execute"
+install -m 0644 "$TMP/manifest.good" "$ROOTFS$PREFIX/share/edgeos-frr-runtime.manifest"
+
+
+rm -f "$marker"
 FAKE_EDGEOS_VERSION=Other run_init preinst install
 [ $? -ne 0 ] && ok || bad "preinst rejects unsupported firmware"
 [ ! -e "$marker" ] && ok || bad "rejected firmware created no marker"
@@ -369,7 +453,9 @@ run_init postinst configure
 # Purge removes only empty package runtime directories.
 run_init postrm purge
 [ $? -eq 0 ] && ok || bad "postrm purge succeeds"
-[ ! -d "$RUNDIR" ] && ok || bad "postrm purge removed the empty runtime directory"
+[ -e "$RUNDIR/.lifecycle.lock" ] && ok || bad "postrm purge retained the stable lifecycle lock"
+[ ! -d "$RUNDIR/frr" ] && [ ! -d "$RUNDIR/lib/frr" ] &&
+    ok || bad "postrm purge removed empty instance directories"
 
 echo "unit-frr-runtime: pass=$PASS fail=$FAIL"
 [ "$FAIL" -eq 0 ]

@@ -597,11 +597,13 @@ run-as=root
 capabilities=none
 service-units=none
 auto-start=none
+supported-mode=coherent-mgmtd
+no-mgmtd-fallback=forbidden
 payload-manifest=$payload_manifest_rel
 payload-manifest-sha256=$PAYLOAD_SHA
 package-files-manifest=share/package-files.manifest
-qualified-capabilities=mgmtd-frontend,zebra-zapi,zebra-evpn-fdb,bgp-ipv6-unicast,bgp-l2vpn-evpn,type-2,type-3,vtysh-management,alignment-regression
-unqualified-capabilities=l3vni,irb,type-5,multihoming,single-vxlan-device,hardware-offload,ipv4-evpn,mac-mobility-sequence,dedicated-user,file-capabilities
+qualified-capabilities=mgmtd-frontend,zebra-zapi,zebra-backend-registration,bgp-l2vpn-evpn-session,evpn-type-2-mac-ip,evpn-type-3,vtysh-management,alignment-regression
+unqualified-capabilities=bgp-ipv6-unicast-route-exchange,zebra-evpn-fdb-package-level,evpn-type-2-mac-only,l3vni,irb,type-5,multihoming,single-vxlan-device,hardware-offload,ipv4-evpn,mac-mobility-sequence,dedicated-user,file-capabilities,no-mgmtd-execution
 EOF
 
 # ------------------------------------------------------------------- docs
@@ -660,7 +662,6 @@ Priority: optional
 Maintainer: Vadim Petrov <vadim@vadimpetrov.com>
 Installed-Size: $INSTALLED_SIZE
 Depends: libc6 (>= 2.19), libatomic1, util-linux (>= 2.29)
-Provides: edgeos-frr-runtime-abi-10.7 (= $UPSTREAM_VERSION)
 Description: private FRRouting runtime for EdgeOS 3.0.1 ER-X
  A versioned, privately installed FRRouting $FRR_VERSION runtime for the
  Ubiquiti EdgeRouter X (EdgeOS 3.0.1, Linux 4.14.54-UBNT, mipsel).

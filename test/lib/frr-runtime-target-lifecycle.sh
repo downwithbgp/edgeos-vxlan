@@ -211,6 +211,18 @@ else
     bad "reinstallation failed"
 fi
 
+# Payload corruption is rejected before an instance starts.
+cp "$ROOT/usr/lib/edgeos-frr/10.7.1/bin/zebra" "$EVIDENCE_DIR/zebra.bin"
+printf 'corrupt\n' >>"$ROOT/usr/lib/edgeos-frr/10.7.1/bin/zebra"
+if target_shell '/usr/lib/edgeos-frr/current/bin/edgeos-frr-runtime-hold --instance corrupt --runtime-prefix /usr/lib/edgeos-frr/current -- /bin/true' \
+        >/dev/null 2>&1; then
+    bad "corrupt installed payload was accepted"
+else
+    ok "corrupt installed payload is rejected"
+fi
+cp "$EVIDENCE_DIR/zebra.bin" "$ROOT/usr/lib/edgeos-frr/10.7.1/bin/zebra"
+chmod 0755 "$ROOT/usr/lib/edgeos-frr/10.7.1/bin/zebra"
+
 # -------------------------------------------------- active consumer protection
 CONSUMER_LOG="$EVIDENCE_DIR/consumer.log"
 chroot "$ROOT" "$QEMU_IN_ROOT" /bin/sh -c \
@@ -390,8 +402,12 @@ else
     bad "purge failed"
     cat "$EVIDENCE_DIR/dpkg-purge.log" >>"$EVIDENCE"
 fi
-[ ! -e "$ROOT/run/edgeos-frr" ] && ok "purge removed the empty runtime directory" ||
-    { bad "purge left the runtime directory"; find "$ROOT/run/edgeos-frr" >>"$EVIDENCE" 2>/dev/null || true; }
+[ -e "$ROOT/run/edgeos-frr/.lifecycle.lock" ] &&
+    ok "purge retained the stable lifecycle lock" ||
+    bad "purge removed the lifecycle lock"
+[ ! -d "$ROOT/run/edgeos-frr/frr" ] && [ ! -d "$ROOT/run/edgeos-frr/lib/frr" ] &&
+    ok "purge removed empty instance directories" ||
+    { bad "purge left instance directories"; find "$ROOT/run/edgeos-frr" >>"$EVIDENCE" 2>/dev/null || true; }
 
 # ------------------------------------------ interrupted unpack / configure
 if target_dpkg --unpack "/tmp/$PKG_BASENAME" >"$EVIDENCE_DIR/dpkg-unpack.log" 2>&1; then

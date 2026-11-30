@@ -44,8 +44,8 @@ Off-device suite (no root, no network, no real `/sys`):
 bash test/run.sh
 ```
 
-Expected current result: **440 checks** — 11 build + 64 helper + 122 firewall + 93 templates +
-70 mock + 16 qualification-evidence contract + 64 FRR runtime contract — all passing.
+Expected current result: **447 checks** — 11 build + 64 helper + 122 firewall + 93 templates +
+70 mock + 16 qualification-evidence contract + 71 FRR runtime contract — all passing.
 
 Static validation:
 

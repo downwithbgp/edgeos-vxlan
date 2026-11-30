@@ -54,23 +54,13 @@ fail() { printf 'FAIL  %s\n' "$*" >>"$REPORT"; FAILED=$((FAILED + 1)); }
 note() { printf 'INFO  %s\n' "$*" >>"$REPORT"; }
 elf()  { printf '%s\n' "$*" >>"$ELFREPORT"; }
 
-check() # check DESCRIPTION COMMAND...
-{
-    local desc=$1
-    shift
-    if "$@" >/dev/null 2>&1; then
-        pass "$desc"
-    else
-        fail "$desc"
-    fi
-}
-
 [ -n "${PACKAGE##*/}" ] || { echo "invalid package path" >&2; exit 2; }
 
 PKG_NAME=$(dpkg-deb -f "$PACKAGE" Package)
 PKG_VERSION=$(dpkg-deb -f "$PACKAGE" Version)
 PKG_ARCH=$(dpkg-deb -f "$PACKAGE" Architecture)
 PKG_DEPENDS=$(dpkg-deb -f "$PACKAGE" Depends)
+PKG_PROVIDES=$(dpkg-deb -f "$PACKAGE" Provides 2>/dev/null || true)
 PKG_INSTALLED=$(dpkg-deb -f "$PACKAGE" Installed-Size)
 PKG_SECTION=$(dpkg-deb -f "$PACKAGE" Section)
 PKG_MAINTAINER=$(dpkg-deb -f "$PACKAGE" Maintainer)
@@ -100,6 +90,10 @@ done
 case "$PKG_DEPENDS" in
     *frr*|*quagga*|*vyatta-cfg*) fail "unexpected routing/config dependency: $PKG_DEPENDS" ;;
     *) pass "no FRR, Quagga or EdgeOS configuration dependency" ;;
+esac
+case "$PKG_PROVIDES" in
+    *edgeos-frr-runtime-abi*) fail "premature ABI virtual package declaration: $PKG_PROVIDES" ;;
+    *) pass "no premature ABI virtual package declaration" ;;
 esac
 
 # --------------------------------------------------------------- file list
@@ -420,9 +414,13 @@ MANIFEST="$STAGE$PREFIX/share/edgeos-frr-runtime.manifest"
 if [ -f "$MANIFEST" ]; then
     pass "runtime manifest present"
     for key in runtime-format package-version frr-version frr-commit build-identity \
-               architecture abi float-abi runtime-prefix bin-dir lib-dir \
-               daemons management-executables run-dir payload-manifest \
-               payload-manifest-sha256 lifecycle-helper target-profile; do
+               architecture isa abi float-abi interpreter glibc-max-required \
+               runtime-prefix bin-dir lib-dir yang-dir config-dir \
+               daemons management-executables run-dir pathspace-run-dir \
+               pathspace-libstate-dir payload-manifest payload-manifest-sha256 \
+               package-files-manifest lifecycle-helper target-profile \
+               supported-mode no-mgmtd-fallback qualified-capabilities \
+               unqualified-capabilities; do
         if awk -v k="$key" '
             { eq = index($0, "="); if (eq && substr($0, 1, eq - 1) == k) found = 1 }
             END { exit !found }
@@ -437,6 +435,10 @@ if [ -f "$MANIFEST" ]; then
     else
         pass "runtime manifest is data-only"
     fi
+    grep -qx 'supported-mode=coherent-mgmtd' "$MANIFEST" &&
+        pass "supported mode is coherent mgmtd" || fail "supported mode is not coherent mgmtd"
+    grep -qx 'no-mgmtd-fallback=forbidden' "$MANIFEST" &&
+        pass "no-mgmtd fallback is forbidden" || fail "no-mgmtd fallback is not forbidden"
     VERIFIED_PAYLOAD=$(awk -F= '$1 == "payload-manifest-sha256" { print $2 }' "$MANIFEST")
     ACTUAL_PAYLOAD=$(sha256sum "$STAGE$PREFIX/share/payload.manifest" | awk '{print $1}')
     [ "$VERIFIED_PAYLOAD" = "$ACTUAL_PAYLOAD" ] &&

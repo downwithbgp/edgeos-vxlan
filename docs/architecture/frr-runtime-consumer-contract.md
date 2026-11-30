@@ -24,8 +24,16 @@ A consumer must:
    `package-version` that the consuming package depends on;
 4. verify `architecture=mipsel`, `isa=mips32r2`, `abi=o32`,
    `float-abi=fpxx` and `interpreter=/lib/ld.so.1`;
-5. verify `payload-manifest-sha256` against `share/payload.manifest`;
-6. fail closed on a missing, malformed, mismatched or unreadable manifest.
+5. verify `payload-manifest-sha256` against `share/payload.manifest` and
+   verify every file, symlink and directory listed in the payload manifest;
+6. in production, require `dpkg-query` status `install ok installed` for
+   `edgeos-frr-runtime`;
+7. fail closed on a missing, malformed, mismatched or unreadable manifest.
+
+The exact `package-version` pin is the compatibility mechanism.  The
+versioned directory path and the upstream FRR version string are not
+sufficient on their own; there is no virtual ABI package or promise of
+patch-level binary interchangeability across downstream rebuilds.
 
 `current` selects the one installed runtime version.  It is not a
 multi-version selector: v1 installs one `edgeos-frr-runtime` version at a
@@ -128,38 +136,59 @@ The consumer must wrap its instance process with the helper:
 
 The helper:
 
-* validates the manifest and the selected executables;
-* takes a shared lock on `/run/edgeos-frr/.lifecycle.lock` and holds it for
-  the lifetime of the command;
+* validates the manifest, the payload digest and every listed payload
+  entry, and the selected executables;
+* in production requires the installed `dpkg-query` state to be
+  `install ok installed`;
+* takes a shared lock on `/run/edgeos-frr/.lifecycle.lock` and an
+  exclusive lock on
+  `/run/edgeos-frr/.lifecycle.consumers/<instance>.lock`, and holds both
+  for the lifetime of the command;
 * refuses to start while a package transaction marker
   `/run/edgeos-frr/.lifecycle.package` exists;
 * creates `/run/edgeos-frr/frr/<instance>` and
   `/run/edgeos-frr/lib/frr/<instance>` with mode 0750 and a private umask;
+  `/run/edgeos-frr` is mode 0700 and the lock files are mode 0600;
 * exports `EDGEOS_FRR_RUNTIME_PREFIX`, `EDGEOS_FRR_BIN_DIR`,
   `EDGEOS_FRR_LIB_DIR`, `EDGEOS_FRR_YANG_DIR`, `EDGEOS_FRR_CONFIG_DIR`,
   `EDGEOS_FRR_MANIFEST`, `EDGEOS_FRR_INSTANCE`, `EDGEOS_FRR_RUN_DIR`,
   `EDGEOS_FRR_LIBSTATE_DIR` and `EDGEOS_FRR_PACKAGE_VERSION`;
-* refuses a duplicate instance and recovers a stale activation record only
-  after verifying that its PID is gone.
+* refuses a duplicate instance via the per-instance lock and recovers a
+  stale activation record only after verifying its boot-ID/starttime
+  identity; a recycled PID with a different identity is stale, while a
+  live unrelated process with the recorded identity is treated
+  conservatively as active.
 
-The package `preinst`/`prerm` take the corresponding exclusive lock and
-leave the marker present for the entire package transaction.  Consequently:
+The package `preinst`/`prerm` take the global exclusive lock, refuse if
+any instance lock is held or a live consumer record exists, and leave the
+marker present for the entire package transaction.  Consequently:
 
 * `dpkg` upgrade or removal is refused while an instance is active;
 * a consumer cannot start between a package pre-check and unpack/removal;
+* a killed supervisor cannot silently permit replacement while its child
+  still holds the global or instance lock;
 * v1 refuses a live-runtime upgrade rather than replacing daemons under a
   running instance.
 
 If a package operation is interrupted, the marker can remain.  Consumers
-must fail closed.  After establishing that no package operation or consumer
-is running, an operator may clear a stale marker with:
+must fail closed.  After establishing that no package operation, instance
+lock or live consumer record remains, an operator may clear a stale marker
+with:
 
 ```sh
 /usr/lib/edgeos-frr/current/bin/edgeos-frr-runtime-hold --recover
 ```
 
-The helper does not start, stop or reconfigure daemons; that is the
-consumer's responsibility.
+`--recover` refuses while any instance lock is held or a live consumer
+record exists; it removes the marker only after checking the recorded
+boot-ID/starttime identity.  The helper does not start, stop or reconfigure
+daemons; that is the consumer's responsibility.
+
+The supported runtime mode is coherent MGMTd: `mgmtd`, `zebra` and `bgpd`
+with the packaged coherent build.  The no-MGMTd execution used in one
+off-device QEMU experiment is a diagnostic workaround, not a supported
+fallback.  A consumer must fail closed if `mgmtd` cannot start; it must not
+silently start the daemons without their management backend.
 
 ## 6. Exit and restart behavior
 
@@ -170,9 +199,12 @@ consumer's responsibility.
 * `zebra` restart: VXLAN devices are consumer-owned and must survive; zebra
   reprograms FDB state.  The consumer verifies its own dataplane state.
 * `bgpd` restart: sessions re-establish; the consumer verifies the EVPN RIB.
-* On instance stop, the helper removes the activation record and releases
-  the lock.  On a crash, the kernel releases the lock and the next
-  activation recovers the stale activation record after checking its PID.
+* On instance stop, the helper releases the locks and removes the
+  activation record only when no child/daemon still holds the instance
+  lock.  On a crash, the kernel releases the locks; the next activation
+  recovers a stale record only after checking the boot-ID/starttime
+  identity.  If a child still holds a lock, activation and package
+  operations fail closed.
 * Do not restart a daemon with a different runtime version inside a running
   instance; a version change is a package transaction.
 
@@ -182,9 +214,11 @@ The qualified v1 baseline is root inside the consumer's network namespace,
 matching the physically qualified research runtime.  The namespace is a
 forwarding-state ownership boundary, not a process/filesystem security
 sandbox.  The consumer must not add setuid/setgid bits, file capabilities or
-unrestricted sudo on runtime files.  A dedicated-user/capability variant is
-evaluated in the implementation record; until it is qualified on the ER-X,
-do not describe v1 as least-privilege.
+unrestricted sudo on runtime files.  The current baseline is root inside
+the namespace; it is not privilege separation.  A dedicated-user/capability
+build was not completed or physically qualified; do not describe v1 as
+least-privilege.  IX-C must state its own privilege requirements and must
+not infer least-privilege qualification from this evidence.
 
 ## 8. Errors
 
@@ -193,11 +227,16 @@ do not describe v1 as least-privilege.
 | Manifest missing, unreadable or format > 1 | Fail closed; do not start. |
 | Package version/profile mismatch | Fail closed; do not start. |
 | Payload manifest digest mismatch | Fail closed; treat the installation as corrupt. |
+| Payload file/symlink/directory missing or altered | Fail closed; do not start. |
+| `dpkg-query` state is not `install ok installed` (production) | Fail closed; do not start. |
 | Package lifecycle marker present | Wait or fail closed; do not remove files or start daemons. |
-| Consumer lock held exclusively | Fail closed; a package operation is active. |
+| Consumer global or instance lock held | Fail closed; a package operation or another instance is active. |
+| A live consumer record exists | Fail closed; do not start or run a package operation. |
+| `mgmtd` unavailable or fails to start | Fail closed; no-MGMTd fallback is forbidden. |
 | Missing executable or library resolution failure | Fail closed; report the exact path. |
 | `vtysh` readiness failure | Do not declare the instance healthy; stop or retry per policy. |
-| Stale marker after a crash | Use `--recover` only after verifying that no package operation or consumer is active. |
+| Stale marker after a crash | Use `--recover` only after verifying that no package operation, instance lock or live consumer record is active. |
+| Stale consumer record | Fail closed or clean only after verifying boot-ID/starttime identities; never rely on PID absence alone. |
 
 ## 9. Minimal example
 

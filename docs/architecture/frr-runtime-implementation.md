@@ -140,7 +140,6 @@ path appears in the installed RUNPATH.
 | Architecture | `mipsel` |
 | Section / priority | `net` / `optional` |
 | Depends | `libc6 (>= 2.19), libatomic1, util-linux (>= 2.29)` |
-| Provides | `edgeos-frr-runtime-abi-10.7 (= 10.7.1)` |
 | Compression | gzip, accepted by target dpkg 1.18.25 |
 | Startup | none |
 
@@ -188,8 +187,8 @@ include:
 `management-executables`, `daemon-executables`, `client-executables`,
 `lifecycle-helper`, `run-as`, `capabilities`, `service-units`,
 `auto-start`, `payload-manifest`, `payload-manifest-sha256`,
-`package-files-manifest`, `qualified-capabilities` and
-`unqualified-capabilities`.
+`package-files-manifest`, `supported-mode`, `no-mgmtd-fallback`,
+`qualified-capabilities` and `unqualified-capabilities`.
 
 `docs/architecture/frr-runtime-consumer-contract.md` defines discovery,
 compatibility checks, executable paths, instance pathspaces, daemon start
@@ -220,14 +219,35 @@ deliberately leaves the marker, so consumers cannot start against a
 half-configured package.
 
 v1 refuses an active-runtime upgrade or removal; it does not replace live
-daemons.  A stale marker left by an interrupted operation is fail-closed.
-`edgeos-frr-runtime-hold --recover` takes the exclusive lock, verifies the
-marker owner's PID is gone and removes the marker.  Recovery is explicit,
-not automatic.
+daemons.  The global lock is mode 0600 in a mode-0700 run directory, so an
+unprivileged local user cannot open it and block package operations.  Each
+instance also holds an exclusive `<instance>.lock` (mode 0600); package
+`preinst`/`prerm` refuse if any instance lock is held or any live consumer
+record exists.  A killed supervisor therefore cannot silently permit a
+package replacement while its child still holds the global or instance lock.
+
+Process liveness is not reduced to `kill -0`: markers and records carry a
+boot ID and `/proc/<pid>/stat` starttime, and a recycled PID with a
+different identity is treated as stale.  If `/proc` is unavailable the
+implementation falls back to `kill -0`, which is conservative (it may block
+rather than permit an unsafe operation).
+
+Recovery is explicit and fail-closed.  `--recover` takes the exclusive
+global lock, refuses if any instance lock is held or a live consumer record
+exists, and removes the package marker only after verifying the recorded
+owner identity.  Stale consumer records are removed only after that check.
+A `postrm purge` keeps the stable `.lifecycle.lock` inode and removes only
+empty instance directories and stale records; it never unlinks the lock
+while a consumer could open it.  This deliberately leaves the zero-byte
+lock file after purge so a reinstall uses the same stable identity.
 
 The package scripts are bounded, idempotent and use only target facilities:
 `flock` (util-linux 2.29.2), `awk`, `mkdir`, `mv`, `rm`, `date` and `kill`.
-They do not start services, touch network state or run `systemctl`.
+They do not start services, touch network state or run `systemctl`.  The
+consumer helper additionally verifies the installed payload manifest digest
+and every listed file/symlink/directory, and in production requires
+`dpkg-query` status `install ok installed`; a half-installed or corrupted
+runtime is rejected before activation.
 
 ## 9. Target userspace verification
 
@@ -304,11 +324,16 @@ a MAC and an IP); the retained native-FRR research evidence covers MAC-only
 origination.  These are recorded limitations, not passes.
 
 The manifest's `qualified-capabilities` value is the package capability
-inventory, not a fresh physical qualification.  In particular
-`zebra-evpn-fdb` and `type-2` refer to the retained research/physical
-evidence and to the type 2 MAC/IP NLRI exercised here; package-level FDB
-programming, MAC-only origination and forwarding were not exercised in this
-phase and remain IX-D gates.
+inventory, not a fresh physical qualification.  It lists only
+`mgmtd-frontend`, `zebra-zapi`, `zebra-backend-registration`,
+`bgp-l2vpn-evpn-session`, `evpn-type-2-mac-ip`, `evpn-type-3`,
+`vtysh-management` and `alignment-regression`.  `zebra-evpn-fdb-package-level`,
+`bgp-ipv6-unicast-route-exchange`, `evpn-type-2-mac-only`, L3VNI/IRB/type 5,
+multihoming, offload and MAC Mobility sequence processing are in
+`unqualified-capabilities`; FDB programming and forwarding remain IX-D
+gates.  The manifest also records `supported-mode=coherent-mgmtd` and
+`no-mgmtd-fallback=forbidden`; the no-mgmtd execution used only as a QEMU
+workaround is not a supported consumer mode.
 
 The alignment regression from patch 0002 is executed against the packaged
 `libfrr`; the test covers aligned and misaligned append points, every
