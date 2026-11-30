@@ -99,9 +99,10 @@ DEB="edgeos-evpn_${VERSION}_all.deb"
 [ -f "$OUTPUT_DIR/$DEB" ] || fail "expected package not produced: $OUTPUT_DIR/$DEB"
 (
     cd "$OUTPUT_DIR"
-    sha256sum -- "$DEB" >SHA256SUMS
-    for f in edgeos-evpn_"${VERSION}"_all.buildinfo edgeos-evpn_"${VERSION}"_all.changes; do
-        [ -f "$f" ] && sha256sum -- "$f" >>SHA256SUMS
+    : >SHA256SUMS
+    for f in "$DEB" edgeos-evpn_"${VERSION}"_*.buildinfo edgeos-evpn_"${VERSION}"_*.changes; do
+        [ -f "$f" ] || continue
+        sha256sum -- "$f" >>SHA256SUMS
     done
 )
 
