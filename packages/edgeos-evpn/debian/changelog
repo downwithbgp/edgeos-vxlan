@@ -1,3 +1,20 @@
+edgeos-evpn (0.5.0+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Remove the unnecessary auxiliary IPv6 unicast address family and generate
+    an EVPN-only BGP configuration; assert the EVPN-only form in the reference
+    laboratories.
+  * Require a schema-2 tenant-bridge preservation record bound to live
+    platform, firmware, kernel, bridge-engine, config-engine, procedure and
+    evidence identities; reject schema 1 and malformed, duplicate or unsafe
+    records.
+  * Harden partial-failure compensation: inventory the host veth immediately,
+    clean up partial macvlan state, separate the restore window from the
+    absolute deadline, and report failed compensation accurately.
+  * Add deterministic fault-injection, runtime-hold lifetime and two-VNI
+    reference tests and evidence.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Mon, 30 Nov 2026 22:00:00 +0000
+
 edgeos-evpn (0.4.0+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Phase IX-C native EdgeOS EVPN application: `protocols evpn` templates,
