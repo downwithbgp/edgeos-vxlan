@@ -5,7 +5,7 @@ This is not a physical/hardware qualification and not a release candidate.
 **Baseline:** `origin/main` `98e74d3c71a41e1bd00ca5f849d0160b8e237613`; accepted IX-B head
 `cdc6315deb0050de8de02b9683c82a74667f4e5e` is an ancestor.
 **Branch:** `feat/native-edgeos-evpn`.
-**Product package:** `edgeos-evpn` `0.4.0+edgeos3.0.1.e50`, Architecture `all`.
+**Product package:** `edgeos-evpn` `0.5.0+edgeos3.0.1.e50`, Architecture `all`.
 **Runtime:** `edgeos-frr-runtime` `10.7.1+edgeos3.0.1.e50-1`, artifact SHA-256
 `a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de`.
 **Static dependency:** `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`; the static source and payload are
@@ -38,12 +38,12 @@ workflows are untouched. EVPN is an additive optional package.
 | Item | Value |
 |---|---|
 | Package | `edgeos-evpn` |
-| Version | `0.4.0+edgeos3.0.1.e50` |
+| Version | `0.5.0+edgeos3.0.1.e50` |
 | Architecture | `all` |
 | Depends | `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`, `edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1)`, `vyatta-cfg-system`, `perl`, `iproute2`, `procps`, `util-linux`, `systemd`, `coreutils` |
-| Compressed size | 44,322 bytes |
-| Installed size | 253 KiB |
-| SHA-256 | `a74ac3ff1011c5cb0a9a6859766e5c77d04a67a5dfc38e18cccffcc36b83bf3b` |
+| Compressed size | 47,584 bytes |
+| Installed size | 266 KiB |
+| SHA-256 | `520aca929c75309b44941c02590600e1a350855d13c800f250cfda24d8964c3b` |
 
 The EVPN package is a separate source subtree so the static canonical build, its metadata validator,
 SBOM/release policy and publication workflows are not changed by IX-C. The exact static pin is the
@@ -190,16 +190,16 @@ unqualified activation is visible.
 | Test | Result | Evidence |
 |---|---|---|
 | Off-device suite | **PASS** 598 checks (447 static + 151 EVPN) | `test/run.sh`, `packages/edgeos-evpn/test/run.sh` |
-| Package build/metadata/confinement | **PASS** | `unit-package.sh` 34 checks; package SHA `a74ac3ff…` |
+| Package build/metadata/confinement | **PASS** | `unit-package.sh` 38 checks; package SHA `520aca92…` |
 | Two clean builds | **PASS** byte-identical | `package-and-reproducibility.txt` |
-| Two-site native-reference EVPN | **PASS** 9/9 | `two-site-integration.txt` |
-| Three-site + external RR | **PASS** 13/13 | `three-site-rr-integration.txt` |
+| Two-site native-reference EVPN | **PASS** 19/19 | `two-site-integration.txt` |
+| Three-site + external RR | **PASS** 31/31 | `three-site-rr-integration.txt` |
 | Type 2 MAC/MAC-IP and type 3 IMET | **PASS** (N6-R) | remote MACs, `flood: HER`, `extern_learn` FDB |
 | Tenant IPv6 forwarding | **PASS** (N6-R) A↔B, A↔C, B↔C | ping 0% loss |
 | Explicit RD/RT | **PASS** configuration/live RT 65010:5001 | generated config, routes |
 | IPv6-only underlay/BGP | **PASS** (N6-R) no IPv4 transport used | topology |
 | Multiple L2VNI isolation | **PARTIAL** two-VNI isolation/withdrawal/FDB recovery PASS; individual VNI removal/compensation FAILS and loses VNI 5001 | `multi-vni-isolation.txt` |
-| Failure injection | **PARTIAL** configuration/runtime/auth/ownership/package PASS; daemon/namespace/guard/supervisor faults not executed | `failure-injection-and-coexistence.txt` |
+| Failure injection | **PARTIAL** 13/14: namespace/partial-veth/VXLAN/bridge/rollback/VIII-B/runtime/package-marker/disable/zebra PASS; concurrent-apply diagnostic FAIL; expiry/controller-kill/daemon-restart-exhaustion/supervisor faults not executed | `failure-injection-and-coexistence.txt` |
 | Static VXLAN regression/coexistence | **PASS** no static diff; 447 static checks green | `failure-injection-and-coexistence.txt` |
 | Packaged-MIPS runtime dataplane | **— / BLOCKED** no retained target rootfs; QEMU netlink limitation retained | qualification summary |
 | Four-package target dpkg transaction | **— / BLOCKED** no target rootfs | qualification summary |
@@ -207,8 +207,8 @@ unqualified activation is visible.
 | Tenant-bridge preservation | **BLOCKED** | gate marker; IX-D |
 | Physical install/upgrade/reboot/resource | **— / NOT EXECUTED** IX-D, not authorized | qualification summary |
 
-Resource accounting: EVPN 44,322 bytes/253 KiB installed; runtime 5,051,256 bytes/17,632 KiB;
-exact static v0.3.1 36,276+32,438 bytes/182+79 KiB; combined about 4.92 MiB compressed and
+Resource accounting: EVPN 47,584 bytes/266 KiB installed; runtime 5,051,256 bytes/17,632 KiB;
+exact static v0.3.1 36,276+32,438 bytes/182+79 KiB; combined about 4.93 MiB compressed and
 17.7 MiB installed. Native-reference container RSS is not an ER-X resource result. The provisional
 guard thresholds are monitoring/termination guards, not hard memory containment.
 

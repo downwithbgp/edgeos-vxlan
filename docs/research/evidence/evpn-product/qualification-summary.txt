@@ -5,7 +5,7 @@ Date: 2026-11-30
 Repository baseline: origin/main 98e74d3c71a41e1bd00ca5f849d0160b8e237613
 Accepted IX-B head cdc6315deb0050de8de02b9683c82a74667f4e5e is an ancestor.
 Implementation branch: feat/native-edgeos-evpn
-Product package: edgeos-evpn 0.4.0+edgeos3.0.1.e50 (Architecture: all)
+Product package: edgeos-evpn 0.5.0+edgeos3.0.1.e50 (Architecture: all)
 Runtime dependency: edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
                     SHA-256 a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
 Static dependency: edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50); static source unchanged.
@@ -15,7 +15,7 @@ Dispositions
 PASS  Off-device suite: 598 checks (447 unchanged static + 151 EVPN).
 PASS  edgeos-evpn package build and metadata; Architecture all; exact dependencies.
 PASS  Two independent clean package builds, byte-identical:
-      a74ac3ff1011c5cb0a9a6859766e5c77d04a67a5dfc38e18cccffcc36b83bf3b
+      520aca929c75309b44941c02590600e1a350855d13c800f250cfda24d8964c3b
 PASS  Two-site native-reference EVPN: BGP EVPN Established, type 2 remote MACs,
       extern_learn FDB, tenant A->B IPv6 forwarding 0% loss, second-apply lock
       acquisition and IPv6-unicast-negativity (19/19 checks).
@@ -52,9 +52,15 @@ PARTIAL  Multiple L2VNI: two simultaneous VNIs, distinct bridges/RDs/RTs,
          "EVPN reconciliation failed", the compensating last-good validation
          rejected the removed tenant bridge, and site A lost VNI 5001. See
          multi-vni-isolation.txt. This is a blocking pre-integration item.
-PARTIAL  Failure injection covers configuration, runtime identity, authorization,
-         ownership and package removal; daemon/namespace/guard/supervisor
-         fault injection remains NOT EXECUTED (see failure record).
+PARTIAL  Fault matrix: 13/14. Namespace creation, partial veth, partial VXLAN,
+         bridge attachment, failed rollback (failed/revoked, not restored),
+         VIII-B killed-watchdog rejection, namespace disappearance repair,
+         corrupted runtime, incompatible runtime profile, package marker,
+         degraded disablement and zebra restart PASS. Concurrent duplicate
+         apply returned rc=1 without a diagnostic, so it is not a lock pass.
+         Watchdog expiry during mutation, controller termination, stale
+         takeover, MGMTd/bgpd termination, restart exhaustion and supervisor
+         termination with surviving children remain not executed.
 BLOCKED  EdgeOS tenant-bridge veth-preservation gate: the schema-2 validator
          and fixtures are implemented, but no retained EdgeOS rootfs or vendor
          interfaces bridge apply implementation was available on this host to

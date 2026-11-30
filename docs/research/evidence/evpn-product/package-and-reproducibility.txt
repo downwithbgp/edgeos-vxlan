@@ -2,10 +2,10 @@ Package and reproducibility evidence
 ====================================
 
 EdgeOS EVPN package
-  Path:      edgeos-evpn_0.4.0+edgeos3.0.1.e50_all.deb
-  SHA-256:   a74ac3ff1011c5cb0a9a6859766e5c77d04a67a5dfc38e18cccffcc36b83bf3b
-  Size:      44,322 bytes compressed
-  Installed: 253 KiB
+  Path:      edgeos-evpn_0.5.0+edgeos3.0.1.e50_all.deb
+  SHA-256:   520aca929c75309b44941c02590600e1a350855d13c800f250cfda24d8964c3b
+  Size:      47,584 bytes compressed
+  Installed: 266 KiB
   Depends:   edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50),
              edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
              vyatta-cfg-system, perl, iproute2, procps, util-linux, systemd, coreutils
@@ -46,13 +46,16 @@ Reproducibility procedure
   The script archives packages/edgeos-evpn from the commit, normalizes source
   and staging mtimes to the changelog timestamp, sets SOURCE_DATE_EPOCH and
   builds with dpkg-buildpackage -us -uc -b.
-  Build A and Build B were run from the same committed source tree in separate
-  empty output directories.
+  Build A and Build B were run from the same committed source tree
+  (8173b2dfa8081909c5dd1e91a1d555ac97f79b2f) in separate empty output
+  directories.
   Both .deb files are byte-identical:
-  a74ac3ff1011c5cb0a9a6859766e5c77d04a67a5dfc38e18cccffcc36b83bf3b
+  520aca929c75309b44941c02590600e1a350855d13c800f250cfda24d8964c3b
 
 Notes
   The buildinfo/changes host architecture is amd64; the binary package is
   Architecture: all. The package payload is architecture-independent.
   The pre-MAC-fix package (3d302c08...) is superseded and is not the final
   artifact.
+  The pre-closure 0.4.0 package (a74ac3ff...) is also superseded by the 0.5.0
+  final and is retained only in IXD-CAND-20261130-01.

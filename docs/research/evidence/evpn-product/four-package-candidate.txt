@@ -1,0 +1,92 @@
+Four-package IX-D candidate
+===========================
+
+Date: 2026-11-30
+Final candidate: `IXD-CAND-20261130-02` (local, unpublished)
+Pre-closure candidate: `IXD-CAND-20261130-01` (superseded by `-02`)
+Directories (outside the repository):
+  `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261130-01/`
+  `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261130-02/`
+
+No artifact is published. The candidate identity distinguishes the two local
+builds; `-01` is retained for comparison and must not be used for IX-D.
+
+Final package set (`-02`)
+-------------------------
+1. `edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb`
+   Version `0.3.1+edgeos3.0.1.e50`; Architecture `mipsel`;
+   Installed-Size 79 KiB; 32,438 bytes.
+   SHA-256 `bf030dccd950d28aa97e7363707652986328a88b6e9108ca7cf584a7ba729bb4`.
+   Source: `main` commit `239d59f8332d06bb293f2c321ce2e73f7a6d2341`;
+   build identity `4d32840074b81ffb35f276c9bc1de823c7268068cac979a9b1091f798be5ac69`.
+
+2. `edgeos-vxlan_0.3.1+edgeos3.0.1.e50_all.deb`
+   Version `0.3.1+edgeos3.0.1.e50`; Architecture `all`;
+   Installed-Size 182 KiB; 36,276 bytes.
+   SHA-256 `448902a9ce9d8aca30f6fb1d0a013eef42801d69d3c417b73515ee4ad0f78662`.
+   Depends: `edgeos-vxlan-kmod (= 0.3.1+edgeos3.0.1.e50)`,
+   `vyatta-cfg-system`,
+   `vyatta-cfg-firewall (= 1:0.14.14+t5862406.er.3.0.1.5fd48fe)`,
+   `iptables`,
+   `libvyatta-cfg1 (= 1:1.0.18+t5862406.er.3.0.1.ef8cbcb)`.
+   Source and build identity as above.
+
+3. `edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb`
+   Version `10.7.1+edgeos3.0.1.e50-1`; Architecture `mipsel`;
+   Installed-Size 17,632 KiB; 5,051,256 bytes.
+   SHA-256 `a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de`.
+   Source: `0ef5ba6d52775c474e3fb373b228d24554aea67d`;
+   build identity `sha256:0bfc9d170bff16a03bf07a707c6042515f520d6229dc62969e2a46990234b486`.
+
+4. `edgeos-evpn_0.5.0+edgeos3.0.1.e50_all.deb`
+   Version `0.5.0+edgeos3.0.1.e50`; Architecture `all`;
+   Installed-Size 266 KiB; 47,584 bytes.
+   SHA-256 `520aca929c75309b44941c02590600e1a350855d13c800f250cfda24d8964c3b`.
+   Depends: `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`,
+   `edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1)`,
+   `vyatta-cfg-system`, `perl`, `iproute2`, `procps`, `util-linux`,
+   `systemd`, `coreutils`.
+   Source: `8173b2dfa8081909c5dd1e91a1d555ac97f79b2f`;
+   two independent clean builds from that commit are byte-identical.
+
+Dependency closure
+------------------
+`edgeos-evpn` -> `edgeos-vxlan (= 0.3.1)`
+               -> `edgeos-vxlan-kmod (= 0.3.1)`;
+`edgeos-evpn` -> `edgeos-frr-runtime (= 10.7.1)`;
+vendor dependencies as listed above. The v0.3.0 static artifacts are not the
+dependency-compatible set and are not used.
+
+Combined footprint (`-02`)
+--------------------------
+Compressed: 5,167,554 bytes (about 4.93 MiB).
+Installed: 18,159 KiB (about 17.7 MiB).
+These are package footprints, not target process RSS.
+
+Pre-closure candidate (`-01`, superseded)
+-----------------------------------------
+Same static and runtime packages; EVPN
+`edgeos-evpn_0.4.0+edgeos3.0.1.e50_all.deb`, 44,322 bytes, 253 KiB installed,
+SHA-256 `a74ac3ff1011c5cb0a9a6859766e5c77d04a67a5dfc38e18cccffcc36b83bf3b`,
+source `9beb471`. Combined 5,164,292 bytes / 18,146 KiB. `-02` supersedes
+`-01` because the 0.5.0 source changed the EVPN payload (EVPN-only BGP, schema-2
+gate, compensation hardening) and adds the closure tests. `-01` is not a
+usable IX-D candidate.
+
+Corresponding-source references
+-------------------------------
+- Static packagcs: `main` commit `239d59f...`; the source is the repository's
+  static subtree and the release-candidate record in
+  `docs/release-candidate-ipv6-qualification.md`.
+- Runtime: source `0ef5ba6d...`; the corresponding-source archive and
+  provenance are in the retained IX-B runtime build/evidence records.
+- EVPN: commit `8173b2d...`; `scripts/build-edgeos-evpn.sh` archives
+  `packages/edgeos-evpn`, normalizes mtimes, sets `SOURCE_DATE_EPOCH` from the
+  changelog and runs `dpkg-buildpackage -us -uc -b`. The two build directories
+  and their `.buildinfo`/`.changes` are retained locally.
+
+No publication
+--------------
+These are local, unpublished artifacts. They are not a release, a tag or a
+publication authorization. The physical four-package dpkg transaction remains
+IX-D2.

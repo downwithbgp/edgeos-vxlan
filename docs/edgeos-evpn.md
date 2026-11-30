@@ -5,7 +5,7 @@ physically qualified and not release-ready. The implementation record and eviden
 [`architecture/evpn-implementation.md`](architecture/evpn-implementation.md).
 **Supported platform:** Ubiquiti EdgeRouter X (`ER-e50`), EdgeOS 3.0.1 build 5862409, Linux
 `4.14.54-UBNT`, `mipsel`.
-**Package:** `edgeos-evpn 0.4.0+edgeos3.0.1.e50` (Architecture `all`), depending on the exact
+**Package:** `edgeos-evpn 0.5.0+edgeos3.0.1.e50` (Architecture `all`), depending on the exact
 qualified `edgeos-frr-runtime 10.7.1+edgeos3.0.1.e50-1` and the existing
 `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`.
 
