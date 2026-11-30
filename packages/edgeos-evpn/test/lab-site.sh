@@ -133,14 +133,14 @@ case "$1" in
                     --expect-version 10.7.1+edgeos3.0.1.e50-1 \
                     --expect-profile er-x-edgeos3.0.1-4.14.54-UBNT-mipsel \
                     -- /workspace/packages/edgeos-evpn/src/evpn-instance-run \
-                    >"$LAB/hold.log" 2>&1 </dev/null &
+                    >"$LAB/hold.log" 2>&1 </dev/null 9>&- 8>&- &
                 echo $! >"$LAB/instance.pid"
                 exit 0
                 ;;
             edgeos-evpn-guard@*.service)
                 inst=${unit#edgeos-evpn-guard@}; inst=${inst%.service}
                 setsid /workspace/packages/edgeos-evpn/src/evpn-guard "$inst" \
-                    >"$LAB/guard.log" 2>&1 </dev/null &
+                    >"$LAB/guard.log" 2>&1 </dev/null 9>&- 8>&- &
                 echo $! >"$LAB/guard.pid"
                 exit 0
                 ;;
@@ -265,7 +265,25 @@ export EVPN_ADDR="$REPO/packages/edgeos-evpn/src/evpn-addr"
 export EVPN_LIBEXEC_DIR="$REPO/packages/edgeos-evpn/src"
 export EVPN_BRIDGE_GATE_FILE="$LAB/gate"
 
-"$REPO/packages/edgeos-evpn/src/evpn-reconcile" apply evpn0 >"$LAB/apply.log" 2>&1
+# Reusable apply wrapper so a later `docker exec` sees the same fixture
+# environment as the initial lab apply.  The production `apply` path is used.
+cat >"$LAB/apply" <<EOF
+#!/bin/sh
+export EVPN_TEST_MODE=1
+export EVPN_CLI_API='$EVPN_CLI_API'
+export EVPN_SYSTEMCTL='$EVPN_SYSTEMCTL'
+export EVPN_STATE_ROOT='$EVPN_STATE_ROOT'
+export EVPN_RUNTIME_CURRENT='$EVPN_RUNTIME_CURRENT'
+export EVPN_PACKAGE_VERSION_OVERRIDE='$EVPN_PACKAGE_VERSION_OVERRIDE'
+export EVPN_MTU_LIMIT='$EVPN_MTU_LIMIT'
+export EVPN_ADDR='$EVPN_ADDR'
+export EVPN_LIBEXEC_DIR='$EVPN_LIBEXEC_DIR'
+export EVPN_BRIDGE_GATE_FILE='$EVPN_BRIDGE_GATE_FILE'
+exec "$REPO/packages/edgeos-evpn/src/evpn-reconcile" apply evpn0
+EOF
+chmod 0755 "$LAB/apply"
+
+"$LAB/apply" >"$LAB/apply.log" 2>&1
 rc=$?
 echo "$rc" >"$LAB/apply.rc"
 echo "=== $SITE_NAME apply rc=$rc ==="

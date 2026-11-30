@@ -1,0 +1,71 @@
+IPv6 unicast address-family finding
+==================================
+
+Date: 2026-11-30
+Runtime: native FRR 10.7.1 (the qualified IX-B build, not the packaged MIPS
+runtime).
+Topology: two isolated containers on an IPv6 Docker network, iBGP AS 65010,
+neighbors on the same /64, `update-source eth0`.
+
+Minimal configuration A (EVPN only):
+
+    router bgp 65010
+     bgp router-id 10.0.0.1
+     no bgp default ipv4-unicast
+     no bgp ebgp-requires-policy
+     neighbor 2001:db8:9b:<seg>::11 remote-as 65010
+     neighbor 2001:db8:9b:<seg>::11 update-source eth0
+     address-family l2vpn evpn
+      advertise-all-vni
+      neighbor 2001:db8:9b:<seg>::11 activate
+     exit-address-family
+
+Minimal configuration B (EVPN plus an empty IPv6 unicast AF):
+
+    ... the same router and EVPN AF ...
+     address-family ipv6 unicast
+      neighbor 2001:db8:9b:<seg>::11 activate
+     exit-address-family
+
+Observed
+--------
+`bgpd -C`: A and B both abort in `bgp_keepalives_off()` with
+`assertion (fpt->running) failed` (exit 134). The assertion is a dry-run
+configuration-parser artifact (it is also recorded as a nondeterministic
+dry-run event in `docs/research/evpn-physical-erx.md`); it does not prove that
+the IPv6 unicast AF is operationally required.
+
+Full `mgmtd`/`zebra`/`bgpd` startup: A and B both establish the BGP session.
+`show bgp l2vpn evpn summary` reports the peer as Established with
+`State/PfxRcd 0` in the EVPN-only variant.
+
+EVPN-only A (`show bgp neighbor <peer> json`):
+- `"addressFamiliesByPeer":"none"`;
+- `addressFamilyInfo` contains only `l2vpnEvpn`;
+- no `ipv6Unicast` key;
+- `show bgp ipv6 unicast summary` reports
+  `% No BGP neighbors found in VRF default`.
+
+Product reference labs (EVPN-only generator)
+--------------------------------------------
+Two-site native-reference lab: 19/19 PASS. In addition to the EVPN session,
+VNI, remote type-2 MAC, `extern_learn` FDB and tenant forwarding checks, both
+sites assert:
+- no `address-family ipv6 unicast` in the generated `bgpd.conf`;
+- no IPv6 unicast BGP neighbor;
+- no negotiated IPv6 unicast AF with the peer;
+- no `proto bgp` route in the `evpn0` IPv6 table;
+- a second `apply` acquires the instance lock (inherited-lock negative test).
+
+Three-site/RR native-reference lab: 31/31 PASS. The external RR fixture is
+also EVPN-only; all three sites and the RR pass the same four AF-negative
+checks, and all three tenant-pair forwardings pass.
+
+Conclusion
+----------
+The auxiliary IPv6 unicast AF was unnecessary. It has been removed from the
+generated configuration and from the RR test fixture. The product negotiates
+only L2VPN EVPN and does not receive, select, install or advertise IPv6
+unicast routes. The `bgpd -C` assertion remains a known dry-run parser
+limitation; the reduced syntax check plus supervised startup is the activation
+gate, and the reference labs exercise the shipped EVPN-only form end to end.

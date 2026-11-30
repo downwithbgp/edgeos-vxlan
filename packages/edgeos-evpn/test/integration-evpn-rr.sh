@@ -121,6 +121,19 @@ for n in rr-a-$$ rr-b-$$ rr-c-$$; do
 done
 ok "all three reconcilers committed"
 
+for n in rr-a-$$ rr-b-$$ rr-c-$$; do
+    docker exec "$n" sh -c \
+        '/tmp/lab/apply > /tmp/lab/apply2.log 2>&1; echo $? > /tmp/lab/apply2.rc' ||
+        true
+    rc=$(docker exec "$n" sh -c 'cat /tmp/lab/apply2.rc 2>/dev/null' 2>/dev/null || true)
+    if [ "$rc" = 0 ]; then
+        ok "$n second apply acquired the instance lock"
+    else
+        bad "$n second apply failed (rc=${rc:-missing})"
+        docker exec "$n" sh -c 'tail -20 /tmp/lab/apply2.log 2>/dev/null' >&2 || true
+    fi
+done
+
 wait_bgp() {
     local out peers
     for _ in $(seq 1 90); do
@@ -150,6 +163,63 @@ for n in rr-a-$$ rr-b-$$ rr-c-$$; do
         note "$n remote VTEP count is $count"
     fi
 done
+
+# The auxiliary IPv6 unicast AF must be absent from every shipped config and
+# from the RR fixture, and must not appear in the negotiated capabilities or
+# the namespace IPv6 routing table.
+af_absent_site() {
+    local name=$1 config summary neighbor routes
+    config=$(docker exec "$name" sh -c \
+        'cat /tmp/lab/state/evpn0/frr/bgpd.conf' 2>/dev/null || true)
+    if grep -q 'address-family ipv6 unicast' <<<"$config"; then
+        bad "$name generated an IPv6 unicast address family"
+    else
+        ok "$name generated no IPv6 unicast address family"
+    fi
+    summary=$(site_vty "$name" 'show bgp ipv6 unicast summary')
+    if grep -q 'No BGP neighbors found' <<<"$summary"; then
+        ok "$name has no IPv6 unicast BGP neighbor"
+    else
+        bad "$name has an IPv6 unicast BGP neighbor"
+    fi
+    neighbor=$(site_vty "$name" 'show bgp neighbor 2001:db8:10::254 json')
+    if grep -Eq '"addressFamiliesByPeer"[[:space:]]*:[[:space:]]*"none"' <<<"$neighbor" &&
+        ! grep -q '"ipv6Unicast"' <<<"$neighbor"; then
+        ok "$name negotiated only L2VPN EVPN with the RR"
+    else
+        bad "$name negotiated an unexpected address family with the RR"
+    fi
+    routes=$(docker exec "$name" sh -c \
+        'ip netns exec evpn0 ip -6 route show' 2>/dev/null || true)
+    if grep -q 'proto bgp' <<<"$routes"; then
+        bad "$name has an IPv6 BGP-learned route"
+    else
+        ok "$name has no IPv6 BGP-learned route"
+    fi
+}
+for n in rr-a-$$ rr-b-$$ rr-c-$$; do
+    af_absent_site "$n"
+done
+
+rr_config=$(docker exec rr-rr-$$ sh -c 'cat /tmp/rr/bgpd.conf' 2>/dev/null || true)
+if grep -q 'address-family ipv6 unicast' <<<"$rr_config"; then
+    bad "RR fixture generated an IPv6 unicast address family"
+else
+    ok "RR fixture generated no IPv6 unicast address family"
+fi
+rr_summary=$(rr_vty 'show bgp ipv6 unicast summary')
+if grep -q 'No BGP neighbors found' <<<"$rr_summary"; then
+    ok "RR has no IPv6 unicast BGP neighbor"
+else
+    bad "RR has an IPv6 unicast BGP neighbor"
+fi
+rr_neighbor=$(rr_vty 'show bgp neighbor 2001:db8:10::1 json')
+if grep -Eq '"addressFamiliesByPeer"[[:space:]]*:[[:space:]]*"none"' <<<"$rr_neighbor" &&
+    ! grep -q '"ipv6Unicast"' <<<"$rr_neighbor"; then
+    ok "RR negotiated only L2VPN EVPN with site A"
+else
+    bad "RR negotiated an unexpected address family with site A"
+fi
 
 sleep 5
 ping_pair() {

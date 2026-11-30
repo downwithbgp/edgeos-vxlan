@@ -142,6 +142,25 @@ wait_apply "$NAME_A" || { printf 'FAIL: site A apply did not succeed\n'; cleanup
 wait_apply "$NAME_B" || { printf 'FAIL: site B apply did not succeed\n'; cleanup; exit 1; }
 ok "both reconcilers committed the owned topology"
 
+# A second apply must acquire the instance lock.  A long-lived supervisor
+# helper that inherited the reconciler's lock descriptor would fail here with
+# a wrong-reason lock error; the production systemd path does not inherit it.
+second_apply() {
+    local name=$1 site=$2 rc
+    docker exec "$name" sh -c \
+        '/tmp/lab/apply > /tmp/lab/apply2.log 2>&1; echo $? > /tmp/lab/apply2.rc' ||
+        true
+    rc=$(docker exec "$name" sh -c 'cat /tmp/lab/apply2.rc 2>/dev/null' 2>/dev/null || true)
+    if [ "$rc" = 0 ]; then
+        ok "site $site second apply acquired the instance lock"
+    else
+        bad "site $site second apply failed (rc=${rc:-missing})"
+        docker exec "$name" sh -c 'tail -20 /tmp/lab/apply2.log 2>/dev/null' >&2 || true
+    fi
+}
+second_apply "$NAME_A" A
+second_apply "$NAME_B" B
+
 wait_bgp() {
     local out
     for _ in $(seq 1 90); do
@@ -160,6 +179,42 @@ else
     bad "IPv6 BGP EVPN session did not establish"
     vty "$NAME_A" 'show bgp l2vpn evpn summary' >&2 || true
 fi
+
+# The product must not generate or negotiate the auxiliary IPv6 unicast AF.
+# Assert the config, the negotiated capability set, the AF summary and the
+# namespace routing table; a config-only grep would not catch an implicit AF.
+af_absent() {
+    local site=$1 name=$2 peer=$3 config summary neighbor routes
+    config=$(docker exec "$name" sh -c \
+        'cat /tmp/lab/state/evpn0/frr/bgpd.conf' 2>/dev/null || true)
+    if grep -q 'address-family ipv6 unicast' <<<"$config"; then
+        bad "site $site generated an IPv6 unicast address family"
+    else
+        ok "site $site generated no IPv6 unicast address family"
+    fi
+    summary=$(vty "$name" 'show bgp ipv6 unicast summary')
+    if grep -q 'No BGP neighbors found' <<<"$summary"; then
+        ok "site $site has no IPv6 unicast BGP neighbor"
+    else
+        bad "site $site has an IPv6 unicast BGP neighbor"
+    fi
+    neighbor=$(vty "$name" "show bgp neighbor $peer json")
+    if grep -Eq '"addressFamiliesByPeer"[[:space:]]*:[[:space:]]*"none"' <<<"$neighbor" &&
+        ! grep -q '"ipv6Unicast"' <<<"$neighbor"; then
+        ok "site $site negotiated only L2VPN EVPN with $peer"
+    else
+        bad "site $site negotiated an unexpected address family with $peer"
+    fi
+    routes=$(docker exec "$name" sh -c \
+        'ip netns exec evpn0 ip -6 route show' 2>/dev/null || true)
+    if grep -q 'proto bgp' <<<"$routes"; then
+        bad "site $site has an IPv6 BGP-learned route"
+    else
+        ok "site $site has no IPv6 BGP-learned route"
+    fi
+}
+af_absent A "$NAME_A" 2001:db8:10::2
+af_absent B "$NAME_B" 2001:db8:10::1
 
 for site in A B; do
     name=$([ "$site" = A ] && echo "$NAME_A" || echo "$NAME_B")

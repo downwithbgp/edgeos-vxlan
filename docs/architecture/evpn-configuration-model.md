@@ -4,9 +4,9 @@
 **Implementation status:** implemented in `packages/edgeos-evpn` and off-device qualified in the
 scope recorded in [`evpn-implementation.md`](evpn-implementation.md). The grammar below is the
 implemented v1 schema. The generated FRR mapping was clarified by actual FRR 10.7.1 behavior:
-`update-source` uses the VTEP interface (`evpn0-u`), and an empty IPv6 unicast AF with neighbor
-activation is generated for peer keepalive initialization; `bgpd -C` has a known assertion fallback
-recorded in the implementation record.
+`update-source` uses the VTEP interface (`evpn0-u`). No auxiliary IPv6 unicast AF is generated: the
+EVPN AF alone establishes the session, so the product never negotiates or installs IPv6 unicast
+routes. `bgpd -C` has a known dry-run assertion fallback recorded in the implementation record.
 **Scope:** native EdgeOS configuration grammar, validation rules, generated FRR configuration,
 operational commands and four complete examples. Package and lifecycle decisions are in
 [`ADR-native-evpn-integration.md`](ADR-native-evpn-integration.md) and
@@ -208,10 +208,6 @@ router bgp 65010
  neighbor 2001:db8:10::2 remote-as 65010
  neighbor 2001:db8:10::2 update-source evpn0-u
  !
- address-family ipv6 unicast
-  neighbor 2001:db8:10::2 activate
- exit-address-family
- !
  address-family l2vpn evpn
   advertise-all-vni
   neighbor 2001:db8:10::2 activate
@@ -240,7 +236,7 @@ Mapping rules:
 | — | `no bgp default ipv4-unicast` | No IPv4 unicast AF is configured. |
 | — | `no bgp ebgp-requires-policy` | v1 has no BGP import/export policy engine. This is a documented limitation, not a recommendation. |
 | — | `bgp log-neighbor-changes` | Operational visibility. |
-| — | empty `address-family ipv6 unicast` with neighbor activation; no `network`, `redistribute` or policy | Required by FRR 10.7.1 peer keepalive initialization in the qualified research configuration. It carries no product unicast routing policy; underlay peers must not advertise IPv6 unicast routes. |
+| — | no auxiliary IPv6 unicast AF | The EVPN AF alone establishes the session; the product never negotiates, receives or advertises IPv6 unicast routes. The underlay should still be isolated or independently protected. |
 
 FRR 10.7.1 supports the per-VNI `vni`, `rd` and repeatable `route-target import/export` commands
 under `address-family l2vpn evpn`; this was verified against the pinned source (`I`,

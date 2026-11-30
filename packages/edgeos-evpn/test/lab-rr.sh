@@ -36,11 +36,6 @@ EOF
         printf ' neighbor %s remote-as 65010\n' "$p"
         printf ' neighbor %s update-source eth0.10\n' "$p"
     done
-    printf ' !\n address-family ipv6 unicast\n'
-    for p in $RR_PEERS; do
-        printf '  neighbor %s activate\n' "$p"
-    done
-    printf ' exit-address-family\n'
     printf ' !\n address-family l2vpn evpn\n'
     for p in $RR_PEERS; do
         printf '  neighbor %s activate\n' "$p"

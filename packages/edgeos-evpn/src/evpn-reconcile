@@ -551,16 +551,14 @@ evpn_frr_generate() {
             printf ' neighbor %s update-source %s\n' "$n" "$EVPN_MACVLAN"
         done
         printf ' !\n'
-        # FRR 10.7.1 requires the peer to be active in an address family while
-        # the keepalive thread is initialised.  The qualified research config
-        # uses an empty IPv6 unicast AF for this; it carries no network,
-        # redistribute or policy statement.
-        printf ' address-family ipv6 unicast\n'
-        for n in "${sorted_neighbors[@]}"; do
-            printf '  neighbor %s activate\n' "$n"
-        done
-        printf ' exit-address-family\n'
-        printf ' !\n'
+        # The EVPN address family alone is sufficient for operational BGP
+        # sessions.  FRR 10.7.1's `bgpd -C` dry-run parser asserts in
+        # bgp_keepalives_off() while parsing a neighbor activation (including
+        # the EVPN activation); that is a configuration-check artifact, not an
+        # operational requirement.  Full daemon startup plus the supervised
+        # readiness gate is the activation check.  No auxiliary IPv6 unicast
+        # AF is generated, so the product never negotiates, receives or
+        # advertises IPv6 unicast routes.
         printf ' address-family l2vpn evpn\n'
         printf '  advertise-all-vni\n'
         for n in "${sorted_neighbors[@]}"; do
@@ -611,6 +609,7 @@ evpn_frr_validate() {
     fi
     if out=$("$bgpd" -C -N "$EVPN_INSTANCE" -f "$EVPN_FRR_DIR/bgpd.conf.tmp" 2>&1); then
         EVPN_FRR_CHECK=full
+        evpn_diag "bgpd configuration check: full"
         return 0
     fi
     # FRR 10.7.1 aborts in bgpd -C when an EVPN neighbor activation is parsed

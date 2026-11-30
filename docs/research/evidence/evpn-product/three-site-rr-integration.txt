@@ -18,10 +18,13 @@ Command
   REQUIRE_NETNS_TEST=1 EVPN_RUNTIME_DEB=<qualified .deb> \
     packages/edgeos-evpn/test/integration-evpn-rr.sh --evidence-dir <dir>
 
-Results (13/13 PASS)
+Results (31/31 PASS)
   PASS qualified runtime artifact identity
   PASS external RR and three site containers started
   PASS all three reconcilers committed
+  PASS rr-a second apply acquired the instance lock
+  PASS rr-b second apply acquired the instance lock
+  PASS rr-c second apply acquired the instance lock
   PASS RR has three established EVPN sessions
   PASS rr-a reports VNI 5001
   PASS rr-a reports multiple remote VTEPs
@@ -29,6 +32,21 @@ Results (13/13 PASS)
   PASS rr-b reports multiple remote VTEPs
   PASS rr-c reports VNI 5001
   PASS rr-c reports multiple remote VTEPs
+  PASS rr-a generated no IPv6 unicast address family
+  PASS rr-a has no IPv6 unicast BGP neighbor
+  PASS rr-a negotiated only L2VPN EVPN with the RR
+  PASS rr-a has no IPv6 BGP-learned route
+  PASS rr-b generated no IPv6 unicast address family
+  PASS rr-b has no IPv6 unicast BGP neighbor
+  PASS rr-b negotiated only L2VPN EVPN with the RR
+  PASS rr-b has no IPv6 BGP-learned route
+  PASS rr-c generated no IPv6 unicast address family
+  PASS rr-c has no IPv6 unicast BGP neighbor
+  PASS rr-c negotiated only L2VPN EVPN with the RR
+  PASS rr-c has no IPv6 BGP-learned route
+  PASS RR fixture generated no IPv6 unicast address family
+  PASS RR has no IPv6 unicast BGP neighbor
+  PASS RR negotiated only L2VPN EVPN with site A
   PASS tenant A -> tenant B via RR (0% packet loss)
   PASS tenant A -> tenant C via RR (0% packet loss)
   PASS tenant B -> tenant C via RR (0% packet loss)
@@ -48,5 +66,7 @@ Protocol/dataplane excerpts
 Limitations
   This is native-reference N6-R evidence, not packaged-MIPS or hardware
   evidence. It establishes route-reflector reflection and EVPN type 2/3
-  forwarding for one L2VNI. Multi-L2VNI live isolation and negative RT-import
-  dataplane tests were not executed.
+  forwarding for one L2VNI. The generated site config and the RR fixture are
+  EVPN-only; no IPv6 unicast AF is configured, negotiated or installed, and a
+  second apply proves the instance lock is not inherited. Multi-L2VNI live
+  isolation and negative RT-import dataplane tests were not executed.

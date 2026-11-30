@@ -17,9 +17,17 @@ PASS  edgeos-evpn package build and metadata; Architecture all; exact dependenci
 PASS  Two independent clean package builds, byte-identical:
       a74ac3ff1011c5cb0a9a6859766e5c77d04a67a5dfc38e18cccffcc36b83bf3b
 PASS  Two-site native-reference EVPN: BGP EVPN Established, type 2 remote MACs,
-      extern_learn FDB, tenant A->B IPv6 forwarding 0% loss (9/9 checks).
+      extern_learn FDB, tenant A->B IPv6 forwarding 0% loss, second-apply lock
+      acquisition and IPv6-unicast-negativity (19/19 checks).
 PASS  Three-site native-reference EVPN with external RR: three Established
-      sessions, two remote VTEPs per site, tenant A->B/A->C/B->C 0% loss (13/13).
+      sessions, two remote VTEPs per site, tenant A->B/A->C/B->C 0% loss,
+      second-apply lock acquisition and IPv6-unicast-negativity on all sites
+      and the RR (31/31).
+PASS  Auxiliary IPv6 unicast AF eliminated: the generated configuration and
+      the RR fixture contain no IPv6 unicast AF; the negotiated capabilities,
+      AF summary and namespace IPv6 table show no IPv6 unicast BGP state. The
+      EVPN AF alone establishes the session and carries type 2/3 forwarding.
+      See ipv6-unicast-af.txt.
 PASS  Explicit RD/RT configuration used in the live fabric (RDs 65010:1/2/3,
       RT 65010:5001).
 PASS  Static VXLAN regression: no static source/package/CI/release diff; the

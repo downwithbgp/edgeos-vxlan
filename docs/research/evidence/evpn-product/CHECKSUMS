@@ -2,8 +2,9 @@ Phase IX-C evidence checksums (files in this directory, excluding this file)
 ============================================================================
 
 c28919de23ef8e9893eee93085561fffbd8d7fcfcd30eb0b92eda85ce9f00eb6  failure-injection-and-coexistence.txt
+03caccfc8a90efd4e0fc87a61d53e09968f44b3d1a901c30bb23a238996782c5  ipv6-unicast-af.txt
 f6cfff44927b7e688f605fe1f129a857e175fe597275eb6b0989fd8dacd5122c  package-and-reproducibility.txt
-74a0a3ccba9c5deb685bfa88e7111a86181bf5a416b186cf7bc9014e637eb601  qualification-summary.txt
+735ed884342d4780eb85b939514ec5b21eafb8b99f325961f373d84a6ae6d85c  qualification-summary.txt
 f3b32a4ee0f3af5f8e73d2baf6ec02bf5af3db893326bb8bfab3455ae5ab1f5d  resource-accounting.txt
-dc1f026fb64e46b53a9518d7479a1a7e4ba5d36532c561b4b979b6ea572777ff  three-site-rr-integration.txt
-54d398ab1cd4aa89c470038ff152e6453643f6183002ae222bc3abc8ea6af66f  two-site-integration.txt
+56cb0702bf3e7871889028602a7ae1d9e573e70783a9895dfd7ab1be7505e574  three-site-rr-integration.txt
+ff1333bd916d423004cfca89de20b0970d77cbd02a53dcad7e3a8ae4a64e0f22  two-site-integration.txt

@@ -142,16 +142,20 @@ FRR 10.7.1 behavior and the qualified research config:
 1. **`update-source evpn0-u` (the VTEP interface)** is generated instead of an IPv6 literal. The
    macvlan carries only the local VTEP address, so the interface form selects the same source. The
    qualified Phase VI research configs use the interface form.
-2. **An empty IPv6 unicast AF with the neighbors activated** is generated before the EVPN AF, with
-   no `network`, `redistribute` or policy statement. The qualified research configs use it to
-   initialize FRR peer keepalives; the EVPN-only form triggered an FRR 10.7.1
-   `bgp_keepalives_off()` assertion during config parsing.
+2. **No auxiliary IPv6 unicast AF is generated.** The EVPN address family alone is sufficient for
+   operational BGP sessions: a native FRR 10.7.1 reference with an EVPN-only config establishes the
+   session and exchanges EVPN type 2/type 3 routes, and the qualified research configs are
+   EVPN-only. The earlier empty IPv6 unicast AF was unnecessary and has been removed, so the
+   product never negotiates, receives or advertises IPv6 unicast routes.
 
-`bgpd -C` also triggers that assertion in the tested native build even for the qualified research
-config. The implementation therefore accepts a full `bgpd -C` success, or, only for the known
-assertion signature, a reduced syntax check (neighbor activate/RR-client lines removed) followed by
-the supervised daemon start as the final activation gate. `zebra -C` remains a full check. This is
-recorded as a runtime defect/limitation, not a hidden no-op.
+`bgpd -C` still triggers the `bgp_keepalives_off()` assertion in the tested native build when it
+parses a neighbor activation, including the EVPN activation; this is a nondeterministic dry-run
+parser artifact, not an operational requirement. The implementation therefore accepts a full
+`bgpd -C` success, or, only for the known assertion signature, a reduced syntax check (neighbor
+activate/RR-client lines removed) followed by the supervised daemon start as the final activation
+gate. `zebra -C` remains a full check. The two-site and three-site/RR reference labs assert that the
+generated config, the negotiated capabilities, the IPv6-unicast summary and the namespace IPv6
+table contain no IPv6 unicast BGP state.
 
 The generated configuration is private (0750 directory, 0440 files) and validated before activation
 where the runtime supports it. Readiness distinguishes runtime, namespace, mgmtd, zebra backend
