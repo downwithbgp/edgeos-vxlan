@@ -1,0 +1,60 @@
+Phase VIII-A fresh production baseline (A1 pre-window)
+Captured 2026-11-30T06:45:27Z, read-only over SSH, sanitized.
+Placeholders replace production addresses, prefixes, MACs, peers and ASNs.
+
+Platform
+- Board: EdgeRouter X (ER-e50), MT7621, MIPS 1004Kc
+- Firmware: EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407
+- Kernel: Linux 4.14.54-UBNT #1 SMP Wed Sep 24 14:13:28 UTC 2025 mips
+- Uptime: 3 days 8h24m; load average 1.50/1.43/1.42
+- Logical CPUs: 4 (2 physical 1004Kc cores x 2 threads)
+
+Configuration identity
+- Startup /config/config.boot: 51,840 B, SHA-256 92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd
+- Off-device backup: copied, SHA-256 verified; raw backup retained privately, not committed
+- Running config dump: 51,449 B, SHA-256 1a50ebcda54ba48c6af871b94afbf5433f5fdb1bf9353814a208e3b4b6a1e6f4
+- Startup vs running effective diff: none (only the firmware warning trailer is absent from the running dump)
+- Uncommitted configuration changes: none observed
+- Config sessions / interactive users: 0 users, 0 sshd sessions, 0 vbash/configure processes
+- Commit revisions: not configured on this image
+
+Acceleration state
+- system offload hwnat enable
+- system offload ipsec enable
+- show ubnt offload: IPSec offload module loaded; HWNAT offload module loaded; DPI enabled, version 1.564
+- /proc/mt7621/hw_nat: 1
+- No separate hw_nat module in /proc/modules (built into the vendor image)
+
+Production routing / control plane
+- BGP: 2 neighbors, 1 Established, 1 Active; 2 IPv6 prefixes received; local/remote AS <prod-asn>
+- BGP router identifier and peer addresses redacted
+- Route64: vxlan41913 up; IPv6 table 41913 has 2 routes; policy rules 10410-10414 present; IPv4 table 41913 empty
+- Production routes/interfaces: eth0 (WAN) up, eth1 up, eth4 up, eth2/eth3 no carrier; switch0 and VLAN SVIs switch0.8/.9/.15/.46/.65/.200/.405/.990 up
+- vxlan900 and vxlan41913 up; tun0 (IPv6 tunnel) up
+- Research parent: switch0.65 (production LAN VLAN)
+
+Firewall and ipsets (normalized, counter-stripped)
+- IPv4 `iptables-save | grep '^-A'`: 157 rules, SHA-256 8a2d926cbde7e7597747507a8bafce71000a2052960e0ce4cdddc52743f483a5
+- IPv6 `ip6tables-save | grep '^-A'`: 141 rules, SHA-256 a792dff0932441d94435ddfab8f13773491ca59691a3310c6729d18da8789f31
+- ipsets: 35; `ipset save` SHA-256 1065c6a11d122aa800cfe01b04746c5fc3e82d8b56fbdf7827e81a14ee4919be
+- iptables tables: 4
+
+Resources
+- MemTotal: 253,192 kB; MemAvailable: 131,840 kB; MemFree: 39,324 kB
+- Root/NAND overlay: 220,080 kB total, 127,588 kB available
+- /tmp tmpfs: 126,596 kB total, 126,456 kB available
+- Conntrack: 1,082 / 262,144
+
+Kernel state
+- /proc/sys/kernel/tainted: 4097 (pre-existing; bit 0 proprietary module + bit 12)
+- No soft-lockup, BUG, Oops, panic or call-trace line in the current dmesg ring buffer
+- dmesg contains a pre-existing `nsm` deprecated sysctl warning and MTD partition creation lines
+- itf0 / eth1 NIC cumulative rx_checksum_errors: 40,947; rx_overflow: 0; tx_skip: 0
+- itf0 cumulative rx_dropped: 3,318,352 (historical page_frag_alloc CPU-path drops; not new in this baseline)
+- eth1/switch0.65 qdisc: noqueue, 0 dropped/overlimits/requeues
+
+Research residue
+- No ER-X network namespaces present
+- No research interfaces present
+- /tmp contains Phase VII research logs (b3-veth-iperf.log, verify-vxres.txt, vxres7-iperf.log, vxres7-mv4-iperf.log); preserved, not owned by Phase VIII-A
+- /root.dev contains the vendor squashfs/www tree only; no research runtime

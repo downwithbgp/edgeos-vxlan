@@ -1,0 +1,37 @@
+2026-11-30T06:50:40Z check start
+2026-11-30T06:50:41Z check ok
+2026-11-30T06:50:44Z restore start before=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd mode=commit-only save=no
+2026-11-30T06:50:44Z commit attempt 1/3 timeout=30s
+2026-11-30T06:50:46Z restore ok after=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd hw_nat=1
+2026-11-30T06:50:54Z another rollback is running; exiting
+2026-11-30T06:51:08Z another rollback is running; exiting
+2026-11-30T06:51:09Z another rollback is running; exiting
+2026-11-30T06:51:22Z restore start before=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd mode=commit-only save=no
+2026-11-30T06:51:22Z commit attempt 1/3 timeout=30s
+2026-11-30T06:51:24Z restore ok after=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd hw_nat=1
+2026-11-30T06:51:34Z check start
+2026-11-30T06:51:34Z check ok
+2026-11-30T06:52:13Z check start
+2026-11-30T06:52:14Z check ok
+2026-11-30T06:52:17Z restore start before=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd mode=commit-only save=no
+2026-11-30T06:52:17Z commit attempt 1/3 timeout=30s
+2026-11-30T06:52:19Z restore ok after=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd hw_nat=1
+2026-11-30T06:52:27Z restore start before=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd mode=commit-only save=no
+2026-11-30T06:52:27Z commit attempt 1/3 timeout=30s
+2026-11-30T06:52:29Z restore ok after=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd hw_nat=1
+2026-11-30T06:52:41Z restore start before=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd mode=commit-only save=no
+2026-11-30T06:52:41Z commit attempt 1/2 timeout=10s
+2026-11-30T06:52:41Z validation: forced commit failure
+2026-11-30T06:52:41Z attempt 1 failed rc=1
+2026-11-30T06:52:42Z commit attempt 2/2 timeout=10s
+2026-11-30T06:52:42Z validation: forced commit failure
+2026-11-30T06:52:42Z attempt 2 failed rc=1
+2026-11-30T06:52:42Z restore FAILED after=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd hw_nat=1
+2026-11-30T06:52:44Z restore start before=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd mode=commit-only save=no
+2026-11-30T06:52:44Z commit attempt 1/3 timeout=30s
+2026-11-30T06:52:46Z restore ok after=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd hw_nat=1
+2026-11-30T06:52:59Z restore start before=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd mode=commit-only save=no
+2026-11-30T06:52:59Z commit attempt 1/3 timeout=30s
+2026-11-30T06:53:02Z restore ok after=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd hw_nat=1
+2026-11-30T06:53:11Z check start
+2026-11-30T06:53:11Z check ok

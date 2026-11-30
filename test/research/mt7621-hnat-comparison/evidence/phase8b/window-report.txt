@@ -1,0 +1,77 @@
+Phase VIII-A B/A2 maintenance-window report
+Disable: commit-only `system offload hwnat disable`; no save, no reboot
+Restore: commit-only `system offload hwnat enable`; no save, no reboot
+Watchdog: armed stale=45 s max=2700 s; disarmed after restore
+Rollback timing: the 20-minute window is a procedural authorization limit;
+the actual disabled interval was 428 s, within it. The 45 s stale-heartbeat
+threshold is the device-local watchdog's independent failure-detection
+deadline; the 2,700 s maximum lifetime is a separate watchdog cap, longer than
+the procedural window. The watchdog was disarmed after the verified restore.
+
+B state start: 2026-11-30T10:44:47Z
+B state end:   2026-11-30T10:51:55Z
+B duration:    428 s (authorized maximum 1200 s)
+Report written: 2026-11-30T10:54:04Z (after A2 and final verification)
+
+Acceleration state
+- Disable: result=DISABLED, /proc/mt7621/hw_nat=0, `show ubnt offload` reports
+  "HWNAT offload module: not loaded"; config.boot SHA-256 unchanged
+  92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd.
+- Restore: result=OK, /proc/mt7621/hw_nat=1, `show ubnt offload` reports
+  "HWNAT offload module: loaded"; config.boot unchanged.
+- No `save`, reboot or module reload was used.
+
+B measurements (HNAT disabled)
+- TCP received: IPv4 1-flow 302.7/267.8 Mbps, 4-flow 407.7/345.8 Mbps;
+  IPv6 1-flow 300.2/255.9 Mbps, 4-flow 395.0/410.1 Mbps. ER-X CPU 39.7-70.3%
+  aggregate; `mv7` 201-324k versus `eth1` 188-319k; `itf0` +0-310;
+  time_squeeze 2,851-5,118.
+- UDP 20 kpps: 0-2.74% loss; `itf0` +0-2,740; ER-X CPU 24.6-35.4%.
+- B flow binding: `bind-udp4` sent=199, `mv7`=398 (double-counted capture),
+flow-bind mode: fast (TCP bind capture and 60 s expiry test skipped; A1 full mode covered them)
+disable-failure test: post-window reinstall at 11:03Z; DISABLE_FAILED_RESTORED,
+hw_nat=1, config unchanged; scripts removed again.
+  `eth1` packet socket 0; the software path is present on `mv7`. The
+  committed `rollback-disable-runtime.txt` was captured by the pre-prefix
+  script version; the current script writes `verify <timestamp> hw_nat=`.
+- Route mid-flow: 89,999 sent, 45,284 received; the receiver exited after
+  2 s of silence during the outage (max_seq 45,283, elapsed 10.06 s); the
+  post-restore packets were outside its observed window. `lost_total` covers
+  only 0..45,283; `sent-received` is the usable interruption figure.
+- Firewall mid-flow: 89,999 sent, 44,782 received; the receiver exited after
+  2 s of silence (max_seq 44,781, elapsed 9.95 s). The experimental FORWARD
+  DROP rule counted 31,470 packets. The software path now hits the policy
+  change, unlike A1 where the bound HNAT flow counted 0.
+- Before-flow controls: route removed 99/0, restored 99/99; firewall DROP
+  99/0 with rule counter 99, removed 99/99.
+- B static VXLAN: TCP 176.0/173.6 Mbps at 58.0% CPU; UDP 1382 B 50.0/49.8
+  Mbps at 21.6%; UDP 64 B 35.5/2.4 Mbps at 54.0% (userspace endpoint).
+  A1 was 185.8/183.1 at 51.0%, 50.0/49.8 at 33.0%, 34.7/4.0 at 65.5%.
+  The dataplane is unaffected within these two-sample controls; the ~5% TCP
+  difference is unresolved and no statistical equivalence is claimed.
+
+A2 (restored, HNAT enabled)
+- TCP received: IPv4 1-flow 415.1/441.7 Mbps; IPv6 1-flow 345.4/421.0 Mbps.
+  ER-X CPU 3.8-9.3%; `mv7` 227-334 versus `eth1` 259-325k; `itf0` 0.
+- UDP 64 B and 1400 B 20 kpps: 0% loss; `mv7` 44-70 versus `eth1` ~100k.
+- The A2 TCP throughput is below the A1 medians 494.3-558.5 Mbps but the HNAT
+  signature (small `mv7`, low CPU, zero `itf0` drops) and the zero-loss UDP
+  cells confirm the enabled path. The cause of the A2/A1 difference is not
+  established; thermal/session effects were not measured, and throughput
+  equivalence is not claimed.
+
+Production verification (after A2)
+- config.boot SHA-256 92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd,
+  51,840 B; `hw_nat=1`; IPSec and HWNAT loaded.
+- BGP: 2 neighbors, 1 Established. Route64: 5 IPv6 policy rules
+  (10410-10414), table 41913 2 IPv6 routes, `vxlan41913` up.
+- Firewall: IPv4 157 rules `8a2d926...`, IPv6 141 rules `a792dff...`,
+  35 ipsets.
+- MemAvailable 130,828 kB; root/NAND free 127,036 kB; conntrack 1,112.
+- Kernel tainted 4097 (pre-existing); no OOM/BUG/call-trace in the current
+  ring; management ping 3/3, 0% loss.
+- Production interfaces present (eth0/eth1/eth4, switch0 and VLAN SVIs,
+  vxlan900/vxlan41913, tun0).
+
+Reports: b-results.csv, b-summary.csv, flowbind/flowbind-results.txt,
+vxlan-static/vxlan-static.csv, ../phase8a2/a2-results.csv.

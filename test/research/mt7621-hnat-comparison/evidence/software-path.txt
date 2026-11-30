@@ -1,0 +1,14 @@
+Phase VIII-A A1 software-path control (IPv4 IP record-route option, HNAT-ineligible)
+Three repeats per case; p7a -> vxres7 -> p7b; per-case ER-X counter/CPU deltas.
+
+Case              sent/recv      loss    CPU agg (min/median/max)   softnet drop   time_squeeze   mv7 RX   sw65 RX   eth1 RX
+sw4-64-10k        49,999/49,999  0.00%   22.6/23.5/24.2              0              906-1,174      50,004   50,088    50,125-54,800
+sw4-64-20k        99,995-99,999 0.00-0.05% 25.7/29.3/31.7           0-46           1,276-1,725    99,957-100,006 100,055-100,495 99,998-101,841
+sw4-1400-20k      99,998/99,996  0.00%   23.1/23.2/25.8             0              1,272-1,662    99,999-100,003 100,205-101,251 99,958-101,460
+
+The software path is visible on both `mv7` and `switch0.65`, with the ER-X CPU
+at 22-32% aggregate and time_squeeze present. One 64 B/20 kpps repeat
+incremented `itf0` `rx_dropped` by 46 (softnet dropped 46); the other repeats
+were zero. The 1400 B case carried 100 kpps (224 Mbps payload) at 0% loss.
+The A1 software matrix did not reach the Phase VII ~27 kpps 64 B plateau;
+the B window's HNAT-disabled matrix will extend the ramp and localize loss.

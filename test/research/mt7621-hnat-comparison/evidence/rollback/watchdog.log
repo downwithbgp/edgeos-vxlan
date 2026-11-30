@@ -1,0 +1,4 @@
+2026-11-30T06:52:49Z watchdog start pid=21585 stale=8s max=60s interval=5s
+2026-11-30T06:52:59Z heartbeat stale age=10s; invoking rollback
+2026-11-30T06:53:02Z rollback rc=0
+2026-11-30T06:53:02Z watchdog exit

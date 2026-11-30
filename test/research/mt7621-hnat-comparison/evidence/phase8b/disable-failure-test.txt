@@ -1,0 +1,4 @@
+forced disable-failure test (HNAT_SET_STATE_TEST_FAIL=1)
+result: DISABLE_FAILED_RESTORED
+hw_nat: 1
+config: 92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd

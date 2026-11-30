@@ -1,0 +1,32 @@
+Phase VIII-A cleanup and final production check
+2026-11-30T10:56Z (after B/A2 and restoration)
+
+Removed (owned experimental resources)
+- ER-X: vxres7 network namespace, mv7 macvlan, vxe7/brv7/tn7 VXLAN objects
+  (removed by vxlan-static down), /root.dev/hnat-rollback scripts and logs
+  copied to this directory, /tmp/phase8-* and /tmp/bind-* transient files.
+- Host: p7a, p7b, p7v, epcal-s, epcal-r, qs, qr, qpa, qpb namespaces and
+  their macvlan/veth links.
+- The topology.sh down invocation from the evidence directory failed on a
+  relative path; the same resources were removed directly and verified.
+
+Preserved
+- crane.txt (untracked, unrelated).
+- 15 unrelated sadr-* host namespaces.
+- Pre-existing vxlan903/vxlan900c host links.
+- frr-mips-lab build/lab and its processes.
+- Phase VII /tmp research logs (not owned by Phase VIII-A).
+- Production configuration, routes, firewall, BGP, Route64, interfaces.
+
+Final verification
+- /config/config.boot: 51,840 B, SHA-256
+  92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd.
+- /proc/mt7621/hw_nat=1; `show ubnt offload` reports IPSec and HWNAT loaded.
+- BGP: 2 neighbors, 1 Established. Route64: 5 IPv6 policy rules
+  (10410-10414), table 41913 2 IPv6 routes, vxlan41913 up.
+- Firewall: IPv4 157 `-A` rules 8a2d926..., IPv6 141 a792dff..., 35 ipsets.
+- MemAvailable 130,828 kB; NAND free 127,036 kB; conntrack 1,112.
+- Management ping 3/3, 0% loss. Kernel tainted 4097 (pre-existing); no new
+  OOM/BUG/call-trace in the current ring.
+- No research namespace, research interface or research process remains;
+  the 15 sadr-* namespaces are intact.

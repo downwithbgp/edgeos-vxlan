@@ -1,0 +1,31 @@
+Counter-localized routed-path run, 64 B / 58,000 pps offered, 5 s
+2026-11-30, HNAT enabled, p7a -> ER-X vxres7 -> p7b
+
+Sender: sent=289,999 (58,000 pps), errors=5,979 (socket EAGAIN)
+Receiver: received=167,095, unique=167,095, max_seq=289,998,
+          lost_total=122,904, received pps=33,354
+
+Host enp1s0 (same parent, both directions):
+  RX packets: 38,636,957 -> 38,804,106  (+167,149)
+  TX packets: 59,836,523 -> 60,126,557  (+290,034)
+
+ER-X eth1:
+  RX packets: 1,524,827,988 -> 1,525,119,571  (+291,583)
+  TX packets:   793,387,067 ->   793,681,849  (+294,782)
+  rx_dropped: 0 -> 0
+
+ER-X itf0:
+  rx_dropped: 3,318,352 -> 3,318,352  (+0)
+
+ER-X vxres7 mv7:
+  RX packets: 1,585 -> 1,698  (+113)
+  TX packets: 1,520 -> 1,629  (+109)
+
+ER-X softnet dropped sum: unchanged; CPU aggregate delta ~0.2 percentage
+points over the 5 s window (HNAT bypass).
+
+Interpretation: the ER-X received and transmitted the offered 290k frames at
+the physical port with zero drop-counter movement. The host netdev counted
+167k of the returned frames and the UDP socket received 167k. The 42% loss is
+between ER-X eth1 TX and the guest netdev (virtio/hypervisor receive path),
+not the ER-X forwarding path.

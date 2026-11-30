@@ -1,0 +1,33 @@
+Phase VIII-A introduced-range privacy review
+Date: 2026-11-30
+Range: 31b9551..4d7ef7b (reviewed HEAD) plus the final review/integration commit.
+Method: `git log -p 31b9551..HEAD` (complete introduced range, not only the
+final tree) and `git grep` on the final tree, with patterns for production
+IPv4/IPv6 prefixes, MAC addresses, BGP peer/ASN identities, management
+addresses, private keys, passwords/passwd, secrets, API keys, tokens and live
+configuration dumps.
+
+Result
+- No production addresses, prefixes, MAC addresses, BGP peer identities,
+  ASNs, private keys, passwords, API keys, tokens or configuration dumps are
+  present in the introduced range or the final tree.
+- The intermediate A1 commit d2768f9 contains local workspace paths
+  (/home/vadim/...) in two static-VXLAN CSV reference columns. They are not
+  production data and were scrubbed in 4d7ef7b; the final tree and PR diff use
+  relative references.
+- Pre-existing repository files outside this range (for example the historical
+  vxlan41913 migration record) contain older production prefixes. They are not
+  part of this change and are not modified here.
+- Raw production configuration and packet evidence remain private
+  off-repository. The committed baseline uses placeholders and hashes.
+- `crane.txt` remains untracked. The 15 unrelated `sadr-*` host namespaces and
+  the `edgeos-ipv6-sadr` work are untouched.
+
+Evidence checksum verification
+- evidence/baseline: SHA256SUMS OK
+- evidence/endpoint: SHA256SUMS OK
+- evidence/rollback: SHA256SUMS OK
+- evidence/phase8a: SHA256SUMS OK (root checksums refreshed after the
+  static-VXLAN local-path scrub)
+- evidence/phase8a2: SHA256SUMS OK
+- evidence/phase8b: SHA256SUMS OK

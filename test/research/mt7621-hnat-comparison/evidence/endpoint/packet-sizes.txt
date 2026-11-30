@@ -1,0 +1,15 @@
+UDP payload to frame sizes (Ethernet frame excluding FCS; no VLAN tag)
+
+Payload  Family  IP packet  Ethernet frame
+64       IPv4     92         106
+64       IPv6    112         126
+512      IPv4    540         554
+512      IPv6    560         574
+1400     IPv4   1428        1442
+1400     IPv6   1448        1462
+
+IP = 20 B IPv4 or 40 B IPv6 + 8 B UDP + payload.
+Ethernet frame = 14 B header + IP packet.
+VXLAN outer overhead (IPv6 underlay): 40 B IPv6 + 8 B UDP + 8 B VXLAN = 56 B
+after the inner Ethernet frame, plus the outer Ethernet header; the static
+VXLAN inner/outer sizes are stated in the main record.
