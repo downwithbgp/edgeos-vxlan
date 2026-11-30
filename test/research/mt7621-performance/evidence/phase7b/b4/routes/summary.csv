@@ -1,0 +1,3 @@
+n,prep_ms,submit_ms,first_poll_s,remote_post,rib_post,fdb_post,synth_post,mem_post,bgp_updates,withdraw_submit_ms,synth_after
+10,4,8,1,13,21,43,10,108648,0,8,0
+100,6,75,1,103,111,313,100,108556,0,77,0

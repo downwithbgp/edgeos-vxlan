@@ -4,8 +4,8 @@
 **Date:** 2026-11-30 UTC
 **Branch:** `research/mt7621-forwarding-performance`
 **Base:** `main` `179df585167baddafaa2bfaae075fc6012b9fbad`; Phase VII-A `1baf4a2`;
-B0 evidence correction `aa91a0e`; B1 `c18e81c`; B2 `bbf7888`; this B3 record
-is the current local commit.
+B0 evidence correction `aa91a0e`; B1 `c18e81c`; B2 `bbf7888`; B3 `b6e5a9c`;
+this B4 record is the current local commit.
 **Target:** Ubiquiti EdgeRouter X (`ER-e50`), MediaTek MT7621, EdgeOS 3.0.1,
 Linux `4.14.54-UBNT`.
 
@@ -21,10 +21,14 @@ optimization. This record covers:
 * **B2** - an IP-option UDP generator, the matched HNAT control, the software
   path ceiling and the generator/receiver capacity;
 * **B3** - the P03 bridge disposition, the veth bridge baseline, the matched
-  native/VXLAN/veth-bridge comparisons and the per-CPU distribution.
+  native/VXLAN/veth-bridge comparisons and the per-CPU distribution;
+* **B4** - the qualified Phase VI MGMTd runtime, E01-E05, the matched static
+  control, multipoint HER/withdrawal, latency under load and persistent GoBGP
+  API route generation.
 
-B4-B5 (EVPN/multipoint/latency/route generation, profiling and the final
-optimization ranking) remain pending. No production configuration, route,
+B5 (profiling and optimization readiness, the separate global HNAT comparison
+procedure, cleanup and the final report) remains pending. No production
+configuration, route,
 firewall, Route64, offload, affinity, sysctl or kernel module was changed. The
 global HNAT-disabled comparison is prepared separately and has **not** been
 executed; it requires maintainer authorization.
@@ -368,19 +372,159 @@ namespace-local; the physical p7a ingress via `mv7` remains blocked (5.2).
    device percentage understates individual logical CPU load.
 5. Limitations: one host link; the veth bridge is namespace-local; the VXLAN
    uses the ER-X userspace endpoint; the P03 physical ingress is blocked;
-   single runs; the ER-X endpoints are CPU-bound. B4/B5 remain.
+   single runs; the ER-X endpoints are CPU-bound. B5 remains.
 
-## 6. Next phases
+## 6. B4 qualified EVPN runtime and matched forwarding
 
-* **B4** - qualified Phase VI EVPN runtime, E01-E05, multipoint, latency and
-  batched route generation.
-* **B5** - profiling/optimization ranking, the separate global HNAT comparison
+### 6.1 Runtime, topology and verification
+
+The corrected Phase VI MGMTd build was reused unchanged: FRR 10.7.1, source
+`f8c0b08` plus patches `d9f798d7f`/`cf43a6285`; zebra `2648f6cc…`, bgpd
+`27d87a56…`, mgmtd `eb1772f6…`, staticd `2bdd4a27…`, vtysh `afde8580…`,
+`libfrr` `c86f4fdf…` and `libmgmt_be_nb` `06f5a2a7…`. The 69-file payload was
+staged at `/root.dev/vxres-20261130/root` and its SHA-256 manifest verified.
+
+Topology: ER-X `vxres7`, `mv7` `2001:db8:7a::1/128`/`7b::1/128`, bridge
+`bre7`, VXLAN `vxe7` VNI 5001 local `2001:db8:7a::1`, tenant `tne7-p`
+`2001:db8:60::1/64`; reference A/B FRR 10.7.1 on host `p7a`/`p7b`
+(`2001:db8:7a::2`/`7b::2`, tenants `::2`/`::3`); GoBGP 3.37.0 at
+`2001:db8:7a::14`. Verification: three EVPN neighbors Established, dynamic
+remote VTEPs/FDB, tenant ICMPv6 0% each way, no SIGBUS/`NB_OP_CHANGE`/`BE-client`
+loop. Quiescent FRR over 21 s: **0 CPU ticks** in mgmtd/zebra/staticd/bgpd,
+aggregate RSS 18,108 kB, `MemAvailable` 107,692–107,848 kB, log 16 kB.
+
+### 6.2 E01-E05 and the matched static control
+
+Ten-second cases; the ER-X iperf3 endpoint is a userspace process that
+saturates one logical CPU, so the device aggregate is not endpoint capacity.
+CPU is the ER-X device aggregate and the four logical CPUs; softnet is
+drop/time_squeeze delta. The full set is in the B4 `summary.csv` files.
+
+| Case | Offered / received | Loss | ER-X CPU (CPU0/1/2/3) | Softnet drop/squeeze |
+|---|---|---:|---|---|
+| E01 TCP1 ER-X→A (one VTEP) | 233.76 / 233.65 Mbps | — | 42.8 (47.6/37.4/60.9/25.4) | 0 / 3,082 |
+| E02 TCP1 ER-X→B | 247.78 / 247.64 Mbps | — | 41.2 (44.9/32.8/29.3/57.8) | 0 / 2,846 |
+| E02 TCP1 A→ER-X | 206.00 / 202.95 Mbps | — | 52.6 (54.5/41.8/38.2/75.8) | 0 / 3,735 |
+| E03 TCP1 concurrent | 161.82 + 154.04 Mbps | — | 54.9 (61.4/41.3/58.7/58.2) | 0 / 4,692 |
+| E05 TCP1 bidirectional | 144.27 + 146.67 Mbps | — | 67.5 (70.7/61.3/62.2/75.8) | 0 / 5,392 |
+| E01 UDP1400 100M A→ER-X | 99.99 / 82.10 Mbps | 17.9% | 55.3 (57.8/31.3/78.5/53.6) | 21,283 / 3,681 |
+| E01 UDP64 10M A→ER-X | 10.00 / 5.80 Mbps | 42.0% | 57.5 (74.8/74.6/44.0/36.6) | 11,255 / 4,854 |
+| Static TCP1 ER-X→A | 209.01 / 208.84 Mbps | — | 41.5 (36.9/37.6/52.4/39.2) | 0 / 2,969 |
+| Static TCP1 A→ER-X | 188.18 / 185.56 Mbps | — | 54.3 (49.8/42.0/78.7/46.7) | 0 / 3,644 |
+| Static UDP1400 100M A→ER-X | 99.99 / 72.17 Mbps | 27.8% | 46.1 (26.1/35.6/76.7/46.1) | 23,916 / 2,280 |
+
+The static control installed the same VNI/bridge/tenant and equivalent
+remote FDB entries manually with FRR stopped. EVPN TCP is 10-20% higher
+than static; the difference is within the session's single-run/thermal
+variance. The static UDP row uses the default iperf3 pacing while the EVPN
+pacing control uses `--fq-rate`. No isolated incremental control-plane cost
+is claimed; the quiescent sample bounds any steady-state FRR cost below the
+sampler resolution, not to a hard zero.
+
+### 6.3 Small-packet and offered-load behavior
+
+The host iperf3 UDP sender is bursty. At 1400 B it offers 8.9/17.9/35.7 kpps
+at 100/200/400 Mbps; the ER-X receives 7.0/2.5/2.0 kpps with 33,737/166,735/578,477
+softnet drops. Finer pacing reduces the loss: `--fq-rate 100M` gives
+88.14/99.99 Mbps (11.9%) versus 77.86 Mbps (22.1%) without it. The 64 B ramp
+loses 35.9/73.3/89.3% at 10/20/40 Mbps. The loss is pacing/queue limited, not
+a clean forwarding ceiling. TCP is ACK-paced: 4-flow A→ER-X reaches
+294.26/285.98 Mbps with 98 softnet drops and 6,037 time_squeeze, the best
+EVPN software-path figure. The ER-X userspace UDP sender is itself CPU-bound
+(46.9 Mbps at 1400 B, 2.86 Mbps at 64 B), so ER-X→host UDP rows are
+endpoint-limited.
+
+### 6.4 Multipoint replication and withdrawal
+
+Twenty BUM requests from the ER-X tenant produced outer VXLAN copies A=40,
+B=42 with two remote VTEPs; with B withdrawn, A=42 and B=0. The counts are
+observed outer copies, approximately two per request per VTEP; the bridge
+multicast flood plus the all-zero VXLAN entry mean this is not a clean
+one-copy metric.
+
+Under controlled load (ER-X→A and ER-X→B UDP 20M/1400 B, 20 s; B bgpd
+stopped at t=10 s), the A receiver log records **20.0 Mbps for 20 s,
+0/35,711 lost (0%, 47.7 MB)**. The B receiver log falls to 0.00 bits/sec and
+the B client control connection ends with `select failed`; the ER-X VNI during
+the event shows A and the GoBGP VTEP only. Forwarding through the remaining A
+VTEP was preserved; the withdrawn B VTEP's forwarding was removed. The B-side
+per-flow loss is inferred from the VNI/FDB removal and the broken control
+connection, not a completed client JSON.
+
+### 6.5 Latency under load
+
+Endpoint-to-endpoint ICMPv6 (A tenant → ER-X tenant), 50 packets at 20 ms;
+RTT only.
+
+| Window | Loss | Median | p95 | p99 | Max |
+|---|---:|---:|---:|---:|---:|
+| Idle | 0% | 0.738 ms | 0.916 ms | 1.070 ms | 1.100 ms |
+| 50 Mbps UDP load | 0% | 1.015 ms | 2.040 ms | 5.190 ms | 15.600 ms |
+| 100 Mbps UDP load | 0% | 0.705 ms | 0.871 ms | 0.931 ms | 1.280 ms |
+| After load | 0% | 0.950 ms | 1.140 ms | 1.710 ms | 2.090 ms |
+
+The 100 Mbps UDP load is drop-heavy at the ER-X, so the ping path was not
+congested there; the 50 Mbps row is the meaningful loaded tail.
+
+### 6.6 Efficient EVPN route generation
+
+A persistent GoBGP 3.37.0 API client (`evidence/phase7b/b4/routegen/`) adds
+EVPN type-2 MAC/IP routes over one gRPC connection; it was validated against
+a local GoBGP RIB without the ER-X (10 add/withdraw, local RIB 10/0, 8 ms).
+One type-3 IMET route for `2001:db8:7a::14` is added once so the remote VTEP
+has a flood entry. The route target must be **transitive** (`RT:65010:5001`);
+a non-transitive RT (`UNK:64,2`) was rejected by the ER-X VNI.
+
+| N | Prep | API submit | First poll | VNI MACs | EVPN RIB | FDB lines | Synthetic FDB | MemAvailable | BGP wire |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 10 | 4 ms | 8 ms | 1 s | 13 | 21 | 43 | 10 | 108,648 kB | 10 UPDATEs / 6.75 ms |
+| 100 | 6 ms | 75 ms | 1 s | 103 | 111 | 313 | 100 | 108,556 kB | not captured |
+| 1,000 | 34 ms | 702 ms | 1 s | 1,003 | 1,010 | 3,013 | 1,000 | 105,968 kB | not captured |
+
+Withdrawals took 8/77/645 ms; the synthetic FDB returned to 0 each time. The
+1,000-route real-tenant pings were 3/3 to A and 3/3 to B, 0% loss. The counts
+are different objects: VNI MACs include local/real/synthetic; the EVPN RIB is
+the global best-route count; FDB lines include self/permanent/all-zero;
+"synthetic FDB" is the unique `dst 2001:db8:7a::14` entries. A bridge-master
+count was captured only at base (18 lines), not at peak. The first poll is a
+1 s upper bound. The 100/1,000 wire UPDATE counts are not available because
+the initial capture filter (`tcp port 1179`) missed the established connection;
+the 10-route capture uses `tcp port 179 or 1179`.
+
+### 6.7 B4 conclusions and limitations
+
+1. The qualified runtime is functional and stable: MGMTd/ZAPI/EVPN/FDB/tenant
+   work with no target defect; quiescent FRR cost is below sampler resolution.
+2. EVPN TCP is 232-248 Mbps single-flow and 294 Mbps 4-flow; E03/E05 aggregate
+   ~316/291 Mbps. The ER-X software path is the bottleneck; the aggregate CPU
+   hides the endpoint's single-core saturation and the per-logical spread.
+3. Static versus EVPN shows no detectable control-plane forwarding cost; the
+   static control is not faster. The UDP loss is pacing/endpoint limited; the
+   64 B EVPN result is not a clean small-packet ceiling.
+4. HER reaches both VTEPs; a one-VTEP withdrawal stops the withdrawn
+   destination and preserves the remaining A path (20 Mbps, 0/35,711 lost
+   under load). The B-side per-flow loss is inferred, not measured from a
+   completed client JSON.
+5. Latency is 0.74 ms median idle, 0% loss, with a 5.2 ms p99/15.6 ms max tail
+   under 50 Mbps UDP load and full recovery after load reduction.
+6. The persistent API adds 10/100/1,000 routes in 8/75/702 ms; the ER-X
+   imports and programs the kernel FDB within the first 1 s poll; 1,000 routes
+   leave 106 MB `MemAvailable`. The 100/1,000 wire UPDATE counts and the peak
+   bridge-master count are not retained.
+7. Limitations: single runs; two VTEPs only (no three/four-VTEP extension);
+   the host is a virtio VM with a shared 1 GbE link and ~32 kpps receiver; the
+   ER-X endpoint is CPU-bound; the target has no function-level profiling;
+   no kernel, driver, global HNAT, IRQ, RPS or sysctl change was made.
+
+## 7. Next phases
+
+* **B5** - profiling/optimization readiness, the separate global HNAT comparison
   procedure and rollback, exact cleanup and final report/commit.
 
 The global HNAT-disabled comparison procedure is a separate deliverable for
 maintainer authorization; no global change has been executed.
 
-## 7. Evidence and references
+## 8. Evidence and references
 
 * [`test/research/mt7621-performance/evidence/phase7b/b1/`](../../test/research/mt7621-performance/evidence/phase7b/b1/)
   - boundary/firewall/negative controls, first-packet captures, 14-case ramp
@@ -392,6 +536,10 @@ maintainer authorization; no global change has been executed.
 * [`test/research/mt7621-performance/evidence/phase7b/b3/`](../../test/research/mt7621-performance/evidence/phase7b/b3/)
   - P03 and veth bridge state/diag/JSON/summary, README and checksums; the
   detailed B3 record is in that directory.
+* [`test/research/mt7621-performance/evidence/phase7b/b4/`](../../test/research/mt7621-performance/evidence/phase7b/b4/)
+  - qualified EVPN runtime, E01-E05, static control, HER/withdrawal, latency
+  and route-generation summaries/CSVs, scripts, API generator, README and
+  checksums; the detailed B4 record is in that directory.
 * [`test/research/mt7621-performance/p03-bridge.sh`](../../test/research/mt7621-performance/p03-bridge.sh)
   - the reproducible P03 test/restore script.
 * [`test/research/mt7621-performance/b3-veth-bridge.sh`](../../test/research/mt7621-performance/b3-veth-bridge.sh)

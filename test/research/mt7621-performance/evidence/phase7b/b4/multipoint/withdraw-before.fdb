@@ -1,0 +1,12 @@
+lladdr e2:fc:b4:5f:88:fd PERMANENT
+lladdr 9a:d6:be:25:2d:24 REACHABLE
+lladdr 36:36:6d:6e:c4:cf REACHABLE
+lladdr e2:fc:b4:5f:88:fd PERMANENT
+lladdr 36:36:6d:6e:c4:cf REACHABLE
+lladdr 9a:d6:be:25:2d:24 REACHABLE
+lladdr b6:37:01:f8:e5:0f REACHABLE
+lladdr fa:e1:25:54:bb:e7 REACHABLE
+??? lladdr 00:00:00:00:00:00 NOARP,PERMANENT
+??? lladdr 00:00:00:00:00:00 NOARP,PERMANENT
+??? lladdr 36:36:6d:6e:c4:cf REACHABLE
+??? lladdr 9a:d6:be:25:2d:24 REACHABLE
