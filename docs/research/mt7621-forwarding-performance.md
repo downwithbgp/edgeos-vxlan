@@ -306,6 +306,15 @@ case**, not a claimed bridge result; the cause is not established. The productio
 path is hardware L2 and is not a software-bridge comparison; a two-port hardware-switch
 comparison is unavailable with one host link.
 
+Phase VII-B B3 established the cause. The bridge membership, VLAN filtering and FDB are
+correct: the second namespace -> `br7` ping is 0%, the `veth7p` MAC is learned on
+`veth7`, and both `mv7`/`veth7` are VLAN 1 forwarding ports. But the external p7a
+ingress/return through the `mv7` macvlan bridge port fails: the p7a ARP for the second
+namespace resolves, the p7a ICMP is 100% loss, and the p7a research MAC never appears in
+the `mv7` FDB. The P03 physical-ingress bridge is a macvlan bridge-port limitation in the
+vendor 4.14 kernel; the veth-only bridge baseline is valid. See
+`mt7621-forwarding-performance-b.md` §5.
+
 ## 8. Static VXLAN V01–V03
 
 The ER-X research-namespace VTEP (`vxe7`, VNI 5001, static FDB) and the host reference

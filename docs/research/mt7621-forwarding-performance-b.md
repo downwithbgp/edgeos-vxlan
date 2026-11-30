@@ -4,8 +4,8 @@
 **Date:** 2026-11-30 UTC
 **Branch:** `research/mt7621-forwarding-performance`
 **Base:** `main` `179df585167baddafaa2bfaae075fc6012b9fbad`; Phase VII-A `1baf4a2`;
-B0 evidence correction `aa91a0e`; B1 `c18e81c`; this B2 record is the current
-local commit.
+B0 evidence correction `aa91a0e`; B1 `c18e81c`; B2 `bbf7888`; this B3 P03
+record is the next local commit.
 **Target:** Ubiquiti EdgeRouter X (`ER-e50`), MediaTek MT7621, EdgeOS 3.0.1,
 Linux `4.14.54-UBNT`.
 
@@ -19,10 +19,14 @@ optimization. This record covers:
 * **B1** - the exact HNAT forwarding boundary, the `itf0` mechanism, controlled
   route/firewall negative tests and a bounded small-packet offered-load ramp;
 * **B2** - an IP-option UDP generator, the matched HNAT control, the software
-  path ceiling and the generator/receiver capacity.
+  path ceiling and the generator/receiver capacity;
+* **B3 (P03)** - the P03 bridge disposition: the bridge membership/VLAN/FDB are
+  correct, the `mv7` macvlan bridge port blocks the external p7a ingress, and
+  the veth bridge baseline is valid.
 
-B3-B5 (P03 bridge and matched comparisons, EVPN/multipoint/latency/route
-generation, profiling and the final optimization ranking) remain pending. No production configuration, route,
+B3's veth bridge baseline, matched comparisons and per-CPU distribution, and
+B4-B5 (EVPN/multipoint/latency/route generation, profiling and the final
+optimization ranking) remain pending. No production configuration, route,
 firewall, Route64, offload, affinity, sysctl or kernel module was changed. The
 global HNAT-disabled comparison is prepared separately and has **not** been
 executed; it requires maintainer authorization.
@@ -284,10 +288,45 @@ path forwards 58,244 pps at the ER-X without `itf0` drops.
    rate-limited); the generator's `sendmmsg` rate is the socket-accepted rate;
    the ER-X counters are the wire rate.
 
-## 5. Next phases
+## 5. B3 P03 bridge disposition
 
-* **B3** - P03 bridge repair, matched forwarding comparisons, per-CPU
-  distribution and P03 disposition.
+### 5.1 Controlled test
+
+The Phase VII-A P03 setup left `198.51.100.1/32` and the route
+`198.51.100.0/24 dev mv7` on the `mv7` macvlan while `br7` had no IP. The
+controlled test moved the address/route to the bridge: `br7` IP
+`198.51.100.1/24`; `mv7` 198.51.100.1/32 and the route removed; `mv7` and
+`veth7` as `br7` ports; `vxres7b` `veth7p` `198.51.100.50/24`; `stp 0`,
+`forward_delay 0`, `vlan_filtering 0`. The reproducible script is
+[`test/research/mt7621-performance/p03-bridge.sh`](../../test/research/mt7621-performance/p03-bridge.sh).
+
+### 5.2 Result
+
+The bridge membership, VLAN filtering and FDB are correct: `mv7`/`veth7` are
+VLAN 1 forwarding ports, the `veth7p` MAC is learned on `veth7`, and the
+`vxres7b` -> `br7` ping is 0% (3/3). The p7a ARP for `198.51.100.50` resolves
+to the `veth7p` MAC, but the p7a ICMP is 100% loss (5/5). The `mv7` FDB learns
+the host/production MACs (redacted) and the `mv7` permanent MAC, but not the
+p7a research MAC; the `mv7` macvlan bridge port does not bridge/learn the
+external p7a traffic. The P03 physical-ingress bridge is a macvlan bridge-port
+limitation in the vendor 4.14 kernel, not a VLAN/FDB/bridge-membership,
+namespace-connectivity, firewall or host-shortcut issue. The veth-only bridge
+side is valid and is the software-bridge baseline; the topology difference is
+recorded.
+
+The test restored the `mv7` 198.51.100.1/32 and the route; the p7a -> p7b
+`203.0.113.2` path is 0% (3/3). No production configuration changed.
+
+### 5.3 Remaining B3
+
+The veth-only bridge baseline (two veths, the ER-X bridge/CPU throughput at
+64/1400 B), the matched native/VXLAN/veth-bridge comparisons and the per-CPU
+distribution remain B3; then B4/B5.
+
+## 6. Next phases
+
+* **B3** - the veth bridge baseline, matched native/VXLAN/veth-bridge
+  comparisons and per-CPU distribution.
 * **B4** - qualified Phase VI EVPN runtime, E01-E05, multipoint, latency and
   batched route generation.
 * **B5** - profiling/optimization ranking, the separate global HNAT comparison
@@ -296,7 +335,7 @@ path forwards 58,244 pps at the ER-X without `itf0` drops.
 The global HNAT-disabled comparison procedure is a separate deliverable for
 maintainer authorization; no global change has been executed.
 
-## 6. Evidence and references
+## 7. Evidence and references
 
 * [`test/research/mt7621-performance/evidence/phase7b/b1/`](../../test/research/mt7621-performance/evidence/phase7b/b1/)
   - boundary/firewall/negative controls, first-packet captures, 14-case ramp
@@ -305,6 +344,11 @@ maintainer authorization; no global change has been executed.
 * [`test/research/mt7621-performance/evidence/phase7b/b2/`](../../test/research/mt7621-performance/evidence/phase7b/b2/)
   - generator/probe, `b2-summary.csv`, generator outputs, notes and checksums;
   the detailed B2 README is in that directory.
+* [`test/research/mt7621-performance/evidence/phase7b/b3/`](../../test/research/mt7621-performance/evidence/phase7b/b3/)
+  - P03 controlled test state/diag/neigh/pings/counters, README and checksums;
+  the detailed P03 record is in that directory.
+* [`test/research/mt7621-performance/p03-bridge.sh`](../../test/research/mt7621-performance/p03-bridge.sh)
+  - the reproducible P03 test/restore script.
 * [`test/research/mt7621-performance/udpgen.c`](../../test/research/mt7621-performance/udpgen.c)
   - the C `sendmmsg` IP-option generator used for the B2 software path.
 * [`test/research/mt7621-performance/evidence/corrections/`](../../test/research/mt7621-performance/evidence/corrections/)
