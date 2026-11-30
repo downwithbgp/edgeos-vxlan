@@ -324,6 +324,17 @@ if [ -f "$DUMMY" ]; then
         ok "dependent refusal left the runtime payload in place" ||
         bad "dependent refusal removed the runtime payload"
     target_dpkg --remove edgeos-evpn >/dev/null 2>&1 || true
+    # The refused removal leaves dpkg's desired state at "deinstall".  A
+    # consumer must not start against a package that is marked for removal,
+    # so restore the installed state before the upgrade checks.
+    if target_dpkg --install "/tmp/$PKG_BASENAME" \
+            >"$EVIDENCE_DIR/dpkg-restore-installed.log" 2>&1 &&
+            [ "$(target_dpkg -s edgeos-frr-runtime 2>/dev/null |
+                sed -n 's/^Status: //p')" = "install ok installed" ]; then
+        ok "reinstallation restores the installed state after the dependent refusal"
+    else
+        bad "could not restore the installed state after the dependent refusal"
+    fi
 else
     bad "could not construct the dependent test package"
 fi
