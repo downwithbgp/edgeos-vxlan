@@ -45,6 +45,7 @@ not change product runtime semantics, installer behavior or release assets.
 | ENG-IPV6-10 | Modern iproute2 JSON diagnostic tolerance | P2 | No, provided the supported-platform boundary remains stated |
 | ENG-IPV6-11 | Trusted release-candidate IPv6 qualification integration | P0 | **No — main-branch candidate qualified (`239d59f`); publication remains disabled** |
 | ENG-IPV6-12 | Native/isolated FRR EVPN port and EdgeOS coexistence | P1 | No, off-device implementation complete (PR #24); physical IX-D gates and the bridge qualification record remain |
+| ENG-IPV6-13 | EVPN individual VNI removal and last-good compensation | P1 | **No — two-VNI removal apply fails; site A loses VNI 5001; last-good tenant-bridge validation rejects the removed config** |
 
 ---
 

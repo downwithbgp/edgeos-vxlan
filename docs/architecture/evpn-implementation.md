@@ -198,7 +198,7 @@ unqualified activation is visible.
 | Tenant IPv6 forwarding | **PASS** (N6-R) A↔B, A↔C, B↔C | ping 0% loss |
 | Explicit RD/RT | **PASS** configuration/live RT 65010:5001 | generated config, routes |
 | IPv6-only underlay/BGP | **PASS** (N6-R) no IPv4 transport used | topology |
-| Multiple L2VNI isolation | **PARTIAL** schema/validation PASS; live isolation not executed | failure record |
+| Multiple L2VNI isolation | **PARTIAL** two-VNI isolation/withdrawal/FDB recovery PASS; individual VNI removal/compensation FAILS and loses VNI 5001 | `multi-vni-isolation.txt` |
 | Failure injection | **PARTIAL** configuration/runtime/auth/ownership/package PASS; daemon/namespace/guard/supervisor faults not executed | `failure-injection-and-coexistence.txt` |
 | Static VXLAN regression/coexistence | **PASS** no static diff; 447 static checks green | `failure-injection-and-coexistence.txt` |
 | Packaged-MIPS runtime dataplane | **— / BLOCKED** no retained target rootfs; QEMU netlink limitation retained | qualification summary |

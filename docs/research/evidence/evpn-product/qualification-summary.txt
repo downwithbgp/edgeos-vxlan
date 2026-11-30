@@ -44,8 +44,14 @@ PASS  Bridge qualification gate schema 2: live-bound platform/firmware/kernel/
       data-only parsing, duplicate/unknown/malformed rejection, symlink and
       permission rejection, and action availability with an invalid gate
       (23 checks in evpn-core).
-PARTIAL  Multiple L2VNI schema/validation is implemented and tested; a live
-         multi-VNI dataplane isolation topology was not executed.
+PARTIAL  Multiple L2VNI: two simultaneous VNIs, distinct bridges/RDs/RTs,
+         VNI isolation, local/remote FDB, within-VNI forwarding, VTEP
+         withdrawal, fresh-VTEP recovery and FDB cleanup PASS (33/39).
+         Post-recovery tenant forwarding did not recover, and individual
+         VNI-5002 removal failed: the removal apply returned
+         "EVPN reconciliation failed", the compensating last-good validation
+         rejected the removed tenant bridge, and site A lost VNI 5001. See
+         multi-vni-isolation.txt. This is a blocking pre-integration item.
 PARTIAL  Failure injection covers configuration, runtime identity, authorization,
          ownership and package removal; daemon/namespace/guard/supervisor
          fault injection remains NOT EXECUTED (see failure record).

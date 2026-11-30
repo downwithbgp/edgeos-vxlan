@@ -193,3 +193,9 @@ runtime and not hardware. Packaged-MIPS dataplane, target dpkg/systemd execution
 preservation, reboot, physical resource thresholds and upgrade/downgrade remain IX-D gates. See
 [`architecture/evpn-implementation.md`](architecture/evpn-implementation.md) and
 [`research/evidence/evpn-product/`](research/evidence/evpn-product/).
+
+**Blocking pre-integration item:** the two-VNI reference lab passes two-VNI
+isolation, VTEP withdrawal, fresh-VTEP recovery and FDB cleanup, but
+individual VNI removal currently fails on the apply/compensation path and can
+lose the surviving VNI. See
+[`multi-vni-isolation.txt`](research/evidence/evpn-product/multi-vni-isolation.txt).

@@ -20,8 +20,21 @@ SITE_RD=${SITE_RD:?}
 SITE_ROUTER_ID=${SITE_ROUTER_ID:?}
 SITE_TENANT_ADDR=${SITE_TENANT_ADDR:?}
 SITE_NAME=${SITE_NAME:-site}
+SITE_VNI=${SITE_VNI:-5001}
+SITE_RT=${SITE_RT:-65010:5001}
+SITE_VNI2=${SITE_VNI2:-}
+SITE_RD2=${SITE_RD2:-}
+SITE_RT2=${SITE_RT2:-}
+SITE_TENANT2_ADDR=${SITE_TENANT2_ADDR:-}
+if [ -n "$SITE_VNI2" ]; then
+    if [ -z "$SITE_RD2" ] || [ -z "$SITE_RT2" ] || [ -z "$SITE_TENANT2_ADDR" ]; then
+        echo "missing SITE_RD2/SITE_RT2/SITE_TENANT2_ADDR for SITE_VNI2" >&2
+        exit 2
+    fi
+fi
 
 mkdir -p "$LAB" "$R"/bin "$R"/lib "$R"/share/yang "$R"/etc/frr
+rm -f "$LAB/instance.pid" "$LAB/guard.pid" 2>/dev/null || true
 mkdir -p /opt/frr-ref/etc/frr /opt/frr-ref/var/run /opt/frr-ref/var/lib
 : >/opt/frr-ref/etc/frr/mgmtd.conf
 mkdir -p /run/edgeos-frr/frr/evpn0 /run/edgeos-frr/lib/frr/evpn0
@@ -35,18 +48,34 @@ ip link add link eth0 name eth0.10 type vlan id 10 2>/dev/null || true
 ip link set eth0.10 up
 ip link set eth0 up
 
-# EdgeOS tenant bridge and one tenant host namespace.
-ip link add name br5001 type bridge 2>/dev/null || true
-ip link set br5001 mtu 1430
-ip link set br5001 up
+# EdgeOS tenant bridges and tenant host namespaces.
+BR1=br$SITE_VNI
+ip link add name "$BR1" type bridge 2>/dev/null || true
+ip link set "$BR1" mtu 1430
+ip link set "$BR1" up
 ip netns add tenant 2>/dev/null || true
 ip netns exec tenant ip link set lo up
 ip link add ta mtu 1430 type veth peer name tap mtu 1430 2>/dev/null || true
 ip link set tap netns tenant 2>/dev/null || true
-ip link set ta master br5001
+ip link set ta master "$BR1"
 ip link set ta up
 ip netns exec tenant ip link set tap up
 ip netns exec tenant ip addr add "$SITE_TENANT_ADDR" dev tap 2>/dev/null || true
+
+if [ -n "$SITE_VNI2" ]; then
+    BR2=br$SITE_VNI2
+    ip link add name "$BR2" type bridge 2>/dev/null || true
+    ip link set "$BR2" mtu 1430
+    ip link set "$BR2" up
+    ip netns add tenant2 2>/dev/null || true
+    ip netns exec tenant2 ip link set lo up
+    ip link add ta2 mtu 1430 type veth peer name tap2 mtu 1430 2>/dev/null || true
+    ip link set tap2 netns tenant2 2>/dev/null || true
+    ip link set ta2 master "$BR2"
+    ip link set ta2 up
+    ip netns exec tenant2 ip link set tap2 up
+    ip netns exec tenant2 ip addr add "$SITE_TENANT2_ADDR" dev tap2 2>/dev/null || true
+fi
 
 # Native reference runtime at the consumer-contract paths.
 for d in mgmtd zebra bgpd; do ln -sf /opt/frr-ref/sbin/$d "$R/bin/$d"; done
@@ -235,17 +264,31 @@ protocols evpn evpn0 bgp neighbor|
 protocols evpn evpn0 bgp neighbor $SITE_PEER|
 protocols evpn evpn0 bgp neighbor $SITE_PEER remote-as|65010
 protocols evpn evpn0 vni|
-protocols evpn evpn0 vni 5001|
-protocols evpn evpn0 vni 5001 mtu|1430
-protocols evpn evpn0 vni 5001 route-distinguisher|$SITE_RD
-protocols evpn evpn0 vni 5001 route-target|
-protocols evpn evpn0 vni 5001 route-target import|65010:5001
-protocols evpn evpn0 vni 5001 route-target export|65010:5001
-protocols evpn evpn0 vni 5001 tenant|
-protocols evpn evpn0 vni 5001 tenant bridge|br5001
-interfaces bridge br5001|
-interfaces bridge br5001 mtu|1430
+protocols evpn evpn0 vni $SITE_VNI|
+protocols evpn evpn0 vni $SITE_VNI mtu|1430
+protocols evpn evpn0 vni $SITE_VNI route-distinguisher|$SITE_RD
+protocols evpn evpn0 vni $SITE_VNI route-target|
+protocols evpn evpn0 vni $SITE_VNI route-target import|$SITE_RT
+protocols evpn evpn0 vni $SITE_VNI route-target export|$SITE_RT
+protocols evpn evpn0 vni $SITE_VNI tenant|
+protocols evpn evpn0 vni $SITE_VNI tenant bridge|$BR1
+interfaces bridge $BR1|
+interfaces bridge $BR1 mtu|1430
 EOF
+if [ -n "$SITE_VNI2" ]; then
+    cat >>"$LAB/db" <<EOF
+protocols evpn evpn0 vni $SITE_VNI2|
+protocols evpn evpn0 vni $SITE_VNI2 mtu|1430
+protocols evpn evpn0 vni $SITE_VNI2 route-distinguisher|$SITE_RD2
+protocols evpn evpn0 vni $SITE_VNI2 route-target|
+protocols evpn evpn0 vni $SITE_VNI2 route-target import|$SITE_RT2
+protocols evpn evpn0 vni $SITE_VNI2 route-target export|$SITE_RT2
+protocols evpn evpn0 vni $SITE_VNI2 tenant|
+protocols evpn evpn0 vni $SITE_VNI2 tenant bridge|$BR2
+interfaces bridge $BR2|
+interfaces bridge $BR2 mtu|1430
+EOF
+fi
 
 write_test_gate "$LAB/gate"
 
@@ -323,6 +366,7 @@ exec "$REPO/packages/edgeos-evpn/src/evpn-reconcile" apply evpn0
 EOF
 chmod 0755 "$LAB/apply"
 
+rm -f "$LAB/apply.rc" "$LAB/ready" 2>/dev/null || true
 if [ "$LAB_APPLY" = 1 ]; then
     "$LAB/apply" >"$LAB/apply.log" 2>&1
     rc=$?
