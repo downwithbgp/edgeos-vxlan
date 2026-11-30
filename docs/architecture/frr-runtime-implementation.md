@@ -67,6 +67,7 @@ Implementation lives in `build/frr-runtime/`:
 | `build-in-container.sh` | Clean in-container build, staging, manifests and package assembly. |
 | `verify-runtime-package.sh` | Independent package/ELF/ABI verifier. |
 | `make-source-archive.sh` | Deterministic corresponding-source archive. |
+| `verify-source-archive.sh` | Cross-checks the built package against its corresponding-source archive. |
 | `debian/` | Control inputs, changelog, copyright, README and maintainer-script bodies. |
 | `tools/edgeos-frr-runtime-hold.sh` | Consumer lifecycle helper. |
 
@@ -452,6 +453,13 @@ libyang/json-c/pcre2/ncurses texts; `debian/copyright` is component-scoped.
 rest of FRR remains GPL-2.0-or-later.  Legal review before publication is
 still required.
 
+`build/frr-runtime/verify-source-archive.sh` cross-checks the finished pair
+without rebuilding: it verifies the archive's member manifest, the package's
+embedded build-input and source-digest copies, every pinned component
+archive, both patches and the package manifest patch identities, the
+installed license material and the absence of a virtual ABI declaration.
+It is engineering verification, not a legal review.
+
 The source archive contains the pinned FRR and dependency sources, the two
 patches, the build tools, the product build scripts and the package
 metadata.  It is generated outside Git.  The package ships component license
@@ -498,9 +506,9 @@ baseline is a compatibility choice, not a long-term security baseline.
 
 ## 18. Regression results
 
-`bash test/run.sh` passes **440 checks** (11 build + 64 helper + 122
+`bash test/run.sh` passes **447 checks** (11 build + 64 helper + 122
 firewall + 93 templates + 70 mock + 16 qualification-evidence contract +
-64 FRR runtime contract).  The static VXLAN source, templates, installer,
+71 FRR runtime contract).  The static VXLAN source, templates, installer,
 package payload and dependency lines are unchanged.  A canonical static
 build from `origin/main` and from the branch build tree produced
 byte-identical packages: `edgeos-vxlan`
@@ -519,7 +527,7 @@ re-run in this phase unless recorded below.
 ## 18.1 Local test entry points
 
 ```sh
-# Off-device repository suite (440 checks; no root, no target rootfs).
+# Off-device repository suite (447 checks; no root, no target rootfs).
 bash test/run.sh
 
 # Target-compatible package lifecycle (real target dpkg 1.18.25, qemu).
