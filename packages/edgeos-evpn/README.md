@@ -42,14 +42,14 @@ protocols {
         vtep {
             underlay-interface eth1
             local-address 2001:db8:10::1/64
-            default-gateway 2001:db8:10::1   # optional; must be on-link
+            default-gateway 2001:db8:10::254
         }
         bgp {
             local-as 65010
-            router-id 10.0.0.1               # identifier, not IPv4 transport
+            router-id 10.0.0.1
             neighbor 2001:db8:10::2 {
                 remote-as 65010
-                route-reflector-client       # only on the RR
+                route-reflector-client
             }
         }
         vni 5001 {
@@ -60,15 +60,17 @@ protocols {
                 export 65010:5001
             }
             tenant {
-                bridge br5001                # existing interfaces bridge brN
+                bridge br5001
             }
         }
     }
 }
 ```
 
-The tenant bridge must already exist and its effective MTU must not exceed the
-VNI MTU. The reconciler creates `evpn0`, `evpn0-u`, `vb5001`, `vxlan5001`,
+`default-gateway` is optional and must be on-link. `router-id` is a 32-bit identifier, not
+IPv4 transport. `route-reflector-client` is set only on the route reflector. `tenant bridge`
+names an existing `interfaces bridge brN`. The tenant bridge must already exist and its effective
+MTU must not exceed the VNI MTU. The reconciler creates `evpn0`, `evpn0-u`, `vb5001`, `vxlan5001`,
 `t5001` and `e0t5001`; none of these is configured in `config.boot`. The only
 default-namespace objects created are the exact tenant veth host ends. The
 EdgeOS bridge and its configured ports remain EdgeOS-owned.
