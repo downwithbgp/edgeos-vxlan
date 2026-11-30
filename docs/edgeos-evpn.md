@@ -199,3 +199,8 @@ isolation, VTEP withdrawal, fresh-VTEP recovery and FDB cleanup, but
 individual VNI removal currently fails on the apply/compensation path and can
 lose the surviving VNI. See
 [`multi-vni-isolation.txt`](research/evidence/evpn-product/multi-vni-isolation.txt).
+
+The units pass a static `systemd-analyze verify` on the fixed files; the
+remaining messages are the expected missing executable paths in an uninstalled
+source tree. Actual systemd-232 execution, EdgeOS boot reconstruction and the
+four-package target transaction remain IX-D gates.

@@ -203,7 +203,7 @@ unqualified activation is visible.
 | Static VXLAN regression/coexistence | **PASS** no static diff; 447 static checks green | `failure-injection-and-coexistence.txt` |
 | Packaged-MIPS runtime dataplane | **— / BLOCKED** no retained target rootfs; QEMU netlink limitation retained | qualification summary |
 | Four-package target dpkg transaction | **— / BLOCKED** no target rootfs | qualification summary |
-| systemd-232 unit execution | **— / NOT EXECUTED** target userspace not available | qualification summary |
+| Service unit static / systemd-232 execution | **PASS static, NOT EXECUTED target** systemd-analyze verify on the fixed units (host systemd 255); target 232/boot is IX-D | `service-lifecycle.txt` |
 | Tenant-bridge preservation | **BLOCKED** | gate marker; IX-D |
 | Physical install/upgrade/reboot/resource | **— / NOT EXECUTED** IX-D, not authorized | qualification summary |
 

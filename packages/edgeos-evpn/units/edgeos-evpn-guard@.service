@@ -17,4 +17,4 @@ ProtectSystem=full
 ProtectHome=yes
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifer=edgeos-evpn-guard-%i
+SyslogIdentifier=edgeos-evpn-guard-%i

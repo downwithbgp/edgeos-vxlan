@@ -69,7 +69,13 @@ BLOCKED  EdgeOS tenant-bridge veth-preservation gate: the schema-2 validator
          remain available. The physical experiment is IX-D1.
 NOT EXECUTED  Packaged-MIPS runtime dataplane (no retained target rootfs; the
          QEMU netlink limitation is retained).
-NOT EXECUTED  Four-package target dpkg transaction and systemd-232 unit execution.
+PASS  Service unit static: systemd-analyze verify (host systemd 255) on the
+      fixed units; no unknown-key/directive errors; the remaining messages are
+      the expected missing ExecStart paths in an uninstalled source tree. The
+      guard unit SyslogIdentifier typo was corrected. IXD-CAND-20261130-02
+      (0.5.0) is superseded by the final 0.5.1/IXD-CAND-20261130-03.
+NOT EXECUTED  Target systemd-232 unit execution, EdgeOS boot reconstruction and
+      the four-package target dpkg transaction; no target userspace/rootfs.
 NOT EXECUTED  Physical ER-X install/upgrade/reboot/disable/uninstall (IX-D,
          not authorized).
 NOT EXECUTED  Physical resource thresholds, bridge-port preservation and reboot.
