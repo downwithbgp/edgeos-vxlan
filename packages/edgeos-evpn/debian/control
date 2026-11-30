@@ -1,0 +1,20 @@
+Source: edgeos-evpn
+Section: net
+Priority: optional
+Maintainer: Vadim Petrov <vadim@vadimpetrov.com>
+Build-Depends: debhelper (>= 9)
+Standards-Version: 4.6.2
+
+Package: edgeos-evpn
+Architecture: all
+Depends: ${misc:Depends}, edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50), edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1), vyatta-cfg-system, perl, iproute2, procps, util-linux, systemd, coreutils
+Description: native EdgeOS EVPN application for VXLAN
+ Adds the optional native `protocols evpn` configuration tree, a
+ generation-bound namespace reconciler, a coherent-MGMTd FRR 10.7.1
+ instance supervisor and read-only operational commands to EdgeOS 3.0.1
+ on the EdgeRouter X.
+ .
+ The package is inert until an EVPN instance is configured and committed.
+ It consumes the exact qualified edgeos-frr-runtime and the existing
+ static edgeos-vxlan package; it does not start a generic FRR service,
+ replace the EdgeOS routing stack or modify static VXLAN configuration.

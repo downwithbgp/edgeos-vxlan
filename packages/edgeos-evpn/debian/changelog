@@ -1,0 +1,17 @@
+edgeos-evpn (0.4.0+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Phase IX-C native EdgeOS EVPN application: `protocols evpn` templates,
+    complete fail-closed desired-state validation, generation-bound network
+    namespace reconciliation with mutation authorization and recovery, a
+    coherent-MGMTd FRR 10.7.1 instance supervisor consuming the exact
+    edgeos-frr-runtime contract, a resource guard and read-only operational
+    commands.
+  * Optional package: installation does not enable an instance, create a
+    namespace or start a daemon.  The tenant-bridge preservation gate remains
+    a physical qualification requirement and blocks activation until a
+    qualifying hardware record is installed.
+  * Depends on the current static edgeos-vxlan package and the exact
+    qualified edgeos-frr-runtime version.  Static VXLAN configuration and
+    behavior are unchanged.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Mon, 30 Nov 2026 19:30:00 +0000

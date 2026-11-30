@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+ROOT=${DPKG_ROOT:-}
+CONFIG_API="$ROOT/opt/vyatta/sbin/my_cli_shell_api"
+RECONCILER="$ROOT/opt/edgeos-evpn/libexec/evpn-reconcile"
+
+stop_instances()
+{
+    [ -x "$RECONCILER" ] || return 0
+    [ -x "$CONFIG_API" ] || return 0
+    list=$("$CONFIG_API" returnValues protocols evpn 2>/dev/null) || return 0
+    for inst in $list; do
+        case "$inst" in
+            evpn[0-9]*) "$RECONCILER" stop "$inst" || true ;;
+        esac
+    done
+}
+
+case "$1" in
+    upgrade)
+        stop_instances
+        ;;
+esac
+exit 0
