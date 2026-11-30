@@ -5,7 +5,7 @@ Date: 2026-11-30
 Repository baseline: origin/main 98e74d3c71a41e1bd00ca5f849d0160b8e237613
 Accepted IX-B head cdc6315deb0050de8de02b9683c82a74667f4e5e is an ancestor.
 Implementation branch: feat/native-edgeos-evpn
-Product package: edgeos-evpn 0.5.0+edgeos3.0.1.e50 (Architecture: all)
+Product package: edgeos-evpn 0.5.1+edgeos3.0.1.e50 (Architecture: all)
 Runtime dependency: edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
                     SHA-256 a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
 Static dependency: edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50); static source unchanged.
@@ -15,7 +15,7 @@ Dispositions
 PASS  Off-device suite: 598 checks (447 unchanged static + 151 EVPN).
 PASS  edgeos-evpn package build and metadata; Architecture all; exact dependencies.
 PASS  Two independent clean package builds, byte-identical:
-      520aca929c75309b44941c02590600e1a350855d13c800f250cfda24d8964c3b
+      1c5c4fd988658bf8ea3b7e46e6eb04e0a6be5b651483ba58a0f452dcd82414e7
 PASS  Two-site native-reference EVPN: BGP EVPN Established, type 2 remote MACs,
       extern_learn FDB, tenant A->B IPv6 forwarding 0% loss, second-apply lock
       acquisition and IPv6-unicast-negativity (19/19 checks).
@@ -44,23 +44,21 @@ PASS  Bridge qualification gate schema 2: live-bound platform/firmware/kernel/
       data-only parsing, duplicate/unknown/malformed rejection, symlink and
       permission rejection, and action availability with an invalid gate
       (23 checks in evpn-core).
-PARTIAL  Multiple L2VNI: two simultaneous VNIs, distinct bridges/RDs/RTs,
-         VNI isolation, local/remote FDB, within-VNI forwarding, VTEP
-         withdrawal, fresh-VTEP recovery and FDB cleanup PASS (33/39).
-         Post-recovery tenant forwarding did not recover, and individual
-         VNI-5002 removal failed: the removal apply returned
-         "EVPN reconciliation failed", the compensating last-good validation
-         rejected the removed tenant bridge, and site A lost VNI 5001. See
-         multi-vni-isolation.txt. This is a blocking pre-integration item.
-PARTIAL  Fault matrix: 13/14. Namespace creation, partial veth, partial VXLAN,
-         bridge attachment, failed rollback (failed/revoked, not restored),
-         VIII-B killed-watchdog rejection, namespace disappearance repair,
-         corrupted runtime, incompatible runtime profile, package marker,
-         degraded disablement and zebra restart PASS. Concurrent duplicate
-         apply returned rc=1 without a diagnostic, so it is not a lock pass.
-         Watchdog expiry during mutation, controller termination, stale
-         takeover, MGMTd/bgpd termination, restart exhaustion and supervisor
-         termination with surviving children remain not executed.
+PARTIAL  Multiple L2VNI: two VNIs, distinct bridges/RDs/RTs, VNI isolation,
+         local/remote FDB, within-VNI forwarding, VTEP withdrawal, fresh-VTEP
+         recovery and FDB cleanup PASS (35/39). Tenant-1 forwarding did not
+         recover; individual VNI-5002 removal left site A without VNI 5001 and
+         site B still reporting VNI 5002. See multi-vni-isolation.txt. This is
+         a blocking pre-integration item (ENG-IPV6-13).
+PARTIAL  Fault matrix: 12/14 at 0.5.1 (13/14 at 0.4.0). Namespace creation,
+         partial veth, partial VXLAN, bridge attachment, failed rollback
+         (failed/revoked, not restored), VIII-B, runtime corruption/profile,
+         package marker, degraded disablement and zebra restart PASS.
+         Namespace disappearance now FAILS at 0.5.1: "EVPN reconciliation
+         failed", last-good VNI 5001 bridge invalid, namespace inode mismatch.
+         Concurrent duplicate apply returned rc=1 without a diagnostic; not a
+         lock pass. Watchdog expiry/controller kill/stale takeover/MGMTd/bgpd/
+         restart exhaustion/supervisor termination remain not executed.
 BLOCKED  EdgeOS tenant-bridge veth-preservation gate: the schema-2 validator
          and fixtures are implemented, but no retained EdgeOS rootfs or vendor
          interfaces bridge apply implementation was available on this host to
@@ -72,8 +70,9 @@ NOT EXECUTED  Packaged-MIPS runtime dataplane (no retained target rootfs; the
 PASS  Service unit static: systemd-analyze verify (host systemd 255) on the
       fixed units; no unknown-key/directive errors; the remaining messages are
       the expected missing ExecStart paths in an uninstalled source tree. The
-      guard unit SyslogIdentifier typo was corrected. IXD-CAND-20261130-02
-      (0.5.0) is superseded by the final 0.5.1/IXD-CAND-20261130-03.
+      guard unit SyslogIdentifier typo was corrected. The 0.5.0 candidate
+      IXD-CAND-20261130-02 is superseded by this final
+      0.5.1/IXD-CAND-20261130-03.
 NOT EXECUTED  Target systemd-232 unit execution, EdgeOS boot reconstruction and
       the four-package target dpkg transaction; no target userspace/rootfs.
 NOT EXECUTED  Physical ER-X install/upgrade/reboot/disable/uninstall (IX-D,

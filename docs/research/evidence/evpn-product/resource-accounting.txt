@@ -5,8 +5,8 @@ Measured from the retained artifacts (compressed .deb size and Debian
 Installed-Size). These are package footprints, not target process RSS.
 
 EdgeOS EVPN package (final)
-  edgeos-evpn_0.5.0+edgeos3.0.1.e50_all.deb
-  compressed: 47,584 bytes
+  edgeos-evpn_0.5.1+edgeos3.0.1.e50_all.deb
+  compressed: 47,646 bytes
   installed:  266 KiB
 
 Qualified FRR runtime
@@ -19,7 +19,7 @@ Static dependency (exact v0.3.1 candidate; static source unchanged)
   edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb: 32,438 bytes, 79 KiB installed
 
 Combined exact four-package footprint
-  compressed: 5,167,554 bytes (about 4.93 MiB)
+  compressed: 5,167,616 bytes (about 4.93 MiB)
   installed:  18,159 KiB (about 17.7 MiB)
 
 Generated/runtime state
