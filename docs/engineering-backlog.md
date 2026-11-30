@@ -44,7 +44,7 @@ not change product runtime semantics, installer behavior or release assets.
 | ENG-IPV6-09 | Routed-underlay PMTUD and ICMPv6 Packet Too Big qualification | P1 | No, provided the routed/bridged PMTUD limitation remains stated; research complete, 4.14/ER-X qualification outstanding |
 | ENG-IPV6-10 | Modern iproute2 JSON diagnostic tolerance | P2 | No, provided the supported-platform boundary remains stated |
 | ENG-IPV6-11 | Trusted release-candidate IPv6 qualification integration | P0 | **No — main-branch candidate qualified (`239d59f`); publication remains disabled** |
-| ENG-IPV6-12 | Native/isolated FRR EVPN port and EdgeOS coexistence | P1 | No, the research record keeps the placement unresolved |
+| ENG-IPV6-12 | Native/isolated FRR EVPN port and EdgeOS coexistence | P1 | No, architecture selected in Phase IX-A; implementation/qualification pending |
 
 ---
 
@@ -732,6 +732,27 @@ on `vxe6` versus outer packets on the underlay), the aggregate-only resource
 guard (the 4.14 kernel exposes no cgroup memory controller), the Phase V/VI
 firewall-count reconciliation, and the research-only packaging/coexistence
 boundary.
+
+**Phase IX-A architecture (2026-11-30).** The modular product architecture is recorded in
+[`architecture/ADR-native-evpn-integration.md`](architecture/ADR-native-evpn-integration.md), with
+the proposed configuration grammar in
+[`architecture/evpn-configuration-model.md`](architecture/evpn-configuration-model.md) and the
+lifecycle/security model in [`architecture/evpn-lifecycle.md`](architecture/evpn-lifecycle.md).
+The decision keeps one repository, preserves the static VXLAN and kernel-module boundaries,
+including the existing exact dependency pins and `install.sh` static semantics, adds an
+optional `edgeos-evpn` package and a private `edgeos-frr-runtime`, and runs FRR in a dedicated
+network namespace so it cannot modify default-namespace routing/FDB state. The runtime-consumer
+contract is a static manifest and exact version pin, not a plugin framework; the versioned runtime
+directory is a layout property, not simultaneous multi-version support. It selects traditional
+one-device-per-VNI L2 EVPN type 2/3 on an IPv6 underlay and explicitly does not claim L3VNI/IRB,
+type 5, multihoming, SVD, hardware offload or IPv4 EVPN. Complete MAC Mobility sequence processing
+and competing-advertisement resolution are unqualified, with native FRR behavior preserved. No
+product code, package, installer, CI/release change or hardware claim is made by Phase IX-A.
+Remaining gates include the EdgeOS-bridge veth-port preservation assumption, the dedicated-FRR-user
+model, namespace firewall/HNAT boundaries, reproducibility/licensing of the runtime, and the IX-D
+physical qualification. The implementation milestones are IX-B (reproducible runtime package),
+IX-C (native configuration/reconciliation), IX-D (physical lifecycle qualification) and IX-E
+(experimental release preparation).
 
 **Dependencies.** A target-compatible MIPS toolchain/sysroot (the Debian 9.13 crossenv is close),
 readline/ncurses for `mipsel`, FRR 10.7.1 source, the target 4.14.54-UBNT kernel, and an authorized
