@@ -2,7 +2,8 @@ Phase IX-C evidence checksums (files in this directory, excluding this file)
 ============================================================================
 
 054c8c50bc92986660d3afc1360f2e5af20c88fe10c6a4fadf0e0515fde0198c  bridge-qualification-schema.txt
-cb3bddffee29ba8e61b59bf19d1b467185c7f82e1161f4efd31db620ef2e4074  failure-injection-and-coexistence.txt
+6948b77132d78e71b99508cea137e306dbbb959a88eb75022f0cb6e324b0492f  failure-injection-and-coexistence.txt
+e973cf7fa61f975bc70be177132e02992dd94fccc4f1d16e992c9da4c2d9a00a  fault-injection-matrix.txt
 03caccfc8a90efd4e0fc87a61d53e09968f44b3d1a901c30bb23a238996782c5  ipv6-unicast-af.txt
 f6cfff44927b7e688f605fe1f129a857e175fe597275eb6b0989fd8dacd5122c  package-and-reproducibility.txt
 37afd6c0ba89784f4bff2eb2fb51b29d98b167f9592c4e519a8eac5076479a90  qualification-summary.txt

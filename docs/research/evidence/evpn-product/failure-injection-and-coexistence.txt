@@ -9,6 +9,7 @@ Test commands
   packages/edgeos-evpn/test/unit-package.sh
   REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-netns.sh ...
   REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-evpn-rr.sh ...
+  REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-faults.sh ...
 
 Matrix
 ------
@@ -46,17 +47,24 @@ PASS  Bridge qualification record: schema-2 live-bound identities, strict
       rejection, and status/stop/delete availability with an invalid gate
       (23 checks in evpn-core). The package never creates a successful record
       and purge preserves the evidence directory.
+PASS  Fault matrix: 13/14. Namespace creation failure, partial veth, partial
+      VXLAN, bridge attachment, failed rollback (failed/revoked, not restored),
+      VIII-B killed-watchdog rejection, namespace disappearance repair,
+      corrupted runtime version, incompatible runtime profile, active package
+      transaction marker, degraded disablement and zebra restart all passed.
+      The concurrent duplicate apply returned rc=1 but emitted no diagnostic,
+      so it is not counted as a lock pass. See fault-injection-matrix.txt.
 
 NOT EXECUTED / BLOCKED
-  Corrupted runtime payload and package-transaction marker/lock (IX-B hold
-  helper covers these; not re-injected here).
-  Namespace-creation failure, partial veth, VXLAN creation failure, MGMTd
-  startup failure, zebra failure, bgpd crash/restart-limit escalation,
-  namespace disappearance, guard last-good rebuild, supervisor termination,
-  interrupted apply/stale-process takeover, failed rollback, and disablement
-  during degraded operation. The supervisor, watchdog and guard paths exist
-  and are exercised for authorization/readiness, but these specific fault
-  injections were not executed.
+  Concurrent duplicate apply: the second apply returned rc=1 but its log was
+  empty. The test does not count this as proof of the instance-lock rejection;
+  the diagnostic/product-closure gap remains open.
+  Watchdog expiry during an actual mutation, controller termination during a
+  bounded transaction, stale-generation takeover, MGMTd termination, bgpd
+  termination, bounded restart exhaustion, supervisor termination with
+  surviving children and guard last-good rebuild: not executed in this
+  matrix. The runtime-hold and service-lifecycle tests cover part of this;
+  the rest remain gates.
   Four-package target dpkg transaction, runtime upgrade/removal refusal on the
   target, systemd-232 unit execution and boot reconstruction: BLOCKED without
   a retained target rootfs or an authorized hardware session.

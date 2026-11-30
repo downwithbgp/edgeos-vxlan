@@ -281,14 +281,17 @@ evpn_macvlan_create() {
         return 1
     fi
     if ! evpn_ip -n "$EVPN_NS" addr add "$DESIRED_VTEP_TEXT" dev "$EVPN_MACVLAN"; then
+        evpn_ip -n "$EVPN_NS" link del dev "$EVPN_MACVLAN" >/dev/null 2>&1 || true
         return 1
     fi
     if ! evpn_ip -n "$EVPN_NS" link set dev "$EVPN_MACVLAN" up; then
+        evpn_ip -n "$EVPN_NS" link del dev "$EVPN_MACVLAN" >/dev/null 2>&1 || true
         return 1
     fi
     if [ -n "$DESIRED_GATEWAY" ]; then
         if ! evpn_ip -n "$EVPN_NS" -6 route add default via "$DESIRED_GATEWAY" \
             dev "$EVPN_MACVLAN"; then
+            evpn_ip -n "$EVPN_NS" link del dev "$EVPN_MACVLAN" >/dev/null 2>&1 || true
             return 1
         fi
         evpn_inventory_add "route|$EVPN_NS|default|gw=$DESIRED_GATEWAY|dev=$EVPN_MACVLAN"
@@ -389,6 +392,12 @@ evpn_vni_create() {
     else
         evpn_ip link add "$hostveth" mtu "$mtu" type veth peer name "$nsveth" \
             netns "$EVPN_NS" || return 1
+        # Record the host end immediately: it lives outside the owned
+        # namespace, so a later configuration failure must still be able to
+        # remove it during compensation.
+        evpn_inventory_add \
+            "veth|$hostveth|peer=$nsveth|ns=$EVPN_NS|master=${VNI_BRIDGE[$vni]}" ||
+            return 1
         evpn_ip link set dev "$hostveth" mtu "$mtu" || return 1
         evpn_ip -n "$EVPN_NS" link set dev "$nsveth" mtu "$mtu" || return 1
         evpn_ip link set dev "$hostveth" master "${VNI_BRIDGE[$vni]}" || return 1
@@ -397,6 +406,7 @@ evpn_vni_create() {
         evpn_ip -n "$EVPN_NS" link set dev "$nsveth" up || return 1
         host_index=$(evpn_link_ifindex "$hostveth") || return 1
         peer_index=$(evpn_link_ifindex_ns "$EVPN_NS" "$nsveth") || return 1
+        evpn_inventory_remove veth "$hostveth"
         evpn_inventory_add \
             "veth|$hostveth|peer=$nsveth|ns=$EVPN_NS|host_ifindex=$host_index|peer_ifindex=$peer_index|master=${VNI_BRIDGE[$vni]}"
     fi
@@ -847,7 +857,7 @@ evpn_desired_validate_loaded() {
 evpn_restore_inner() {
     local observed
     EVPN_RESTORE_MODE=1
-    EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_DEADLINE ))
+    EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_WINDOW ))
     EVPN_GENERATION=$(tr -d '\n' <"$EVPN_LASTGOOD_DIR/generation" 2>/dev/null)
     [ -n "$EVPN_GENERATION" ] || return 1
     evpn_desired_load_file "$EVPN_LASTGOOD_DIR/desired" || return 1
@@ -879,7 +889,7 @@ evpn_restore_inner() {
 evpn_quiesce_inner() {
     local line kind name
     EVPN_RESTORE_MODE=1
-    EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_DEADLINE ))
+    EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_WINDOW ))
     evpn_stop_services || true
     if evpn_ns_exists; then
         while IFS= read -r line; do
@@ -919,10 +929,14 @@ evpn_compensate() {
         fi
     fi
     EVPN_RESTORE_MODE=1
-    EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_DEADLINE ))
-    evpn_remove_owned_all || evpn_quiesce_inner || true
+    EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_WINDOW ))
+    if evpn_remove_owned_all; then
+        EVPN_FAILURE="operation failed; no last-known-good; owned resources removed"
+    else
+        evpn_quiesce_inner || true
+        EVPN_FAILURE="operation failed; no last-known-good; compensation failed; owned resources may remain"
+    fi
     EVPN_RESTORE_MODE=0
-    EVPN_FAILURE="operation failed; no last-known-good; owned resources removed"
     evpn_write_state running failed failed "${EVPN_GENERATION:-}"
     evpn_auth_end revoked
     return 0
@@ -968,7 +982,7 @@ evpn_handle_stale_auth() {
         evpn_restore_inner || evpn_quiesce_inner || true
     else
         EVPN_RESTORE_MODE=1
-        EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_DEADLINE ))
+        EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_WINDOW ))
         evpn_remove_owned_all || true
         EVPN_RESTORE_MODE=0
     fi

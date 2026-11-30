@@ -10,6 +10,7 @@
 set -u
 REPO=${EVPN_REPO:-/workspace}
 LAB=${EVPN_LAB_DIR:-/tmp/lab}
+LAB_APPLY=${LAB_APPLY:-1}
 # shellcheck disable=SC1091
 . "$REPO/packages/edgeos-evpn/test/gate-fixture.sh"
 R=/usr/lib/edgeos-frr/10.7.1
@@ -248,6 +249,44 @@ EOF
 
 write_test_gate "$LAB/gate"
 
+# Deterministic fault adapter.  It wraps only `ip`; the production reconciler
+# code path is unchanged.  EVPN_FAULT and EVPN_FAULT_CLEANUP are substrings;
+# EVPN_FAULT_KILL_WATCHDOG is a substring that kills the recorded watchdog
+# before the command, and EVPN_FAULT_SLEEP_PATTERN + EVPN_FAULT_SLEEP pause a
+# command for interruption tests.
+REAL_IP=$(command -v ip)
+cat >"$LAB/ip-fault" <<EOF
+#!/bin/sh
+fault=0
+if [ -n "\${EVPN_FAULT:-}" ]; then
+    case "\$*" in *"\$EVPN_FAULT"*) fault=1 ;; esac
+fi
+if [ -n "\${EVPN_FAULT_CLEANUP:-}" ]; then
+    case "\$*" in *"\$EVPN_FAULT_CLEANUP"*) fault=1 ;; esac
+fi
+if [ "\$fault" = 1 ]; then
+    echo "injected fault: \$*" >&2
+    exit 1
+fi
+if [ -n "\${EVPN_FAULT_KILL_WATCHDOG:-}" ]; then
+    case "\$*" in *"\$EVPN_FAULT_KILL_WATCHDOG"*)
+        wpid=\$(awk -F= '/^watchdog_pid=/{print \$2}' "$LAB/state/evpn0/auth" 2>/dev/null)
+        if [ -n "\$wpid" ]; then kill -9 "\$wpid" 2>/dev/null || true; fi
+        ;;
+    esac
+fi
+if [ -n "\${EVPN_FAULT_SLEEP_PATTERN:-}" ]; then
+    case "\$*" in *"\$EVPN_FAULT_SLEEP_PATTERN"*)
+        : > "$LAB/fault.active"
+        sleep "\${EVPN_FAULT_SLEEP:-1}"
+        ;;
+    esac
+fi
+exec "$REAL_IP" "\$@"
+EOF
+chmod 0755 "$LAB/ip-fault"
+export EVPN_IP="$LAB/ip-fault"
+
 export EVPN_TEST_MODE=1
 export EVPN_CLI_API="$LAB/api"
 export EVPN_SYSTEMCTL="$LAB/systemctl"
@@ -279,13 +318,18 @@ export EVPN_TEST_KERNEL_BUILD='$EVPN_TEST_KERNEL_BUILD'
 export EVPN_TEST_BRIDGE_ENGINE_IDENTITY='$EVPN_TEST_BRIDGE_ENGINE_IDENTITY'
 export EVPN_TEST_CONFIG_ENGINE_VERSION='$EVPN_TEST_CONFIG_ENGINE_VERSION'
 export EVPN_TEST_FILE_UID=0
+export EVPN_IP='$EVPN_IP'
 exec "$REPO/packages/edgeos-evpn/src/evpn-reconcile" apply evpn0
 EOF
 chmod 0755 "$LAB/apply"
 
-"$LAB/apply" >"$LAB/apply.log" 2>&1
-rc=$?
-echo "$rc" >"$LAB/apply.rc"
-echo "=== $SITE_NAME apply rc=$rc ==="
-cat "$LAB/apply.log"
+if [ "$LAB_APPLY" = 1 ]; then
+    "$LAB/apply" >"$LAB/apply.log" 2>&1
+    rc=$?
+    echo "$rc" >"$LAB/apply.rc"
+    echo "=== $SITE_NAME apply rc=$rc ==="
+    cat "$LAB/apply.log"
+else
+    echo ready >"$LAB/ready"
+fi
 sleep infinity

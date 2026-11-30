@@ -1,0 +1,82 @@
+Fault-injection matrix — edgeos-evpn reconciler
+===============================================
+
+Date: 2026-11-30
+Harness: `packages/edgeos-evpn/test/integration-faults.sh`
+Evidence class: N6-R test double. The production reconciler ran in an isolated
+container with the native FRR 10.7.1 reference and the qualified runtime hold
+helper; the EdgeOS configuration API and service manager were fixtures. The
+only adapter was an `ip` wrapper that failed, paused or killed the recorded
+watchdog on selected commands. No packaged-MIPS runtime or physical router was
+used.
+
+Command
+-------
+    REQUIRE_NETNS_TEST=1 \
+      packages/edgeos-evpn/test/integration-faults.sh \
+      --runtime-deb <qualified a88bc351... .deb> --evidence-dir <dir>
+
+Result: 13 PASS, 1 FAIL. The failure is recorded, not suppressed.
+
+Matrix
+------
+PASS  Namespace creation failure. `ip netns add evpn0` injected; apply rc
+      nonzero; no namespace remains; tenant bridge br5001 preserved.
+PASS  Partial veth. Failure after the host/peer veth pair was created but
+      before host MTU configuration; compensation removed the host veth and
+      namespace; tenant bridge preserved.
+PASS  Partial VXLAN. `ip link add name vxlan5001` injected; compensation
+      removed the namespace (and its devices); tenant bridge preserved.
+PASS  Bridge attachment failure. `ip link set dev e0t5001 master br5001`
+      injected; host veth and namespace removed; tenant bridge preserved.
+PASS  Failed rollback. VXLAN creation failed and `netns delete evpn0` was also
+      failed; state observed=failed, phase=failed, failure reports
+      "compensation failed; owned resources may remain", auth=revoked,
+      last_good_generation empty, namespace remains. The operation is not
+      reported as restored.
+PASS  VIII-B authorization. The independent watchdog was killed at the first
+      bridge mutation; the next mutation was rejected with "watchdog is not
+      alive"; compensation removed the namespace and host veth; auth=revoked.
+PASS  Namespace disappearance. A successful instance lost `evpn0`; a second
+      apply recreated the namespace and returned success; tenant bridge
+      preserved.
+PASS  Corrupted runtime payload. `package-version=bad` in the runtime
+      manifest; apply rejected before mutation with a runtime-version error.
+PASS  Incompatible runtime identity. `target-profile=bad`; apply rejected
+      before mutation with a runtime-profile error.
+PASS  Active package transaction marker. `/run/edgeos-frr/.lifecycle.package`
+      present; the qualified hold helper refused to start the supervisor
+      ("package lifecycle operation is in progress"); apply failed.
+FAIL  Concurrent duplicate apply. The first apply held the instance lock while
+      paused at a mutation; the second apply returned rc=1, but its captured
+      log was empty. The test therefore cannot prove that the rejection reason
+      was the instance lock. The first apply was still active and the fixture
+      was preserved. This is a diagnostic/product-closure item; it is not
+      counted as a lock test pass.
+PASS  Disablement while degraded. A single-site instance was degraded (remote
+      peer absent); adding `protocols evpn evpn0 disable` and applying stopped
+      the instance, removed the namespace, and left desired=disabled.
+PASS  Zebra termination. `pkill -x zebra` under the supervisor produced a new
+      zebra PID and a republished readiness record; no instance restart loop.
+
+Product corrections made while executing the matrix
+----------------------------------------------------
+- The host veth is now inventoried immediately after creation, so a failure
+  before the full veth record is written can still remove it during
+  compensation.
+- Macvlan address/up/gateway failures now delete the macvlan instead of
+  leaving it behind.
+- A failed compensation now records that resources may remain instead of
+  claiming they were removed.
+- The restore deadline is computed from a separate, positive
+  `EVPN_RESTORE_WINDOW`; it is no longer reused as an absolute timestamp or
+  allowed to become zero.
+
+Not executed in this matrix
+---------------------------
+Watchdog expiry during an actual mutation, controller termination during a
+bounded transaction and stale-generation takeover are separate recovery-path
+tests. MGMTd/bgpd termination, bounded restart exhaustion, supervisor
+termination with surviving children and guard last-good rebuild are covered by
+the runtime-hold and service-lifecycle tests or remain IX-D gates. The
+concurrent-apply diagnostic gap above remains open.
