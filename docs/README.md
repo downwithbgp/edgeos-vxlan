@@ -30,11 +30,29 @@ deployments, not because IPv4 is unsupported.
 | [`ipv6-only-qualification-ci-integration.md`](ipv6-only-qualification-ci-integration.md) | How the IPv6-only job integrates with the trusted release lifecycle (PR #8/PR #9) |
 | [`release-candidate-ipv6-qualification.md`](release-candidate-ipv6-qualification.md) | Release-candidate IPv6 qualification: build identity, evidence binding, gates, governance recommendations, local qualification record |
 
+## Current architecture decisions
+
+| Document | Purpose |
+|---|---|
+| [`architecture/ADR-native-evpn-integration.md`](architecture/ADR-native-evpn-integration.md) | Phase IX-A decision: four-package modular EVPN product, dedicated network namespace, private FRR runtime, file/resource ownership, compatibility and IX-B..IX-E implementation gates. |
+| [`architecture/evpn-configuration-model.md`](architecture/evpn-configuration-model.md) | Proposed `protocols evpn` grammar, validation, generated FRR mapping, op-mode commands and complete static/two-site/three-site/route-reflector examples. |
+| [`architecture/evpn-lifecycle.md`](architecture/evpn-lifecycle.md) | Desired-state state machine, generation-bound mutation authorization, failure recovery, resource/security model and lifecycle test gates. |
+
+These are architecture decisions, not product support claims. The current supported product remains
+the static VXLAN integration described by the guides above; EVPN is not implemented at this base.
+
 ## Research records
 
 | Document | Scope |
 |---|---|
 | [`research/vxlan-pmtud.md`](research/vxlan-pmtud.md) | ENG-IPV6-09 routed-underlay PMTUD, fragmentation and ICMPv6 Packet Too Big research; off-device evidence, conclusions and outstanding physical qualification |
+| [`research/evpn-kernel-capabilities.md`](research/evpn-kernel-capabilities.md) | EVPN Phase I target-kernel capabilities and multipoint VXLAN feasibility. |
+| [`research/frr-mips-feasibility.md`](research/frr-mips-feasibility.md) | FRR 10.7.1 MIPS build, ABI closure and IPv6 BGP/EVPN protocol operation. |
+| [`research/frr-mips-mgmtd-followup.md`](research/frr-mips-mgmtd-followup.md) | MGMTd build clarification and the pre-stabilization runtime findings. |
+| [`research/frr-mips-stabilization.md`](research/frr-mips-stabilization.md) | MGMTd alignment correction, physical IPv6 EVPN, multipoint operation and route scaling. |
+| [`research/evpn-physical-erx.md`](research/evpn-physical-erx.md) | Physical ER-X IPv6 EVPN, vendor-kernel FDB programming and tenant forwarding. |
+| [`research/mt7621-software-forwarding-optimization.md`](research/mt7621-software-forwarding-optimization.md) | Phase VIII-B forwarding measurement, mutation-authorization correction and retain-baseline decision. |
+| [`research/mt7621-forwarding-performance-final-review.md`](research/mt7621-forwarding-performance-final-review.md) | Phase VII final review: EVPN forwarding comparison, limitations and ranked optimization proposals. |
 
 ## Current release records
 
@@ -97,9 +115,9 @@ The authoritative combination-by-combination view is
 2. Put the primary deployment example first; keep IPv4 examples complete but not as the default
    mental model.
 3. Keep one canonical source per claim: deployment for configuration examples and operations,
-   architecture for the layer model and MTU, native-firewall for firewall semantics,
-   interface-lifecycle for reconciliation, kernel-provenance for module/build evidence, and the
-   support matrix for validation status.
+   `architecture.md` for the static layer model and MTU, `architecture/` for EVPN product decisions,
+   native-firewall for firewall semantics, interface-lifecycle for reconciliation,
+   kernel-provenance for module/build evidence, and the support matrix for validation status.
 4. Use `2001:db8::/32` for IPv6 examples and RFC 5737 prefixes for IPv4 examples.
 5. Do not claim a combination, IPv6-only environment, or external probe result without citing the
    evidence class. State the Level A–D boundary when discussing "IPv6-only"; a dual-stack runner
