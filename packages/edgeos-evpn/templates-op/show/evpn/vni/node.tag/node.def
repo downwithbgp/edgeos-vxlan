@@ -1,0 +1,3 @@
+help: Show one EVPN VNI
+allowed: /opt/edgeos-evpn/sbin/evpn-show --list-vnis
+run: /opt/edgeos-evpn/sbin/evpn-show vni "$VAR(@)"

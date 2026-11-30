@@ -1,0 +1,8 @@
+multi:
+type: txt
+priority: 900
+help: Export route target (repeatable)
+val_help: <target>; ASN:NN or IPv4:NN
+
+syntax:expression: pattern $VAR(@) "^[0-9A-Fa-f:.]+$" \
+    ; "route-target export must be ASN:NN or IPv4:NN"

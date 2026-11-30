@@ -1,0 +1,20 @@
+tag:
+priority: 900
+type: u32
+help: L2VNI identifier
+val_help: u32:1-16777215; VXLAN Network Identifier
+
+syntax:expression: $VAR(@) >= 1 && $VAR(@) <= 16777215 \
+    ; "VNI must be between 1 and 16777215"
+
+commit:expression: $VAR(./route-distinguisher/) != "" \
+    ; "route-distinguisher is required for VNI $VAR(@)"
+
+commit:expression: $VAR(./route-target/import/) != "" \
+    ; "at least one route-target import is required for VNI $VAR(@)"
+
+commit:expression: $VAR(./route-target/export/) != "" \
+    ; "at least one route-target export is required for VNI $VAR(@)"
+
+commit:expression: $VAR(./tenant/bridge/) != "" \
+    ; "tenant bridge is required for VNI $VAR(@)"

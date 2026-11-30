@@ -1,0 +1,6 @@
+type: txt
+help: Existing EdgeOS underlay interface used as the macvlan parent
+val_help: <ifname>; Physical or VLAN interface, for example eth1 or switch0.10
+
+syntax:expression: pattern $VAR(@) "^[A-Za-z0-9_.:-]{1,15}$" \
+    ; "Underlay interface must be a valid interface name"

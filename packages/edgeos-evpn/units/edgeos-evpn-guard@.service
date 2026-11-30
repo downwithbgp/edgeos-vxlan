@@ -1,0 +1,20 @@
+[Unit]
+Description=EdgeOS EVPN guard for %i
+PartOf=edgeos-evpn@%i.service
+After=edgeos-evpn@%i.service
+
+[Service]
+Type=simple
+ExecStart=/opt/edgeos-evpn/libexec/evpn-guard %i
+Restart=on-failure
+RestartSec=30
+StartLimitInterval=300
+StartLimitBurst=3
+TimeoutStopSec=15
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifer=edgeos-evpn-guard-%i

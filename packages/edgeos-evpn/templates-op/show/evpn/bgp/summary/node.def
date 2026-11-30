@@ -1,0 +1,2 @@
+help: Show BGP EVPN neighbor summary
+run: /opt/edgeos-evpn/sbin/evpn-show bgp-summary

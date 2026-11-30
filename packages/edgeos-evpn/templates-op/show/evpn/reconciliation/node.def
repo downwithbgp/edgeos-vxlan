@@ -1,0 +1,2 @@
+help: Show reconciliation state, readiness and recent diagnostics
+run: /opt/edgeos-evpn/sbin/evpn-show reconciliation

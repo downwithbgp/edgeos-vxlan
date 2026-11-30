@@ -1,0 +1,2 @@
+help: Show EVPN instance, namespace and BGP summary
+run: /opt/edgeos-evpn/sbin/evpn-show status

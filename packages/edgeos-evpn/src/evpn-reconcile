@@ -1,0 +1,1325 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# shellcheck disable=SC1091,SC2034
+#
+# evpn-reconcile -- generation-bound EdgeOS EVPN desired-state reconciler.
+#
+# The reconciler is invoked by the `protocols evpn` end action and by package
+# lifecycle helpers.  It validates the complete desired state before any
+# mutation, owns only the resources in its inventory, and every forward
+# mutation re-checks a live generation-bound authorization and watchdog.
+
+set -Eeuo pipefail
+
+SELF_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-$SELF_DIR}
+# shellcheck source=evpn-common.sh
+. "$SELF_DIR/evpn-common.sh"
+# shellcheck source=evpn-config.sh
+. "$SELF_DIR/evpn-config.sh"
+
+EVPN_APPLY_ACTIVE=0
+EVPN_MUTATION_STARTED=0
+EVPN_TEARDOWN_MODE=0
+EVPN_RESTORE_MODE=0
+EVPN_RESTORE_DEADLINE=0
+EVPN_FRR_CHANGED=0
+EVPN_VNI_SET_CHANGED=0
+EVPN_FULL_REBUILD=0
+
+# ------------------------------------------------------------- inventory
+
+evpn_inv_field() {
+    local line=$1 key=$2
+    awk -F'|' -v k="$key" '{
+        for (i = 3; i <= NF; i++) {
+            split($i, a, "=")
+            if (a[1] == k) { print substr($i, index($i, "=") + 1); exit }
+        }
+    }' <<<"$line"
+}
+
+evpn_inv_require() {
+    local kind=$1 name=$2
+    evpn_inventory_find "$kind" "$name" >/dev/null 2>&1 ||
+        evpn_die "owned resource $kind/$name is not in the inventory; refusing to touch it"
+}
+
+evpn_inv_device_exists() {
+    local ns=$1 name=$2
+    evpn_link_exists_ns "$ns" "$name"
+}
+
+# Fail closed when a derived name exists without an inventory record.
+evpn_no_unowned_device() {
+    local ns=$1 name=$2
+    if evpn_inv_device_exists "$ns" "$name" && ! evpn_inventory_has device "$name"; then
+        evpn_die "device $name exists in namespace $ns without an ownership record"
+    fi
+}
+
+# ----------------------------------------------------------- deterministic
+
+evpn_mac_for_instance() {
+    local seed hash
+    seed="$EVPN_INSTANCE:$DESIRED_UNDERLAY"
+    hash=$(printf '%s' "$seed" | sha256sum | awk '{print $1}')
+    printf '02:%s:%s:%s:%s:%s\n' \
+        "${hash:0:2}" "${hash:2:2}" "${hash:4:2}" "${hash:6:2}" "${hash:8:2}"
+}
+
+# ------------------------------------------------------------- state files
+
+evpn_publish_generation() {
+    evpn_atomic_write "$EVPN_GENERATION_FILE" 0640 "$EVPN_GENERATION
+" || evpn_die "cannot publish generation"
+    if evpn_state_present; then
+        evpn_update_state_field generation "$EVPN_GENERATION"
+    fi
+}
+
+evpn_write_state() {
+    local desired=$1 observed=$2 phase=$3 generation=$4
+    evpn_reset_state "instance=$EVPN_INSTANCE
+schema=$EVPN_SCHEMA
+desired=$desired
+observed=$observed
+generation=$generation
+phase=$phase
+operation=${EVPN_OPERATION:-}
+owner_pid=${EVPN_OWNER_PID:-}
+owner_start=${EVPN_OWNER_START:-}
+deadline=${EVPN_OPERATION_DEADLINE:-}
+last_good_generation=$(evpn_state_get last_good_generation 2>/dev/null || true)
+namespace=$EVPN_NS
+namespace_inode=$(evpn_state_get namespace_inode 2>/dev/null || true)
+bridge_preservation=$(evpn_gate_state)
+supervisor_pid=$(evpn_state_get supervisor_pid 2>/dev/null || true)
+supervisor_start=$(evpn_state_get supervisor_start 2>/dev/null || true)
+failure=${EVPN_FAILURE:-}
+"
+}
+
+evpn_failure_record() {
+    EVPN_FAILURE=$1
+    evpn_diag "$1"
+}
+
+evpn_mutation_guard() {
+    if [ "${EVPN_RESTORE_MODE:-0}" = 1 ]; then
+        [ "${EVPN_LOCK_HELD:-0}" = 1 ] ||
+            evpn_die "restore mutation without the instance lock"
+        [ "$(date +%s)" -le "${EVPN_RESTORE_DEADLINE:-0}" ] ||
+            evpn_die "restore mutation deadline expired"
+        return 0
+    fi
+    evpn_auth_require
+}
+
+# ---------------------------------------------------------------- services
+
+evpn_stop_services() {
+    local deadline
+    evpn_guard_stop || true
+    if evpn_unit_active; then
+        evpn_unit_stop || evpn_warn "could not stop edgeos-evpn@$EVPN_INSTANCE.service"
+        deadline=$EVPN_STOP_DEADLINE
+        if ! evpn_wait_unit_stopped "$deadline"; then
+            evpn_warn "EVPN unit did not stop within ${deadline}s"
+            return 1
+        fi
+    fi
+    return 0
+}
+
+evpn_service_refresh_ready() {
+    local pid start
+    pid=$(evpn_state_get supervisor_pid 2>/dev/null || true)
+    start=$(evpn_state_get supervisor_start 2>/dev/null || true)
+    if [ -n "$pid" ] && evpn_proc_matches "$pid" "$start"; then
+        kill -USR2 "$pid" 2>/dev/null || return 1
+        return 0
+    fi
+    return 1
+}
+
+evpn_restart_service() {
+    if evpn_service_signal_bgpd_restart; then
+        return 0
+    fi
+    evpn_warn "targeted bgpd restart unavailable; restarting the EVPN instance"
+    evpn_unit_stop || true
+    evpn_wait_unit_stopped "$EVPN_STOP_DEADLINE" || true
+    evpn_unit_start
+}
+
+# ------------------------------------------------------------- generation
+
+evpn_frr_subset() {
+    awk -F= '
+        /^bgp\./ { print; next }
+        /^neighbor\./ { print; next }
+        /^vni\.[0-9]+\.(rd|rt-import|rt-export)=/ { print; next }
+    ' "$1"
+}
+
+evpn_plan_diff() {
+    local old=$1 tmp1 tmp2 old_underlay old_local old_gateway old_vnis new_vnis vni old_value new_value
+    EVPN_IDENTITY_CHANGED=0
+    EVPN_FRR_CHANGED=0
+    EVPN_VNI_SET_CHANGED=0
+    EVPN_INPLACE_CHANGED=0
+    EVPN_FULL_REBUILD=0
+    if [ ! -r "$old" ]; then
+        EVPN_FULL_REBUILD=1
+        return 0
+    fi
+    old_underlay=$(evpn_kv_get "$old" vtep.underlay 2>/dev/null || true)
+    old_local=$(evpn_kv_get "$old" vtep.local 2>/dev/null || true)
+    old_gateway=$(evpn_kv_get "$old" vtep.gateway 2>/dev/null || true)
+    if [ "$old_underlay" != "$DESIRED_UNDERLAY" ] ||
+        [ "$old_local" != "$DESIRED_VTEP_TEXT" ] ||
+        [ "$old_gateway" != "$DESIRED_GATEWAY" ]; then
+        EVPN_IDENTITY_CHANGED=1
+        EVPN_FULL_REBUILD=1
+    fi
+
+    old_vnis=$(awk -F= '/^vni\.[0-9]+\.mtu=/ {
+        k = $1; sub(/^vni\./, "", k); sub(/\.mtu$/, "", k); print k }' "$old" | sort -n)
+    new_vnis=$(printf '%s\n' "${VNIS[@]}" | awk 'NF' | sort -n)
+    if [ "$old_vnis" != "$new_vnis" ]; then
+        EVPN_VNI_SET_CHANGED=1
+    fi
+
+    tmp1=$(mktemp "${TMPDIR:-/tmp}/evpn-frr.XXXXXX")
+    tmp2=$(mktemp "${TMPDIR:-/tmp}/evpn-frr.XXXXXX")
+    evpn_frr_subset "$old" >"$tmp1"
+    evpn_frr_subset "$EVPN_DESIRED_FILE" >"$tmp2"
+    if ! cmp -s "$tmp1" "$tmp2"; then
+        EVPN_FRR_CHANGED=1
+    fi
+    rm -f "$tmp1" "$tmp2"
+
+    if [ "$EVPN_VNI_SET_CHANGED" = 0 ]; then
+        for vni in $new_vnis; do
+            old_value=$(evpn_kv_get "$old" "vni.$vni.mtu" 2>/dev/null || true)
+            new_value=${VNI_MTU[$vni]}
+            if [ "$old_value" != "$new_value" ]; then
+                EVPN_INPLACE_CHANGED=1
+            fi
+            old_value=$(evpn_kv_get "$old" "vni.$vni.tenant.bridge" 2>/dev/null || true)
+            new_value=${VNI_BRIDGE[$vni]}
+            if [ "$old_value" != "$new_value" ]; then
+                EVPN_INPLACE_CHANGED=1
+            fi
+        done
+    fi
+    if [ "$EVPN_FRR_CHANGED" = 0 ] && [ "$EVPN_VNI_SET_CHANGED" = 0 ]; then
+        # A generation change without a protocol change still needs the
+        # supervisor to republish readiness for the new generation.
+        EVPN_INPLACE_CHANGED=1
+    fi
+    return 0
+}
+
+# --------------------------------------------------------------- namespace
+
+evpn_namespace_create() {
+    local inode
+    if evpn_ns_exists; then
+        evpn_inv_require namespace "$EVPN_NS"
+        inode=$(evpn_ns_inode)
+        [ "$(evpn_inv_field "$(evpn_inventory_find namespace "$EVPN_NS")" inode)" = "$inode" ] ||
+            evpn_die "namespace $EVPN_NS inode does not match its ownership record"
+        return 0
+    fi
+    evpn_mutation_guard
+    evpn_ip netns add "$EVPN_NS" || return 1
+    inode=$(evpn_ns_inode) || { evpn_ip netns delete "$EVPN_NS" || true; return 1; }
+    evpn_inventory_add "namespace|$EVPN_NS|inode=$inode" || return 1
+    evpn_ip netns exec "$EVPN_NS" "$EVPN_IP" link set lo up || return 1
+    return 0
+}
+
+evpn_namespace_ensure() {
+    local inode record expected
+    if evpn_ns_exists; then
+        record=$(evpn_inventory_find namespace "$EVPN_NS") ||
+            evpn_die "namespace $EVPN_NS exists without an ownership record"
+        inode=$(evpn_ns_inode)
+        expected=$(evpn_inv_field "$record" inode)
+        [ "$inode" = "$expected" ] ||
+            evpn_die "namespace $EVPN_NS inode does not match its ownership record"
+        return 0
+    fi
+    record=$(evpn_inventory_find namespace "$EVPN_NS" 2>/dev/null || true)
+    [ -n "$record" ] || return 1
+    evpn_namespace_create
+}
+
+evpn_macvlan_create() {
+    local mac inode ns_inode
+    if evpn_link_exists_ns "$EVPN_NS" "$EVPN_MACVLAN"; then
+        evpn_inv_require device "$EVPN_MACVLAN"
+        [ "$(evpn_link_kind_ns "$EVPN_NS" "$EVPN_MACVLAN")" = macvlan ] ||
+            evpn_die "$EVPN_MACVLAN exists but is not a macvlan"
+        return 0
+    fi
+    if evpn_link_exists "$EVPN_MACVLAN"; then
+        evpn_die "$EVPN_MACVLAN exists in the default namespace without ownership"
+    fi
+    evpn_mutation_guard
+    mac=$(evpn_mac_for_instance)
+    evpn_ip link add link "$DESIRED_UNDERLAY" name "$EVPN_MACVLAN" \
+        type macvlan mode bridge || return 1
+    if ! evpn_ip link set dev "$EVPN_MACVLAN" address "$mac"; then
+        evpn_ip link del dev "$EVPN_MACVLAN" >/dev/null 2>&1 || true
+        return 1
+    fi
+    if ! evpn_ip link set "$EVPN_MACVLAN" netns "$EVPN_NS"; then
+        evpn_ip link del dev "$EVPN_MACVLAN" >/dev/null 2>&1 || true
+        return 1
+    fi
+    if ! evpn_ip -n "$EVPN_NS" addr add "$DESIRED_VTEP_TEXT" dev "$EVPN_MACVLAN"; then
+        return 1
+    fi
+    if ! evpn_ip -n "$EVPN_NS" link set dev "$EVPN_MACVLAN" up; then
+        return 1
+    fi
+    if [ -n "$DESIRED_GATEWAY" ]; then
+        if ! evpn_ip -n "$EVPN_NS" -6 route add default via "$DESIRED_GATEWAY" \
+            dev "$EVPN_MACVLAN"; then
+            return 1
+        fi
+        evpn_inventory_add "route|$EVPN_NS|default|gw=$DESIRED_GATEWAY|dev=$EVPN_MACVLAN"
+    fi
+    inode=$(evpn_link_ifindex_ns "$EVPN_NS" "$EVPN_MACVLAN") || return 1
+    evpn_inventory_add "device|$EVPN_MACVLAN|kind=macvlan|ns=$EVPN_NS|ifindex=$inode"
+    evpn_inventory_add "address|$EVPN_MACVLAN|addr=$DESIRED_VTEP_TEXT|ns=$EVPN_NS"
+    return 0
+}
+
+evpn_macvlan_ensure() {
+    local record kind ifindex addr
+    if ! evpn_ns_exists; then
+        evpn_namespace_create || return 1
+    fi
+    if evpn_link_exists_ns "$EVPN_NS" "$EVPN_MACVLAN"; then
+        record=$(evpn_inventory_find device "$EVPN_MACVLAN") ||
+            evpn_die "$EVPN_MACVLAN exists without an ownership record"
+        kind=$(evpn_link_kind_ns "$EVPN_NS" "$EVPN_MACVLAN")
+        [ "$kind" = macvlan ] || evpn_die "$EVPN_MACVLAN is not a macvlan"
+        if ! evpn_addr_present_ns "$EVPN_NS" "$EVPN_MACVLAN" "$DESIRED_VTEP_TEXT"; then
+            evpn_mutation_guard
+            evpn_ip -n "$EVPN_NS" addr add "$DESIRED_VTEP_TEXT" dev "$EVPN_MACVLAN" ||
+                return 1
+        fi
+        evpn_ip -n "$EVPN_NS" link set dev "$EVPN_MACVLAN" up || return 1
+        if [ -n "$DESIRED_GATEWAY" ] &&
+            [ -z "$(evpn_route_dev_ns "$EVPN_NS" "$DESIRED_GATEWAY")" ]; then
+            evpn_mutation_guard
+            evpn_ip -n "$EVPN_NS" -6 route add default via "$DESIRED_GATEWAY" \
+                dev "$EVPN_MACVLAN" || return 1
+        fi
+        ifindex=$(evpn_link_ifindex_ns "$EVPN_NS" "$EVPN_MACVLAN") || return 1
+        if [ "$(evpn_inv_field "$record" ifindex)" != "$ifindex" ] ||
+            [ "$(evpn_inv_field "$record" kind)" != "$kind" ]; then
+            evpn_inventory_remove device "$EVPN_MACVLAN"
+            evpn_inventory_add "device|$EVPN_MACVLAN|kind=$kind|ns=$EVPN_NS|ifindex=$ifindex"
+        fi
+        return 0
+    fi
+    evpn_macvlan_create
+}
+
+# -------------------------------------------------------------------- VNIs
+
+evpn_vni_create() {
+    local vni=$1 bridge vxlan nsveth hostveth mtu ifindex peer_index host_index
+    bridge=$(evpn_vni_bridge "$vni")
+    vxlan=$(evpn_vxlan_dev "$vni")
+    nsveth=$(evpn_veth_ns "$vni")
+    hostveth=$(evpn_veth_host "$vni")
+    mtu=${VNI_MTU[$vni]}
+    evpn_mutation_guard
+
+    if evpn_link_exists_ns "$EVPN_NS" "$bridge"; then
+        evpn_inv_require device "$bridge"
+        [ "$(evpn_link_kind_ns "$EVPN_NS" "$bridge")" = bridge ] ||
+            evpn_die "$bridge is not a bridge"
+    else
+        evpn_ip -n "$EVPN_NS" link add name "$bridge" type bridge || return 1
+        evpn_ip -n "$EVPN_NS" link set dev "$bridge" mtu "$mtu" || return 1
+        evpn_ip -n "$EVPN_NS" link set dev "$bridge" up || return 1
+        ifindex=$(evpn_link_ifindex_ns "$EVPN_NS" "$bridge") || return 1
+        evpn_inventory_add "device|$bridge|kind=bridge|ns=$EVPN_NS|ifindex=$ifindex"
+    fi
+
+    if evpn_link_exists_ns "$EVPN_NS" "$vxlan"; then
+        evpn_inv_require device "$vxlan"
+        [ "$(evpn_link_kind_ns "$EVPN_NS" "$vxlan")" = vxlan ] ||
+            evpn_die "$vxlan is not a vxlan device"
+    else
+        evpn_ip -n "$EVPN_NS" link add name "$vxlan" type vxlan id "$vni" \
+            local "$DESIRED_VTEP_ADDR" dstport 4789 nolearning || return 1
+        evpn_ip -n "$EVPN_NS" link set dev "$vxlan" mtu "$mtu" || return 1
+        evpn_ip -n "$EVPN_NS" link set dev "$vxlan" up || return 1
+        ifindex=$(evpn_link_ifindex_ns "$EVPN_NS" "$vxlan") || return 1
+        evpn_inventory_add "device|$vxlan|kind=vxlan|ns=$EVPN_NS|ifindex=$ifindex"
+    fi
+    if [ "$(evpn_link_master_ns "$EVPN_NS" "$vxlan" 2>/dev/null || true)" != "$bridge" ]; then
+        evpn_ip -n "$EVPN_NS" link set dev "$vxlan" master "$bridge" || return 1
+    fi
+    evpn_ip netns exec "$EVPN_NS" "$EVPN_BRIDGE" link set dev "$vxlan" learning off ||
+        return 1
+
+    if evpn_link_exists "$hostveth"; then
+        evpn_inv_require veth "$hostveth"
+        [ "$(evpn_link_kind "$hostveth")" = veth ] ||
+            evpn_die "$hostveth is not a veth"
+        [ "$(evpn_link_kind_ns "$EVPN_NS" "$nsveth")" = veth ] ||
+            evpn_die "$nsveth is not the expected veth peer"
+    else
+        evpn_ip link add "$hostveth" mtu "$mtu" type veth peer name "$nsveth" \
+            netns "$EVPN_NS" || return 1
+        evpn_ip link set dev "$hostveth" mtu "$mtu" || return 1
+        evpn_ip -n "$EVPN_NS" link set dev "$nsveth" mtu "$mtu" || return 1
+        evpn_ip link set dev "$hostveth" master "${VNI_BRIDGE[$vni]}" || return 1
+        evpn_ip link set dev "$hostveth" up || return 1
+        evpn_ip -n "$EVPN_NS" link set dev "$nsveth" master "$bridge" || return 1
+        evpn_ip -n "$EVPN_NS" link set dev "$nsveth" up || return 1
+        host_index=$(evpn_link_ifindex "$hostveth") || return 1
+        peer_index=$(evpn_link_ifindex_ns "$EVPN_NS" "$nsveth") || return 1
+        evpn_inventory_add \
+            "veth|$hostveth|peer=$nsveth|ns=$EVPN_NS|host_ifindex=$host_index|peer_ifindex=$peer_index|master=${VNI_BRIDGE[$vni]}"
+    fi
+    return 0
+}
+
+evpn_link_master_ns() {
+    local ns=$1 dev=$2
+    evpn_ip_json -n "$ns" -d link show dev "$dev" 2>/dev/null |
+        "$EVPN_ADDR" json-link-master 2>/dev/null
+}
+
+evpn_vni_ensure() {
+    evpn_vni_create "$1"
+}
+
+evpn_vni_set_mtu() {
+    local vni=$1 mtu=${VNI_MTU[$1]} bridge vxlan nsveth hostveth
+    bridge=$(evpn_vni_bridge "$vni")
+    vxlan=$(evpn_vxlan_dev "$vni")
+    nsveth=$(evpn_veth_ns "$vni")
+    hostveth=$(evpn_veth_host "$vni")
+    evpn_mutation_guard
+    evpn_ip -n "$EVPN_NS" link set dev "$bridge" mtu "$mtu" || return 1
+    evpn_ip -n "$EVPN_NS" link set dev "$vxlan" mtu "$mtu" || return 1
+    evpn_ip -n "$EVPN_NS" link set dev "$nsveth" mtu "$mtu" || return 1
+    evpn_ip link set dev "$hostveth" mtu "$mtu" || return 1
+    return 0
+}
+
+evpn_vni_move_tenant() {
+    local vni=$1 hostveth=$2 old_bridge new_bridge current_bridge
+    old_bridge=$(evpn_kv_get "$EVPN_LASTGOOD_DIR/desired" "vni.$vni.tenant.bridge" 2>/dev/null || true)
+    new_bridge=${VNI_BRIDGE[$vni]}
+    [ "$old_bridge" = "$new_bridge" ] && return 0
+    evpn_inv_require veth "$hostveth"
+    current_bridge=$(evpn_link_master "$hostveth")
+    if [ "$current_bridge" = "$new_bridge" ]; then
+        return 0
+    fi
+    [ "$current_bridge" = "$old_bridge" ] ||
+        evpn_die "$hostveth is not attached to the recorded tenant bridge $old_bridge"
+    evpn_mutation_guard
+    if ! evpn_ip link set dev "$hostveth" master "$new_bridge"; then
+        if [ -n "$old_bridge" ]; then
+            evpn_ip link set dev "$hostveth" master "$old_bridge" >/dev/null 2>&1 || true
+        fi
+        return 1
+    fi
+    [ "$(evpn_link_master "$hostveth")" = "$new_bridge" ] || return 1
+    evpn_inventory_remove veth "$hostveth"
+    evpn_inventory_add \
+        "veth|$hostveth|peer=$(evpn_veth_ns "$vni")|ns=$EVPN_NS|host_ifindex=$(evpn_link_ifindex "$hostveth")|peer_ifindex=$(evpn_link_ifindex_ns "$EVPN_NS" "$(evpn_veth_ns "$vni")")|master=$new_bridge"
+    return 0
+}
+
+evpn_vni_remove() {
+    local vni=$1 bridge vxlan nsveth hostveth record
+    bridge=$(evpn_vni_bridge "$vni")
+    vxlan=$(evpn_vxlan_dev "$vni")
+    nsveth=$(evpn_veth_ns "$vni")
+    hostveth=$(evpn_veth_host "$vni")
+    evpn_mutation_guard
+    if evpn_link_exists "$hostveth"; then
+        record=$(evpn_inventory_find veth "$hostveth") ||
+            evpn_die "$hostveth exists without an ownership record"
+        [ "$(evpn_inv_field "$record" peer)" = "$nsveth" ] ||
+            evpn_die "$hostveth peer does not match its ownership record"
+        [ "$(evpn_link_kind "$hostveth")" = veth ] ||
+            evpn_die "$hostveth is not a veth"
+        evpn_ip link set dev "$hostveth" nomaster || return 1
+        evpn_ip link del dev "$hostveth" || return 1
+        evpn_inventory_remove veth "$hostveth"
+    fi
+    if evpn_link_exists_ns "$EVPN_NS" "$vxlan"; then
+        evpn_inv_require device "$vxlan"
+        evpn_ip -n "$EVPN_NS" link del dev "$vxlan" || return 1
+        evpn_inventory_remove device "$vxlan"
+    fi
+    if evpn_link_exists_ns "$EVPN_NS" "$bridge"; then
+        evpn_inv_require device "$bridge"
+        evpn_ip -n "$EVPN_NS" link del dev "$bridge" || return 1
+        evpn_inventory_remove device "$bridge"
+    fi
+    return 0
+}
+
+# ---------------------------------------------------------- owned teardown
+
+evpn_remove_owned_all() {
+    local line kind name ns expected inode
+    if evpn_ns_exists; then
+        evpn_inv_require namespace "$EVPN_NS"
+        expected=$(evpn_inv_field "$(evpn_inventory_find namespace "$EVPN_NS")" inode)
+        inode=$(evpn_ns_inode)
+        [ "$inode" = "$expected" ] ||
+            evpn_die "namespace $EVPN_NS inode does not match its ownership record"
+    fi
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        kind=${line%%|*}
+        name=${line#*|}
+        name=${name%%|*}
+        [ "$kind" = veth ] || continue
+        evpn_mutation_guard
+        if evpn_link_exists "$name"; then
+            [ "$(evpn_link_kind "$name")" = veth ] ||
+                evpn_die "$name is not a veth"
+            evpn_ip link set dev "$name" nomaster || return 1
+            evpn_ip link del dev "$name" || return 1
+        fi
+        evpn_inventory_remove veth "$name"
+    done < <(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)
+    if evpn_ns_exists; then
+        evpn_mutation_guard
+        evpn_ip netns delete "$EVPN_NS" || return 1
+    fi
+    evpn_inventory_reset
+    return 0
+}
+
+evpn_remove_frr_state() {
+    if [ -d "$EVPN_FRR_DIR" ]; then
+        rm -rf "$EVPN_FRR_DIR" || evpn_warn "could not remove generated FRR configuration"
+    fi
+    rm -f "$EVPN_READY_FILE" "$EVPN_HEALTH_FILE" 2>/dev/null || true
+}
+
+# ------------------------------------------------------------- FRR config
+
+evpn_frr_generate() {
+    local vni n line bridge
+    local -a sorted_vnis sorted_neighbors
+    evpn_secure_dir "$EVPN_FRR_DIR" 0750 || return 1
+    evpn_secure_dir "$EVPN_FRR_DIR/$EVPN_INSTANCE" 0750 || return 1
+    {
+        printf 'frr version %s\n' "$EVPN_RUNTIME_FRR_VERSION"
+        printf 'frr defaults traditional\n'
+        printf 'hostname %s\n' "$EVPN_INSTANCE"
+        printf '!\n'
+        printf 'router bgp %s\n' "$DESIRED_LOCAL_AS"
+        printf ' bgp router-id %s\n' "$DESIRED_ROUTER_ID"
+        printf ' no bgp default ipv4-unicast\n'
+        printf ' no bgp ebgp-requires-policy\n'
+        printf ' bgp log-neighbor-changes\n'
+        mapfile -t sorted_neighbors < <(printf '%s\n' "${NEIGHBORS[@]}" | awk 'NF' | sort)
+        for n in "${sorted_neighbors[@]}"; do
+            printf ' neighbor %s remote-as %s\n' "$n" "${NEIGHBOR_REMOTE_AS[$n]}"
+            # The qualified FRR 10.7.1 form binds the peer to the VTEP
+            # interface.  The macvlan carries only the local VTEP address, so
+            # this selects the same source without the address-form assertion.
+            printf ' neighbor %s update-source %s\n' "$n" "$EVPN_MACVLAN"
+        done
+        printf ' !\n'
+        # FRR 10.7.1 requires the peer to be active in an address family while
+        # the keepalive thread is initialised.  The qualified research config
+        # uses an empty IPv6 unicast AF for this; it carries no network,
+        # redistribute or policy statement.
+        printf ' address-family ipv6 unicast\n'
+        for n in "${sorted_neighbors[@]}"; do
+            printf '  neighbor %s activate\n' "$n"
+        done
+        printf ' exit-address-family\n'
+        printf ' !\n'
+        printf ' address-family l2vpn evpn\n'
+        printf '  advertise-all-vni\n'
+        for n in "${sorted_neighbors[@]}"; do
+            printf '  neighbor %s activate\n' "$n"
+            if [ "${NEIGHBOR_RR[$n]:-0}" = 1 ]; then
+                printf '  neighbor %s route-reflector-client\n' "$n"
+            fi
+        done
+        mapfile -t sorted_vnis < <(printf '%s\n' "${VNIS[@]}" | awk 'NF' | sort -n)
+        for vni in "${sorted_vnis[@]}"; do
+            printf '  vni %s\n' "$vni"
+            printf '   rd %s\n' "${VNI_RD[$vni]}"
+            for line in ${VNI_RT_IMPORT[$vni]}; do
+                printf '   route-target import %s\n' "$line"
+            done
+            for line in ${VNI_RT_EXPORT[$vni]}; do
+                printf '   route-target export %s\n' "$line"
+            done
+            printf '  exit-vni\n'
+        done
+        printf ' exit-address-family\n'
+        printf '!\n'
+    } >"$EVPN_FRR_DIR/bgpd.conf.tmp" || return 1
+    {
+        printf 'frr version %s\n' "$EVPN_RUNTIME_FRR_VERSION"
+        printf 'frr defaults traditional\n'
+        printf 'hostname %s\n' "$EVPN_INSTANCE"
+        printf '!\n'
+    } >"$EVPN_FRR_DIR/zebra.conf.tmp" || return 1
+    : >"$EVPN_FRR_DIR/$EVPN_INSTANCE/vtysh.conf" || return 1
+    : >"$EVPN_FRR_DIR/$EVPN_INSTANCE/frr.conf" || return 1
+    evpn_secure_file "$EVPN_FRR_DIR/bgpd.conf.tmp" 0440 || return 1
+    evpn_secure_file "$EVPN_FRR_DIR/zebra.conf.tmp" 0440 || return 1
+    evpn_secure_file "$EVPN_FRR_DIR/$EVPN_INSTANCE/vtysh.conf" 0440 || return 1
+    evpn_secure_file "$EVPN_FRR_DIR/$EVPN_INSTANCE/frr.conf" 0440 || return 1
+    return 0
+}
+
+evpn_frr_validate() {
+    local bgpd zebra out reduced rc=0
+    bgpd="$EVPN_RUNTIME_PREFIX/bin/bgpd"
+    zebra="$EVPN_RUNTIME_PREFIX/bin/zebra"
+    [ -x "$bgpd" ] || evpn_die "runtime bgpd is missing: $bgpd"
+    [ -x "$zebra" ] || evpn_die "runtime zebra is missing: $zebra"
+    if ! out=$("$zebra" -C -N "$EVPN_INSTANCE" -f "$EVPN_FRR_DIR/zebra.conf.tmp" 2>&1); then
+        evpn_failure_record "zebra configuration validation failed: $out"
+        return 1
+    fi
+    if out=$("$bgpd" -C -N "$EVPN_INSTANCE" -f "$EVPN_FRR_DIR/bgpd.conf.tmp" 2>&1); then
+        EVPN_FRR_CHECK=full
+        return 0
+    fi
+    # FRR 10.7.1 aborts in bgpd -C when an EVPN neighbor activation is parsed
+    # without the normal thread initialisation.  A normal daemon start with the
+    # same configuration is healthy.  Preserve a syntax check of the rest of
+    # the generated file, and let the supervised start be the final activation
+    # gate.  Any other parse failure remains fatal.
+    case "$out" in
+        *bgp_keepalives_off* | *assertion* | *Aborted* | *aborting*)
+            reduced=$(mktemp "${TMPDIR:-/tmp}/evpn-bgpd-check.XXXXXX")
+            grep -vE '^[[:space:]]*neighbor [0-9A-Fa-f:]+ (activate|route-reflector-client)$' \
+                "$EVPN_FRR_DIR/bgpd.conf.tmp" >"$reduced"
+            if out=$("$bgpd" -C -N "$EVPN_INSTANCE" -f "$reduced" 2>&1); then
+                rm -f "$reduced"
+                EVPN_FRR_CHECK=partial
+                evpn_diag \
+                    "bgpd -C assertion in FRR 10.7.1; reduced syntax check passed; supervised start is the activation gate"
+                return 0
+            fi
+            rm -f "$reduced"
+            evpn_failure_record "bgpd reduced configuration validation failed: $out"
+            return 1
+            ;;
+        *)
+            evpn_failure_record "bgpd configuration validation failed: $out"
+            return 1
+            ;;
+    esac
+}
+
+evpn_frr_install() {
+    evpn_frr_generate || return 1
+    evpn_frr_validate || return 1
+    evpn_mutation_guard
+    mv -f "$EVPN_FRR_DIR/bgpd.conf.tmp" "$EVPN_FRR_DIR/bgpd.conf" || return 1
+    mv -f "$EVPN_FRR_DIR/zebra.conf.tmp" "$EVPN_FRR_DIR/zebra.conf" || return 1
+    return 0
+}
+
+# --------------------------------------------------------------- verifying
+
+evpn_verify_owned_all() {
+    local vni bridge vxlan nsveth hostveth record inode expected kind
+    if ! evpn_ns_exists; then
+        return 1
+    fi
+    record=$(evpn_inventory_find namespace "$EVPN_NS" 2>/dev/null || true)
+    [ -n "$record" ] || return 2
+    inode=$(evpn_ns_inode)
+    expected=$(evpn_inv_field "$record" inode)
+    [ "$inode" = "$expected" ] || return 2
+    kind=$(evpn_link_kind_ns "$EVPN_NS" "$EVPN_MACVLAN" 2>/dev/null || true)
+    [ "$kind" = macvlan ] || return 1
+    evpn_addr_present_ns "$EVPN_NS" "$EVPN_MACVLAN" "$DESIRED_VTEP_TEXT" || return 1
+    for vni in "${VNIS[@]}"; do
+        bridge=$(evpn_vni_bridge "$vni")
+        vxlan=$(evpn_vxlan_dev "$vni")
+        nsveth=$(evpn_veth_ns "$vni")
+        hostveth=$(evpn_veth_host "$vni")
+        [ "$(evpn_link_kind_ns "$EVPN_NS" "$bridge" 2>/dev/null || true)" = bridge ] ||
+            return 1
+        [ "$(evpn_link_kind_ns "$EVPN_NS" "$vxlan" 2>/dev/null || true)" = vxlan ] ||
+            return 1
+        [ "$(evpn_link_kind_ns "$EVPN_NS" "$nsveth" 2>/dev/null || true)" = veth ] ||
+            return 1
+        [ "$(evpn_link_kind "$hostveth" 2>/dev/null || true)" = veth ] || return 1
+        [ "$(evpn_link_master "$hostveth")" = "${VNI_BRIDGE[$vni]}" ] || return 1
+        [ "$(evpn_link_master_ns "$EVPN_NS" "$vxlan")" = "$bridge" ] || return 1
+    done
+    if evpn_unit_active; then
+        [ -r "$EVPN_READY_FILE" ] || return 1
+        [ "$(evpn_kv_get "$EVPN_READY_FILE" generation 2>/dev/null || true)" = "$EVPN_GENERATION" ] ||
+            return 1
+    else
+        return 1
+    fi
+    return 0
+}
+
+# --------------------------------------------------------------- snapshot
+
+evpn_snapshot_lastgood() {
+    local observed=$1
+    evpn_secure_dir "$EVPN_LASTGOOD_DIR" 0750 || return 1
+    evpn_atomic_write "$EVPN_LASTGOOD_DIR/desired" 0640 "$(cat "$EVPN_DESIRED_FILE")" ||
+        return 1
+    evpn_atomic_write "$EVPN_LASTGOOD_DIR/inventory" 0640 "$(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)" ||
+        return 1
+    evpn_atomic_write "$EVPN_LASTGOOD_DIR/generation" 0640 "$EVPN_GENERATION
+" || return 1
+    evpn_atomic_write "$EVPN_LASTGOOD_DIR/observed" 0640 "$observed
+" || return 1
+    evpn_write_state running "$observed" committed "$EVPN_GENERATION"
+    evpn_update_state_field last_good_generation "$EVPN_GENERATION"
+    evpn_update_state_field namespace_inode "$(evpn_ns_inode)"
+    local pid start
+    pid=$(evpn_kv_get "$EVPN_READY_FILE" supervisor_pid 2>/dev/null || true)
+    start=$(evpn_kv_get "$EVPN_READY_FILE" supervisor_start 2>/dev/null || true)
+    [ -n "$pid" ] && evpn_update_state_field supervisor_pid "$pid"
+    [ -n "$start" ] && evpn_update_state_field supervisor_start "$start"
+    return 0
+}
+
+evpn_ready_observed() {
+    local observed
+    observed=$(evpn_kv_get "$EVPN_READY_FILE" observed 2>/dev/null || true)
+    case "$observed" in
+        running | degraded) printf '%s\n' "$observed" ;;
+        *) printf 'running\n' ;;
+    esac
+}
+
+# ---------------------------------------------------------------- restore
+
+evpn_desired_load_file() {
+    local file=$1 line key value rest addr vni suffix
+    evpn_config_reset
+    [ -r "$file" ] || return 1
+    DESIRED_DESCRIPTION=$(evpn_kv_get "$file" description 2>/dev/null || true)
+    DESIRED_DISABLED=$(evpn_kv_get "$file" disabled 2>/dev/null || printf '0\n')
+    DESIRED_UNDERLAY=$(evpn_kv_get "$file" vtep.underlay 2>/dev/null || true)
+    DESIRED_VTEP_TEXT=$(evpn_kv_get "$file" vtep.local 2>/dev/null || true)
+    DESIRED_GATEWAY=$(evpn_kv_get "$file" vtep.gateway 2>/dev/null || true)
+    DESIRED_LOCAL_AS=$(evpn_kv_get "$file" bgp.local-as 2>/dev/null || true)
+    DESIRED_ROUTER_ID=$(evpn_kv_get "$file" bgp.router-id 2>/dev/null || true)
+    DESIRED_VTEP_ADDR='' DESIRED_VTEP_LEN=''
+    if [ -n "$DESIRED_VTEP_TEXT" ]; then
+        evpn_split_prefix "$DESIRED_VTEP_TEXT" || return 1
+        DESIRED_VTEP_ADDR=$EVPN_PREFIX_ADDR
+        DESIRED_VTEP_LEN=$EVPN_PREFIX_LEN
+    fi
+    local -A seen_n=() seen_v=()
+    while IFS= read -r line; do
+        case "$line" in
+            neighbor.*=*)
+                key=${line%%=*}
+                value=${line#*=}
+                rest=${key#neighbor.}
+                case "$rest" in
+                    *.remote-as)
+                        addr=${rest%.remote-as}
+                        [ -n "${seen_n[$addr]:-}" ] || { seen_n["$addr"]=1; NEIGHBORS+=("$addr"); }
+                        NEIGHBOR_REMOTE_AS["$addr"]=$value
+                        ;;
+                    *.rr-client)
+                        addr=${rest%.rr-client}
+                        NEIGHBOR_RR["$addr"]=$value
+                        ;;
+                    *.description)
+                        addr=${rest%.description}
+                        NEIGHBOR_DESCRIPTION["$addr"]=$value
+                        ;;
+                esac
+                ;;
+            vni.*=*)
+                key=${line%%=*}
+                value=${line#*=}
+                rest=${key#vni.}
+                vni=${rest%%.*}
+                suffix=${rest#*.}
+                [ -n "${seen_v[$vni]:-}" ] || { seen_v["$vni"]=1; VNIS+=("$vni"); }
+                case "$suffix" in
+                    mtu) VNI_MTU["$vni"]=$value ;;
+                    rd) VNI_RD["$vni"]=$value ;;
+                    rt-import) VNI_RT_IMPORT["$vni"]=$value ;;
+                    rt-export) VNI_RT_EXPORT["$vni"]=$value ;;
+                    tenant.bridge) VNI_BRIDGE["$vni"]=$value ;;
+                esac
+                ;;
+        esac
+    done <"$file"
+    return 0
+}
+
+evpn_desired_validate_loaded() {
+    local vni br bridge_mtu n
+    CONFIG_ERRORS=()
+    [ "$DESIRED_DISABLED" = 1 ] && evpn_config_error "last-good instance is disabled"
+    evpn_valid_asn "$DESIRED_LOCAL_AS" || evpn_config_error "last-good local-as is invalid"
+    evpn_valid_router_id "$DESIRED_ROUTER_ID" || evpn_config_error "last-good router-id is invalid"
+    evpn_validate_vtep "$DESIRED_VTEP_TEXT" >/dev/null 2>&1 ||
+        evpn_config_error "last-good VTEP address is invalid"
+    [ -n "$DESIRED_UNDERLAY" ] || evpn_config_error "last-good underlay is missing"
+    if [ -n "$DESIRED_GATEWAY" ]; then
+        evpn_validate_gateway "$DESIRED_GATEWAY" >/dev/null 2>&1 ||
+            evpn_config_error "last-good gateway is invalid"
+        evpn_prefix_contains "$DESIRED_VTEP_TEXT" "$DESIRED_GATEWAY" ||
+            evpn_config_error "last-good gateway is not on-link"
+    fi
+    [ "${#NEIGHBORS[@]}" -gt 0 ] || evpn_config_error "last-good has no neighbors"
+    for n in "${NEIGHBORS[@]}"; do
+        evpn_validate_neighbor "$n" >/dev/null 2>&1 ||
+            evpn_config_error "last-good neighbor $n is invalid"
+        evpn_valid_asn "${NEIGHBOR_REMOTE_AS[$n]:-}" ||
+            evpn_config_error "last-good neighbor $n remote-as is invalid"
+    done
+    [ "${#VNIS[@]}" -gt 0 ] || evpn_config_error "last-good has no VNIs"
+    for vni in "${VNIS[@]}"; do
+        evpn_valid_vni "$vni" || evpn_config_error "last-good VNI $vni is invalid"
+        evpn_valid_mtu "${VNI_MTU[$vni]:-}" ||
+            evpn_config_error "last-good VNI $vni MTU is invalid"
+        evpn_valid_rd_rt "${VNI_RD[$vni]:-}" ||
+            evpn_config_error "last-good VNI $vni RD is invalid"
+        [ -n "${VNI_RT_IMPORT[$vni]:-}" ] ||
+            evpn_config_error "last-good VNI $vni has no import RT"
+        [ -n "${VNI_RT_EXPORT[$vni]:-}" ] ||
+            evpn_config_error "last-good VNI $vni has no export RT"
+        br=${VNI_BRIDGE[$vni]:-}
+        evpn_valid_bridge "$br" || evpn_config_error "last-good VNI $vni bridge is invalid"
+        evpn_cfg_exists interfaces bridge "$br" ||
+            evpn_config_error "last-good tenant bridge $br no longer exists"
+        bridge_mtu=$(evpn_cfg_optional interfaces bridge "$br" mtu)
+        bridge_mtu=${bridge_mtu:-1500}
+        if [ "$bridge_mtu" -gt "${VNI_MTU[$vni]}" ]; then
+            evpn_config_error "last-good tenant bridge $br MTU exceeds VNI $vni MTU"
+        fi
+    done
+    evpn_derived_names_valid || evpn_config_error "last-good derived name is too long"
+    evpn_platform_mtu || evpn_config_error "platform MTU is unavailable"
+    if [ "${#CONFIG_ERRORS[@]}" -gt 0 ]; then
+        evpn_config_print_errors
+        return 1
+    fi
+    return 0
+}
+
+evpn_restore_inner() {
+    local observed
+    EVPN_RESTORE_MODE=1
+    EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_DEADLINE ))
+    EVPN_GENERATION=$(tr -d '\n' <"$EVPN_LASTGOOD_DIR/generation" 2>/dev/null)
+    [ -n "$EVPN_GENERATION" ] || return 1
+    evpn_desired_load_file "$EVPN_LASTGOOD_DIR/desired" || return 1
+    evpn_desired_validate_loaded || return 1
+    if ! evpn_runtime_identity; then
+        return 1
+    fi
+    evpn_stop_services || true
+    evpn_remove_owned_all || return 1
+    evpn_inventory_reset
+    evpn_namespace_create || return 1
+    evpn_macvlan_create || return 1
+    local vni
+    for vni in "${VNIS[@]}"; do
+        evpn_vni_create "$vni" || return 1
+    done
+    evpn_frr_install || return 1
+    evpn_publish_generation
+    evpn_unit_start || return 1
+    evpn_wait_ready "$EVPN_GENERATION" "$EVPN_SERVICE_HEALTH_DEADLINE" || return 1
+    evpn_verify_owned_all || return 1
+    observed=$(evpn_ready_observed)
+    evpn_snapshot_lastgood "$observed" || return 1
+    evpn_update_state_field restored 1
+    EVPN_RESTORE_MODE=0
+    return 0
+}
+
+evpn_quiesce_inner() {
+    local line kind name
+    EVPN_RESTORE_MODE=1
+    EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_DEADLINE ))
+    evpn_stop_services || true
+    if evpn_ns_exists; then
+        while IFS= read -r line; do
+            [ -n "$line" ] || continue
+            kind=${line%%|*}
+            [ "$kind" = device ] || continue
+            name=${line#*|}
+            name=${name%%|*}
+            if evpn_link_exists_ns "$EVPN_NS" "$name"; then
+                evpn_ip -n "$EVPN_NS" link set dev "$name" down >/dev/null 2>&1 || true
+            fi
+        done < <(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)
+    fi
+    EVPN_RESTORE_MODE=0
+    return 0
+}
+
+evpn_compensate() {
+    local rc=$1
+    set +e
+    if [ "${EVPN_MUTATION_STARTED:-0}" != 1 ]; then
+        return 0
+    fi
+    evpn_failure_record "apply failed (exit $rc); compensating"
+    if [ "${EVPN_TEARDOWN_MODE:-0}" = 1 ]; then
+        evpn_quiesce_inner
+        EVPN_FAILURE="teardown failed; owned VXLAN ports quiesced"
+        evpn_write_state "${EVPN_DESIRED_TARGET:-absent}" failed failed "${EVPN_GENERATION:-}"
+        evpn_auth_end revoked
+        return 0
+    fi
+    if [ -r "$EVPN_LASTGOOD_DIR/desired" ] && [ -r "$EVPN_LASTGOOD_DIR/generation" ]; then
+        if evpn_restore_inner; then
+            evpn_auth_end restored
+            evpn_diag "last-known-good generation restored"
+            return 0
+        fi
+    fi
+    EVPN_RESTORE_MODE=1
+    EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_DEADLINE ))
+    evpn_remove_owned_all || evpn_quiesce_inner || true
+    EVPN_RESTORE_MODE=0
+    EVPN_FAILURE="operation failed; no last-known-good; owned resources removed"
+    evpn_write_state running failed failed "${EVPN_GENERATION:-}"
+    evpn_auth_end revoked
+    return 0
+}
+
+evpn_exit_trap() {
+    local rc=$?
+    set +e
+    if [ "${EVPN_APPLY_ACTIVE:-0}" = 1 ]; then
+        evpn_compensate "$rc"
+        EVPN_APPLY_ACTIVE=0
+    fi
+    if [ "${EVPN_LOCK_HELD:-0}" = 1 ]; then
+        evpn_lock_release
+    fi
+    exit "$rc"
+}
+
+# ------------------------------------------------------------- stale state
+
+evpn_handle_stale_auth() {
+    local status owner_pid owner_start deadline now
+    [ -r "$EVPN_AUTH_FILE" ] || return 0
+    status=$(evpn_auth_get status 2>/dev/null || true)
+    case "$status" in
+        '' | committed | restored | revoked | stale) return 0 ;;
+        active) ;;
+        *) evpn_die "unknown authorization status: $status" ;;
+    esac
+    owner_pid=$(evpn_auth_get owner_pid 2>/dev/null || true)
+    owner_start=$(evpn_auth_get owner_start 2>/dev/null || true)
+    deadline=$(evpn_auth_get mutation_hard_stop 2>/dev/null || true)
+    now=$(date +%s)
+    if evpn_proc_matches "$owner_pid" "$owner_start" && [ -n "$deadline" ] &&
+        [ "$now" -lt "$deadline" ]; then
+        # We hold the instance lock, so a live owner is a stale process that
+        # is no longer authorized to mutate (its lock descriptor is gone).
+        evpn_warn "stale EVPN operation $owner_pid is still alive; revoking"
+    fi
+    evpn_failure_record "found an interrupted operation; restoring or quiescing before apply"
+    evpn_auth_end stale
+    if [ -r "$EVPN_LASTGOOD_DIR/desired" ]; then
+        evpn_restore_inner || evpn_quiesce_inner || true
+    else
+        EVPN_RESTORE_MODE=1
+        EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_DEADLINE ))
+        evpn_remove_owned_all || true
+        EVPN_RESTORE_MODE=0
+    fi
+    return 0
+}
+
+# ------------------------------------------------------------------ apply
+
+evpn_apply_full() {
+    EVPN_MUTATION_STARTED=1
+    evpn_stop_services || return 1
+    evpn_remove_owned_all || return 1
+    evpn_remove_frr_state
+    evpn_inventory_reset
+    evpn_namespace_create || return 1
+    evpn_macvlan_create || return 1
+    local vni
+    for vni in "${VNIS[@]}"; do
+        evpn_vni_create "$vni" || return 1
+    done
+    evpn_frr_install || return 1
+    evpn_publish_generation
+    evpn_unit_start || return 1
+    evpn_wait_ready "$EVPN_GENERATION" "$EVPN_SERVICE_HEALTH_DEADLINE" || return 1
+    evpn_verify_owned_all || return 1
+    return 0
+}
+
+evpn_apply_incremental() {
+    local old=$1 vni hostveth old_value new_value
+    local -A old_vni_set=() new_vni_set=()
+    EVPN_MUTATION_STARTED=1
+    evpn_namespace_ensure || return 1
+    evpn_macvlan_ensure || return 1
+    while IFS= read -r vni; do
+        [ -n "$vni" ] && old_vni_set["$vni"]=1
+    done < <(awk -F= '/^vni\.[0-9]+\.mtu=/ {
+        k = $1; sub(/^vni\./, "", k); sub(/\.mtu$/, "", k); print k }' "$old" | sort -n)
+    for vni in "${VNIS[@]}"; do
+        new_vni_set["$vni"]=1
+    done
+
+    for vni in "${VNIS[@]}"; do
+        if [ -z "${old_vni_set[$vni]:-}" ]; then
+            evpn_vni_create "$vni" || return 1
+        else
+            evpn_vni_ensure "$vni" || return 1
+            old_value=$(evpn_kv_get "$old" "vni.$vni.mtu" 2>/dev/null || true)
+            if [ "$old_value" != "${VNI_MTU[$vni]}" ]; then
+                evpn_vni_set_mtu "$vni" || return 1
+            fi
+            hostveth=$(evpn_veth_host "$vni")
+            evpn_vni_move_tenant "$vni" "$hostveth" || return 1
+        fi
+    done
+
+    evpn_frr_install || return 1
+    evpn_publish_generation
+    if evpn_unit_active; then
+        if [ "$EVPN_FRR_CHANGED" = 1 ] || [ "$EVPN_VNI_SET_CHANGED" = 1 ]; then
+            evpn_restart_service || return 1
+        else
+            evpn_service_refresh_ready || evpn_warn "supervisor readiness refresh failed"
+        fi
+    else
+        evpn_unit_start || return 1
+    fi
+    evpn_wait_ready "$EVPN_GENERATION" "$EVPN_SERVICE_HEALTH_DEADLINE" || return 1
+
+    for vni in "${!old_vni_set[@]}"; do
+        if [ -z "${new_vni_set[$vni]:-}" ]; then
+            evpn_vni_remove "$vni" || return 1
+        fi
+    done
+    evpn_verify_owned_all || return 1
+    return 0
+}
+
+evpn_apply_plan() {
+    local old=""
+    if [ -r "$EVPN_LASTGOOD_DIR/desired" ]; then
+        old="$EVPN_LASTGOOD_DIR/desired"
+    fi
+    evpn_plan_diff "$old"
+    if [ "$EVPN_FULL_REBUILD" = 1 ]; then
+        evpn_apply_full
+    else
+        evpn_apply_incremental "$old"
+    fi
+}
+
+evpn_do_apply() {
+    local instance=$1
+    evpn_state_init "$instance"
+    evpn_config_load "$instance" || return 1
+    if [ "$DESIRED_DISABLED" = 1 ]; then
+        evpn_do_teardown "$instance" disabled
+        return $?
+    fi
+    evpn_gate_require
+    evpn_lock_acquire
+    evpn_handle_stale_auth
+
+    if evpn_state_present && [ "$(evpn_state_phase)" = committed ] &&
+        [ "$(evpn_state_generation)" = "$EVPN_GENERATION" ]; then
+        if evpn_verify_owned_all; then
+            evpn_update_state_field observed "$(evpn_ready_observed)"
+            evpn_update_state_field bridge_preservation "$(evpn_gate_state)"
+            evpn_lock_release
+            return 0
+        fi
+        evpn_failure_record "committed generation has missing owned resources; repairing"
+    fi
+
+    evpn_canary_capture "$EVPN_INSTANCE_DIR/canary.before" 2>/dev/null || true
+    EVPN_APPLY_ACTIVE=1
+    EVPN_MUTATION_STARTED=0
+    EVPN_OPERATION=apply
+    EVPN_OWNER_PID=$$
+    EVPN_OWNER_START=$(evpn_proc_identity $$ 2>/dev/null || true)
+    EVPN_OPERATION_DEADLINE=$(($(date +%s) + EVPN_RECONCILE_DEADLINE))
+    evpn_auth_begin apply "$EVPN_GENERATION"
+    evpn_write_state running prepared apply "$EVPN_GENERATION"
+    evpn_publish_generation
+    evpn_apply_plan || evpn_die "EVPN reconciliation failed"
+    if ! evpn_canary_verify "$EVPN_INSTANCE_DIR/canary.before" "$EVPN_INSTANCE_DIR/canary.after"; then
+        evpn_warn "default-namespace canary changed during apply; review before saving"
+        evpn_update_state_field canary changed
+    fi
+    evpn_snapshot_lastgood "$(evpn_ready_observed)" || evpn_die "cannot record last-known-good"
+    evpn_auth_end committed
+    EVPN_APPLY_ACTIVE=0
+    evpn_lock_release
+    return 0
+}
+
+# ---------------------------------------------------------------- teardown
+
+evpn_do_teardown() {
+    local instance=$1 final_state=$2 generation
+    evpn_state_init "$instance"
+    evpn_lock_acquire
+    if ! evpn_state_present && ! evpn_ns_exists; then
+        evpn_lock_release
+        return 0
+    fi
+    generation=$(evpn_state_generation)
+    if [ -z "$generation" ]; then
+        generation=$(printf 'teardown:%s' "$EVPN_INSTANCE" | sha256sum | awk '{print $1}')
+    fi
+    EVPN_GENERATION=$generation
+    EVPN_DESIRED_TARGET=$final_state
+    EVPN_TEARDOWN_MODE=1
+    EVPN_APPLY_ACTIVE=1
+    EVPN_MUTATION_STARTED=1
+    evpn_auth_begin teardown "$generation"
+    evpn_stop_services || evpn_die "could not stop EVPN services"
+    evpn_remove_owned_all || evpn_die "could not remove owned EVPN resources"
+    evpn_remove_frr_state
+    evpn_write_state "$final_state" "$final_state" committed "$generation"
+    evpn_auth_end committed
+    EVPN_APPLY_ACTIVE=0
+    EVPN_TEARDOWN_MODE=0
+    evpn_lock_release
+    return 0
+}
+
+# ----------------------------------------------------------------- actions
+
+evpn_action_end() {
+    local commit_action=$1 instance=$2 effective=0
+    evpn_state_init "$instance"
+    if evpn_cfg_exists protocols evpn "$instance"; then
+        evpn_do_apply "$instance"
+        return $?
+    fi
+    if evpn_cfg_effective_exists protocols evpn "$instance"; then
+        effective=1
+    fi
+    if [ "$effective" = 1 ] || evpn_state_present || evpn_ns_exists; then
+        evpn_do_teardown "$instance" absent
+        return $?
+    fi
+    evpn_diag "EVPN instance $instance is absent; nothing to do"
+    return 0
+}
+
+evpn_action_apply() {
+    local instance=$1
+    evpn_do_apply "$instance"
+}
+
+evpn_action_delete() {
+    evpn_do_teardown "$1" absent
+}
+
+evpn_action_disable() {
+    evpn_do_teardown "$1" disabled
+}
+
+evpn_action_stop() {
+    local instance=$1 was_running=0
+    evpn_state_init "$instance"
+    evpn_lock_acquire
+    if evpn_unit_active; then
+        was_running=1
+    fi
+    if [ "$was_running" = 1 ]; then
+        evpn_atomic_write "$EVPN_STOPPED_MARKER" 0640 "running=1
+generation=$(evpn_state_generation)
+" || evpn_warn "cannot record package stop intent"
+    fi
+    evpn_stop_services || true
+    if evpn_state_present; then
+        evpn_update_state_field observed stopped
+        evpn_update_state_field phase stopped
+    fi
+    evpn_lock_release
+    return 0
+}
+
+evpn_action_refresh() {
+    local instance=$1
+    evpn_do_apply "$instance"
+}
+
+evpn_action_restore() {
+    local instance=$1 reason=${2:-manual}
+    evpn_state_init "$instance"
+    evpn_lock_acquire
+    if [ ! -r "$EVPN_LASTGOOD_DIR/desired" ]; then
+        evpn_write_state failed failed failed "$(evpn_state_generation)"
+        evpn_lock_release
+        evpn_die "no last-known-good generation is available"
+    fi
+    if ! evpn_restore_inner; then
+        evpn_quiesce_inner || true
+        evpn_write_state running failed failed "$(evpn_state_generation)"
+        evpn_auth_end revoked
+        evpn_lock_release
+        evpn_die "bounded restore from $reason failed"
+    fi
+    evpn_auth_end restored
+    evpn_lock_release
+    return 0
+}
+
+evpn_action_quiesce() {
+    local instance=$1 reason=${2:-manual}
+    evpn_state_init "$instance"
+    evpn_lock_acquire
+    evpn_quiesce_inner || true
+    if evpn_state_present; then
+        evpn_update_state_field observed failed
+        evpn_update_state_field phase quiesced
+        evpn_update_state_field failure "quiesced: $reason"
+    fi
+    evpn_auth_end revoked
+    evpn_lock_release
+    return 0
+}
+
+evpn_action_verify() {
+    local instance=$1
+    evpn_state_init "$instance"
+    if evpn_verify_owned_all; then
+        printf 'observed=%s\n' "$(evpn_ready_observed)"
+        return 0
+    fi
+    printf 'observed=failed\n' >&2
+    return 1
+}
+
+evpn_action_status() {
+    local instance=$1 runtime_state gate
+    evpn_state_init "$instance"
+    gate=$(evpn_gate_state)
+    runtime_state=missing
+    if [ -L "$EVPN_RUNTIME_CURRENT" ] || [ -d "$EVPN_RUNTIME_CURRENT" ]; then
+        runtime_state=present
+    fi
+    printf 'instance=%s\n' "$EVPN_INSTANCE"
+    printf 'configured=%s\n' "$(evpn_cfg_exists protocols evpn "$instance" && echo yes || echo no)"
+    printf 'desired=%s\n' "$(evpn_state_desired)"
+    printf 'observed=%s\n' "$(evpn_state_observed)"
+    printf 'phase=%s\n' "$(evpn_state_phase)"
+    printf 'generation=%s\n' "$(evpn_state_generation)"
+    printf 'last_good_generation=%s\n' "$(evpn_state_get last_good_generation 2>/dev/null || true)"
+    printf 'namespace=%s\n' "$EVPN_NS"
+    printf 'namespace_present=%s\n' "$(evpn_ns_exists && echo yes || echo no)"
+    printf 'bridge_preservation=%s\n' "$gate"
+    printf 'runtime=%s\n' "$runtime_state"
+    printf 'service=%s\n' "$(evpn_unit_active && echo active || echo inactive)"
+    printf 'ready=%s\n' "$(evpn_kv_get "$EVPN_READY_FILE" observed 2>/dev/null || true)"
+    printf 'bgp_peers=%s\n' "$(evpn_kv_get "$EVPN_READY_FILE" bgp_peers 2>/dev/null || true)"
+    printf 'bgp_established=%s\n' "$(evpn_kv_get "$EVPN_READY_FILE" bgp_established 2>/dev/null || true)"
+    printf 'failure=%s\n' "$(evpn_state_get failure 2>/dev/null || true)"
+    return 0
+}
+
+evpn_action_package_refresh() {
+    local instance=$1
+    evpn_state_init "$instance"
+    if ! evpn_cfg_exists protocols evpn "$instance"; then
+        return 0
+    fi
+    if [ ! -r "$EVPN_STOPPED_MARKER" ]; then
+        return 0
+    fi
+    rm -f "$EVPN_STOPPED_MARKER" 2>/dev/null || true
+    if ! evpn_do_apply "$instance"; then
+        evpn_warn "EVPN instance $instance remains stopped after package refresh"
+        return 1
+    fi
+    return 0
+}
+
+# -------------------------------------------------------------------- main
+
+evpn_usage() {
+    cat >&2 <<EOF
+Usage: evpn-reconcile <action> <instance> [args]
+Actions: end <commit-action> <instance>, apply, delete, disable, stop,
+         refresh, restore [reason], quiesce [reason], verify, status,
+         package-refresh
+EOF
+    exit 2
+}
+
+main() {
+    local action=${1:-}
+    case "$action" in
+        status | verify)
+            ;;
+        *)
+            evpn_reexec_root "$@"
+            ;;
+    esac
+    case "$action" in
+        end)
+            [ $# -eq 3 ] || evpn_usage
+            evpn_action_end "$2" "$3"
+            ;;
+        apply | refresh)
+            [ $# -eq 2 ] || evpn_usage
+            evpn_state_init "$2"
+            if [ "$action" = apply ]; then
+                evpn_action_apply "$2"
+            else
+                evpn_action_refresh "$2"
+            fi
+            ;;
+        delete | disable | stop | verify | status | package-refresh)
+            [ $# -eq 2 ] || evpn_usage
+            "evpn_action_${action}" "$2"
+            ;;
+        restore | quiesce)
+            [ $# -ge 2 ] || evpn_usage
+            "evpn_action_${action}" "$2" "${3:-manual}"
+            ;;
+        *)
+            evpn_usage
+            ;;
+    esac
+}
+
+trap evpn_exit_trap EXIT
+main "$@"

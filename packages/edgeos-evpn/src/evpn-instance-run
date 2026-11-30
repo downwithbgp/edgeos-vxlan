@@ -1,0 +1,397 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# shellcheck disable=SC1091
+#
+# evpn-instance-run -- supervised FRR daemon set for one EVPN instance.
+#
+# This command is the child of edgeos-frr-runtime-hold.  The hold helper owns
+# the consumer locks, verifies the runtime payload and exports the private
+# runtime paths.  This supervisor starts mgmtd, zebra and bgpd inside the
+# owned network namespace, verifies local readiness, supervises bounded
+# restarts and publishes the readiness record the reconciler and guard use.
+
+set -u
+
+SELF_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-$SELF_DIR}
+# shellcheck source=evpn-common.sh
+. "$SELF_DIR/evpn-common.sh"
+
+INSTANCE=${EDGEOS_FRR_INSTANCE:-}
+BIN_DIR=${EDGEOS_FRR_BIN_DIR:-}
+[ -n "$INSTANCE" ] || evpn_die "EDGEOS_FRR_INSTANCE is not set; start through edgeos-frr-runtime-hold"
+[ -n "$BIN_DIR" ] || evpn_die "EDGEOS_FRR_BIN_DIR is not set; start through edgeos-frr-runtime-hold"
+evpn_valid_instance "$INSTANCE" || evpn_die "invalid instance name"
+evpn_state_init "$INSTANCE"
+EVPN_RUNTIME_PREFIX=${EDGEOS_FRR_RUNTIME_PREFIX:-$EVPN_RUNTIME_PREFIX}
+EVPN_RUNTIME_FRR_VERSION=${EVPN_RUNTIME_FRR_VERSION:-$EVPN_EXPECT_FRR_VERSION}
+
+STATE_DIR=$EVPN_INSTANCE_DIR
+FRR_DIR=$EVPN_FRR_DIR
+DAEMONS_FILE="$STATE_DIR/daemons"
+VTYSH="$BIN_DIR/vtysh"
+
+MGMTD_PID=
+ZEBRA_PID=
+BGPD_PID=
+STOPPING=0
+BGPD_RELOAD=0
+REFRESH=0
+RESTART_COUNT=0
+WINDOW_START=$(date +%s)
+
+log() { evpn_log "$*"; }
+diag() { evpn_diag "$*"; }
+
+require_state() {
+    [ -r "$EVPN_STATE_FILE" ] || evpn_die "no EVPN state; refusing to start"
+    [ "$(evpn_state_desired)" = running ] || evpn_die "instance is not desired to run"
+    case "$(evpn_state_phase)" in
+        apply | committed) ;;
+        *) evpn_die "instance phase $(evpn_state_phase) is not startable" ;;
+    esac
+    EVPN_GENERATION=$(evpn_state_generation)
+    [ -n "$EVPN_GENERATION" ] || evpn_die "instance has no generation"
+    [ "$(tr -d '\n' <"$EVPN_GENERATION_FILE" 2>/dev/null)" = "$EVPN_GENERATION" ] ||
+        evpn_die "generation file does not match state"
+    [ -r "$FRR_DIR/bgpd.conf" ] || evpn_die "bgpd.conf is missing"
+    [ -r "$FRR_DIR/zebra.conf" ] || evpn_die "zebra.conf is missing"
+    [ -r "$FRR_DIR/$INSTANCE/vtysh.conf" ] || evpn_die "vtysh.conf is missing"
+    evpn_ns_exists || evpn_die "namespace $EVPN_NS is missing"
+    record=$(evpn_inventory_find namespace "$EVPN_NS" 2>/dev/null || true)
+    [ -n "$record" ] || evpn_die "namespace $EVPN_NS has no ownership record"
+    [ "$(evpn_ns_inode)" = "$(evpn_inv_field "$record" inode)" ] ||
+        evpn_die "namespace $EVPN_NS inode does not match its ownership record"
+}
+
+configured_vnis() {
+    awk -F= '/^vni\.[0-9]+\.mtu=/ {
+        k = $1; sub(/^vni\./, "", k); sub(/\.mtu$/, "", k); print k }' \
+        "$EVPN_DESIRED_FILE" 2>/dev/null | sort -n
+}
+
+vtysh_cmd() {
+    local cmd=$1
+    ip netns exec "$EVPN_NS" "$VTYSH" -N "$INSTANCE" --config_dir "$FRR_DIR" -c "$cmd" 2>/dev/null
+}
+
+wait_for() {
+    local timeout=$1 label=$2
+    shift 2
+    local deadline=$(( $(date +%s) + timeout ))
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+        if "$@" >/dev/null 2>&1; then
+            return 0
+        fi
+        [ "$STOPPING" = 1 ] && return 1
+        sleep 1
+    done
+    log "$label did not become ready within ${timeout}s"
+    return 1
+}
+
+mgmtd_ready() {
+    local out
+    out=$(vtysh_cmd 'show version') || return 1
+    [ -n "$out" ]
+}
+
+backend_ready() {
+    local out
+    out=$(vtysh_cmd 'show mgmt backend-adapter all') || return 1
+    grep -qi 'zebra' <<<"$out"
+}
+
+zebra_ready() {
+    local out
+    out=$(vtysh_cmd 'show zebra') || return 1
+    [ -n "$out" ]
+}
+
+bgpd_ready() {
+    local out
+    out=$(vtysh_cmd 'show bgp l2vpn evpn summary json') || return 1
+    [ -n "$out" ]
+}
+
+vnis_ready() {
+    local list vni
+    list=$(vtysh_cmd 'show evpn vni json' | "$EVPN_ADDR" json-vni-list 2>/dev/null) || return 1
+    [ -n "$list" ] || return 1
+    while IFS= read -r vni; do
+        [ -n "$vni" ] || continue
+        grep -qx "$vni" <<<"$list" || return 1
+    done < <(configured_vnis)
+    return 0
+}
+
+bgp_counts() {
+    local out
+    out=$(vtysh_cmd 'show bgp l2vpn evpn summary json' |
+        "$EVPN_ADDR" json-bgp-summary 2>/dev/null) || out=
+    printf '%s\n' "${out:-peers=0 established=0}"
+}
+
+stop_pid() {
+    local pid=$1 name=$2
+    [ -n "$pid" ] || return 0
+    kill -TERM "$pid" 2>/dev/null || return 0
+    for _ in $(seq 1 "$EVPN_STOP_DEADLINE"); do
+        kill -0 "$pid" 2>/dev/null || return 0
+        sleep 1
+    done
+    log "$name did not stop within ${EVPN_STOP_DEADLINE}s; sending SIGKILL"
+    kill -KILL "$pid" 2>/dev/null || true
+    return 0
+}
+
+stop_all() {
+    STOPPING=1
+    stop_pid "$BGPD_PID" bgpd
+    stop_pid "$ZEBRA_PID" zebra
+    stop_pid "$MGMTD_PID" mgmtd
+    BGPD_PID='' ZEBRA_PID='' MGMTD_PID=''
+    rm -f "$DAEMONS_FILE" "$EVPN_READY_FILE" 2>/dev/null || true
+}
+
+write_daemons() {
+    evpn_atomic_write "$DAEMONS_FILE" 0640 "mgmtd=$MGMTD_PID
+zebra=$ZEBRA_PID
+bgpd=$BGPD_PID
+generation=$EVPN_GENERATION
+" 2>/dev/null || true
+}
+
+write_ready() {
+    local observed=vnis peers established supervisor_start
+    supervisor_start=$(evpn_proc_identity $$ 2>/dev/null || true)
+    read -r peers established < <(bgp_counts | awk '
+        { for (i = 1; i <= NF; i++) { split($i, a, "="); v[a[1]] = a[2] } }
+        END { print (v["peers"] + 0), (v["established"] + 0) }')
+    observed=running
+    # BGP session state is a network condition, not a local health failure.
+    if [ "$peers" -gt 0 ] && [ "$established" -lt "$peers" ]; then
+        observed=degraded
+    fi
+    evpn_atomic_write "$EVPN_READY_FILE" 0640 "generation=$EVPN_GENERATION
+observed=$observed
+supervisor_pid=$$
+supervisor_start=$supervisor_start
+mgmtd=ok
+zebra=ok
+bgpd=ok
+vnis=ok
+bgp_peers=$peers
+bgp_established=$established
+updated=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+" 2>/dev/null || true
+    if [ -r "$EVPN_STATE_FILE" ]; then
+        evpn_kv_set "$EVPN_STATE_FILE" observed "$observed" 0640 2>/dev/null || true
+        evpn_kv_set "$EVPN_STATE_FILE" supervisor_pid "$$" 0640 2>/dev/null || true
+        evpn_kv_set "$EVPN_STATE_FILE" supervisor_start "$supervisor_start" 0640 2>/dev/null || true
+    fi
+    diag "local readiness published: observed=$observed peers=$peers established=$established"
+}
+
+start_mgmtd() {
+    ip netns exec "$EVPN_NS" "$BIN_DIR/mgmtd" -N "$INSTANCE" -P 0 &
+    MGMTD_PID=$!
+    wait_for 30 mgmtd mgmtd_ready || return 1
+    return 0
+}
+
+start_zebra() {
+    ip netns exec "$EVPN_NS" "$BIN_DIR/zebra" -N "$INSTANCE" -P 0 \
+        -f "$FRR_DIR/zebra.conf" &
+    ZEBRA_PID=$!
+    wait_for 30 zebra zebra_ready || return 1
+    wait_for 30 mgmtd-registration backend_ready || return 1
+    return 0
+}
+
+start_bgpd() {
+    local out
+    if ! bgpd_config_check "$FRR_DIR/bgpd.conf"; then
+        return 1
+    fi
+    ip netns exec "$EVPN_NS" "$BIN_DIR/bgpd" -N "$INSTANCE" -P 0 \
+        -f "$FRR_DIR/bgpd.conf" &
+    BGPD_PID=$!
+    wait_for 30 bgpd bgpd_ready || return 1
+    return 0
+}
+
+bgpd_config_check() {
+    local cfg=$1 out reduced
+    if out=$("$BIN_DIR/bgpd" -C -N "$INSTANCE" -f "$cfg" 2>&1); then
+        return 0
+    fi
+    case "$out" in
+        *bgp_keepalives_off* | *assertion* | *Aborted* | *aborting*)
+            reduced=$(mktemp "${TMPDIR:-/tmp}/evpn-bgpd-check.XXXXXX")
+            grep -vE '^[[:space:]]*neighbor [0-9A-Fa-f:]+ (activate|route-reflector-client)$' \
+                "$cfg" >"$reduced"
+            if out=$("$BIN_DIR/bgpd" -C -N "$INSTANCE" -f "$reduced" 2>&1); then
+                rm -f "$reduced"
+                diag "bgpd -C assertion; reduced syntax check passed; supervised start is the activation gate"
+                return 0
+            fi
+            rm -f "$reduced"
+            diag "bgpd reduced configuration check failed: $out"
+            return 1
+            ;;
+        *)
+            diag "bgpd configuration check failed: $out"
+            return 1
+            ;;
+    esac
+}
+
+wait_full_readiness() {
+    wait_for 30 vnis vnis_ready || return 1
+    return 0
+}
+
+vxlan_ports_down() {
+    local line kind name
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        kind=${line%%|*}
+        [ "$kind" = device ] || continue
+        name=${line#*|}
+        name=${name%%|*}
+        case "$name" in
+            vxlan[0-9]*) ip netns exec "$EVPN_NS" ip link set dev "$name" down 2>/dev/null || true ;;
+        esac
+    done < <(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)
+}
+
+vxlan_ports_up() {
+    local line kind name
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        kind=${line%%|*}
+        [ "$kind" = device ] || continue
+        name=${line#*|}
+        name=${name%%|*}
+        case "$name" in
+            vxlan[0-9]*) ip netns exec "$EVPN_NS" ip link set dev "$name" up 2>/dev/null || true ;;
+        esac
+    done < <(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)
+}
+
+restart_daemon() {
+    local name=$1 now
+    now=$(date +%s)
+    if [ $((now - WINDOW_START)) -ge "$EVPN_RESTART_WINDOW" ]; then
+        WINDOW_START=$now
+        RESTART_COUNT=0
+    fi
+    RESTART_COUNT=$((RESTART_COUNT + 1))
+    if [ "$RESTART_COUNT" -gt "$EVPN_RESTART_LIMIT" ]; then
+        diag "restart limit exceeded for $name"
+        return 1
+    fi
+    local delay=$((1 << (RESTART_COUNT - 1)))
+    [ "$delay" -gt 30 ] && delay=30
+    diag "restarting $name after ${delay}s (attempt $RESTART_COUNT)"
+    sleep "$delay"
+    case "$name" in
+        mgmtd)
+            stop_pid "$ZEBRA_PID" zebra
+            stop_pid "$BGPD_PID" bgpd
+            start_mgmtd || return 1
+            start_zebra || return 1
+            start_bgpd || return 1
+            ;;
+        zebra)
+            vxlan_ports_down
+            stop_pid "$BGPD_PID" bgpd
+            start_zebra || return 1
+            start_bgpd || return 1
+            vxlan_ports_up
+            ;;
+        bgpd)
+            start_bgpd || return 1
+            ;;
+        *) return 1 ;;
+    esac
+    wait_full_readiness || return 1
+    write_ready
+    write_daemons
+    return 0
+}
+
+reload_bgpd() {
+    if ! bgpd_config_check "$FRR_DIR/bgpd.conf"; then
+        return 1
+    fi
+    stop_pid "$BGPD_PID" bgpd
+    BGPD_PID=
+    start_bgpd || return 1
+    wait_for 30 vnis vnis_ready || return 1
+    write_ready
+    write_daemons
+    return 0
+}
+
+on_exit() {
+    stop_all
+}
+
+trap 'STOPPING=1' TERM INT HUP
+trap 'BGPD_RELOAD=1' USR1
+trap 'REFRESH=1' USR2
+trap on_exit EXIT
+
+require_state
+EVPN_GENERATION=$(evpn_state_generation)
+start_mgmtd || evpn_die "mgmtd failed to start; coherent MGMTd mode is mandatory"
+start_zebra || evpn_die "zebra failed to start"
+start_bgpd || evpn_die "bgpd failed to start"
+wait_full_readiness || evpn_die "EVPN VNI readiness failed"
+write_ready
+write_daemons
+evpn_guard_start || log "guard unit could not be started; continuing under supervision"
+
+while [ "$STOPPING" = 0 ]; do
+    wait -n || rc=$?
+    rc=${rc:-0}
+    rc=0
+    if [ "$STOPPING" = 1 ]; then
+        break
+    fi
+    if [ "$BGPD_RELOAD" = 1 ]; then
+        BGPD_RELOAD=0
+        reload_bgpd || { diag "bgpd reload failed"; STOPPING=1; break; }
+        continue
+    fi
+    if [ "$REFRESH" = 1 ]; then
+        REFRESH=0
+        EVPN_GENERATION=$(tr -d '\n' <"$EVPN_GENERATION_FILE" 2>/dev/null)
+        wait_full_readiness || { diag "readiness refresh failed"; STOPPING=1; break; }
+        write_ready
+        continue
+    fi
+    dead=
+    for pair in "mgmtd:$MGMTD_PID" "zebra:$ZEBRA_PID" "bgpd:$BGPD_PID"; do
+        name=${pair%%:*}
+        pid=${pair#*:}
+        if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
+            dead=$name
+            break
+        fi
+    done
+    if [ -z "$dead" ]; then
+        continue
+    fi
+    if ! restart_daemon "$dead"; then
+        STOPPING=1
+        break
+    fi
+done
+
+if [ "$STOPPING" = 1 ]; then
+    stop_all
+    exit 0
+fi

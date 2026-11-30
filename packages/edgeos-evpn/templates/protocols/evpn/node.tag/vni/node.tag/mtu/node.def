@@ -1,0 +1,6 @@
+type: u32
+help: Inner IP MTU for the VXLAN device and namespace bridge
+val_help: u32:1280-8024; Default 1430
+
+syntax:expression: $VAR(@) >= 1280 && $VAR(@) <= 8024 \
+    ; "VNI MTU must be between 1280 and 8024"

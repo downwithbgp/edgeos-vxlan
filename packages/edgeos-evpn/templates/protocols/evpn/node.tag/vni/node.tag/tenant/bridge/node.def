@@ -1,0 +1,6 @@
+type: txt
+help: Existing EdgeOS tenant bridge that carries the tenant L2 segment
+val_help: <brN>; For example br5001
+
+syntax:expression: pattern $VAR(@) "^br[0-9]+$" \
+    ; "tenant bridge must be named brN"

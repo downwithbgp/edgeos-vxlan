@@ -1,0 +1,2 @@
+help: Show the guard resource sample and daemon identities
+run: /opt/edgeos-evpn/sbin/evpn-show resources

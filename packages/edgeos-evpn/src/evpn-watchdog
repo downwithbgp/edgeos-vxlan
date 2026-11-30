@@ -1,0 +1,129 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# shellcheck disable=SC1091
+#
+# evpn-watchdog -- independent mutation watchdog for one reconciliation.
+#
+# The reconciler starts this process in its own session before its first
+# mutation.  The watchdog renews a generation-bound heartbeat while the
+# authorization is active.  If the reconciler disappears or the hard stop is
+# reached, the watchdog restores the last-known-good generation or quiesces
+# the owned forwarding state.  It never applies a new desired configuration.
+
+set -u
+
+SELF_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-$SELF_DIR}
+# shellcheck source=evpn-common.sh
+. "$SELF_DIR/evpn-common.sh"
+
+INSTANCE=
+OPERATION=
+GENERATION=
+DEADLINE=
+HARD_STOP=
+
+usage() {
+    echo "usage: evpn-watchdog --instance NAME --operation OP --generation SHA --deadline EPOCH --hard-stop EPOCH" >&2
+    exit 2
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --instance) INSTANCE=${2:-}; shift 2 ;;
+        --operation) OPERATION=${2:-}; shift 2 ;;
+        --generation) GENERATION=${2:-}; shift 2 ;;
+        --deadline) DEADLINE=${2:-}; shift 2 ;;
+        --hard-stop) HARD_STOP=${2:-}; shift 2 ;;
+        *) usage ;;
+    esac
+done
+[ -n "$INSTANCE" ] || usage
+evpn_valid_instance "$INSTANCE" || evpn_die "invalid instance"
+case "$GENERATION" in
+    [0-9a-f]*) ;;
+    *) evpn_die "invalid generation" ;;
+esac
+[ "${#GENERATION}" -eq 64 ] || evpn_die "generation is not a SHA-256 digest"
+case "$DEADLINE$HARD_STOP" in
+    '' | *[!0-9]*) evpn_die "deadline is not numeric" ;;
+esac
+
+evpn_state_init "$INSTANCE"
+evpn_secure_dir "$EVPN_INSTANCE_DIR" 0750 || evpn_die "cannot create state directory"
+
+IDENTITY=$(evpn_proc_identity $$ 2>/dev/null || true)
+[ -n "$IDENTITY" ] || evpn_die "cannot determine watchdog identity"
+
+evpn_atomic_write "$EVPN_WATCHDOG_FILE" 0640 "instance=$INSTANCE
+pid=$$
+identity=$IDENTITY
+operation=$OPERATION
+generation=$GENERATION
+deadline=$DEADLINE
+hard_stop=$HARD_STOP
+" || evpn_die "cannot write watchdog state"
+
+STOP=0
+trap 'STOP=1' TERM INT HUP
+
+heartbeat() {
+    evpn_atomic_write "$EVPN_HEARTBEAT_FILE" 0640 "$GENERATION
+" 2>/dev/null || true
+}
+
+auth_status() {
+    evpn_auth_get status 2>/dev/null || true
+}
+
+owner_pid() {
+    evpn_auth_get owner_pid 2>/dev/null || true
+}
+
+owner_start() {
+    evpn_auth_get owner_start 2>/dev/null || true
+}
+
+restore_or_quiesce() {
+    local rc=0
+    evpn_diag "watchdog engaging recovery at hard stop"
+    # The reconciler may still hold the instance lock.  It is past its hard
+    # stop, so terminate the recorded operation owner and retry once.
+    if evpn_reconcile_restore; then
+        return 0
+    fi
+    rc=$?
+    evpn_warn "bounded restore failed (rc=$rc); quiescing owned state"
+    evpn_reconcile_quiesce || true
+    return 1
+}
+
+evpn_reconcile_restore() {
+    "$EVPN_LIBEXEC_DIR/evpn-reconcile" restore "$INSTANCE" watchdog
+}
+
+evpn_reconcile_quiesce() {
+    "$EVPN_LIBEXEC_DIR/evpn-reconcile" quiesce "$INSTANCE" watchdog
+}
+
+while [ "$STOP" = 0 ]; do
+    heartbeat
+    status=$(auth_status)
+    if [ "$status" != active ]; then
+        exit 0
+    fi
+    now=$(date +%s)
+    if [ "$now" -ge "$HARD_STOP" ]; then
+        pid=$(owner_pid)
+        start=$(owner_start)
+        if [ -n "$pid" ] && evpn_proc_matches "$pid" "$start"; then
+            evpn_diag "terminating expired operation owner $pid"
+            kill -TERM "$pid" 2>/dev/null || true
+            sleep 2
+        fi
+        restore_or_quiesce || true
+        exit 0
+    fi
+    sleep 5
+done
+exit 0

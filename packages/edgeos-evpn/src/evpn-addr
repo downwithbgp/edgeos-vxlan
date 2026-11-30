@@ -1,0 +1,350 @@
+#!/usr/bin/perl
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# evpn-addr -- validation, canonicalisation and iproute2 JSON helpers for
+# edgeos-evpn.  Perl core modules only (Socket, JSON::PP).  Values are data;
+# this helper never evaluates them as code.
+
+use strict;
+use warnings;
+use Socket qw(AF_INET6 inet_pton inet_ntop);
+use JSON::PP ();
+
+my $cmd = shift @ARGV // '';
+
+sub fail {
+    my ($msg) = @_;
+    print STDERR "evpn-addr: $msg\n";
+    exit 1;
+}
+
+sub has_unsafe {
+    my ($text) = @_;
+    my @bad = ('%', '/', ' ', "\t", "\n", "\r", '"', "'", ';', '`', '$', '\\',
+        '|', '&', '<', '>', '(', ')');
+    for my $ch (@bad) {
+        return 1 if index($text, $ch) >= 0;
+    }
+    return 0;
+}
+
+sub canon6 {
+    my ($text) = @_;
+    fail('empty address') if !defined($text) || $text eq '';
+    fail("address contains a zone or shell-unsafe character: $text")
+        if has_unsafe($text);
+    my $packed = inet_pton(AF_INET6, $text);
+    fail("not an IPv6 address: $text") if !defined $packed;
+    return ($packed, inet_ntop(AF_INET6, $packed));
+}
+
+sub is_global_v6 {
+    my ($packed, $text) = @_;
+    my @b = unpack('C16', $packed);
+    # ::/128 unspecified, ::1/128 loopback.
+    return (0, 'unspecified') if $text eq '::';
+    return (0, 'loopback') if $text eq '::1';
+    # IPv4-mapped ::ffff:0:0/96.
+    return (0, 'IPv4-mapped')
+        if substr($packed, 0, 12) eq ("\0" x 10) . "\xff\xff";
+    # IPv4-compatible ::/96 (excluding :: and ::1, already handled).
+    return (0, 'IPv4-compatible')
+        if substr($packed, 0, 12) eq ("\0" x 12);
+    # Link-local fe80::/10.
+    return (0, 'link-local') if ($b[0] & 0xff) == 0xfe && ($b[1] & 0xc0) == 0x80;
+    # Multicast ff00::/8.
+    return (0, 'multicast') if ($b[0] & 0xff) == 0xff;
+    # Unique-local fc00::/7 is not global unicast for the v1 VTEP/neighbor role.
+    return (0, 'unique-local') if ($b[0] & 0xfe) == 0xfc;
+    # Deprecated site-local fec0::/10.
+    return (0, 'site-local') if ($b[0] & 0xff) == 0xfe && ($b[1] & 0xc0) == 0xc0;
+    return (1, 'global');
+}
+
+sub parse_prefixed {
+    my ($value) = @_;
+    fail('empty address/prefix') if !defined($value) || $value eq '';
+    fail("invalid address/prefix: $value") if $value !~ m{\A([^/]+)/([0-9]{1,3})\z};
+    my ($addr, $len) = ($1, $2);
+    my ($packed, $canon) = canon6($addr);
+    fail("prefix length out of range: $value") if $len < 1 || $len > 128;
+    return ($packed, $canon, $len);
+}
+
+sub prefix_mask {
+    my ($len) = @_;
+    my @mask = (0) x 16;
+    my $full = int($len / 8);
+    my $bits = $len % 8;
+    for my $i (0 .. $full - 1) { $mask[$i] = 0xff; }
+    $mask[$full] = (0xff << (8 - $bits)) & 0xff if $full < 16 && $bits;
+    return pack('C16', @mask);
+}
+
+sub prefix_contains {
+    my ($prefix_packed, $len, $addr_packed) = @_;
+    my $mask = prefix_mask($len);
+    return (($prefix_packed & $mask) eq ($addr_packed & $mask));
+}
+
+sub valid_asn {
+    my ($v) = @_;
+    return 0 if !defined($v) || $v !~ /\A[0-9]{1,10}\z/;
+    return ($v >= 1 && $v <= 4294967294) ? 1 : 0;
+}
+
+sub valid_ipv4 {
+    my ($v) = @_;
+    return 0 if !defined($v) || $v !~ /\A([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\z/;
+    my @o = ($1, $2, $3, $4);
+    for my $o (@o) {
+        return 0 if $o > 255;
+    }
+    return 0 if $o[0] == 0 && $o[1] == 0 && $o[2] == 0 && $o[3] == 0;
+    return 1;
+}
+
+sub valid_rd_rt {
+    my ($v) = @_;
+    return 0 if !defined($v) || $v eq '';
+    return 0 if has_unsafe($v);
+    return 0 if $v !~ /\A([^:]+):([0-9]{1,10})\z/;
+    my ($head, $tail) = ($1, $2);
+    return 0 if $tail > 4294967295;
+    if ($head =~ /\A[0-9]{1,10}\z/) {
+        return valid_asn($head);
+    }
+    return valid_ipv4($head);
+}
+
+sub valid_ifname {
+    my ($v) = @_;
+    return 0 if !defined($v) || $v eq '';
+    return 0 if length($v) > 15;
+    return 0 if $v =~ m{[^A-Za-z0-9_.:-]};
+    return 0 if $v eq '.' || $v eq '..';
+    return 0 if $v =~ /\A[-.]/;
+    return 1;
+}
+
+sub json_input {
+    local $/;
+    my $raw = <STDIN>;
+    fail('empty iproute2 JSON input') if !defined($raw) || $raw eq '';
+    my $data = eval { JSON::PP->new->decode($raw) };
+    fail('malformed iproute2 JSON input') if $@;
+    return $data;
+}
+
+sub json_first {
+    my ($data) = @_;
+    fail('iproute2 JSON is not a non-empty array') if ref($data) ne 'ARRAY' || !@$data;
+    return $data->[0];
+}
+
+sub json_link_kind {
+    my ($link) = @_;
+    my $kind = $link->{linkinfo}{info_kind} // '';
+    return $kind;
+}
+
+if ($cmd eq 'canon') {
+    my (undef, $text) = canon6($ARGV[0]);
+    print "$text\n";
+    exit 0;
+}
+
+if ($cmd eq 'family') {
+    my ($packed) = canon6($ARGV[0]);
+    print "v6\n";
+    exit 0;
+}
+
+if ($cmd eq 'validate-vtep' || $cmd eq 'validate-neighbor' || $cmd eq 'validate-gateway') {
+    my $value = $ARGV[0] // '';
+    my ($packed, $text, $len);
+    if ($cmd eq 'validate-vtep') {
+        ($packed, $text, $len) = parse_prefixed($value);
+    } else {
+        fail("a prefix is not accepted here: $value") if $value =~ m{/};
+        ($packed, $text) = canon6($value);
+        $len = 128;
+    }
+    my ($ok, $why) = is_global_v6($packed, $text);
+    fail("$cmd: $text is $why, not global unicast") if !$ok;
+    if ($cmd eq 'validate-vtep') {
+        print "$text/$len\n";
+    } else {
+        print "$text\n";
+    }
+    exit 0;
+}
+
+if ($cmd eq 'split-prefix') {
+    my ($packed, $text, $len) = parse_prefixed($ARGV[0] // '');
+    print "$text $len\n";
+    exit 0;
+}
+
+if ($cmd eq 'prefix-contains') {
+    my ($pp, $ptext, $plen) = parse_prefixed($ARGV[0] // '');
+    my ($ap, $atext) = canon6($ARGV[1] // '');
+    my ($ok, $why) = is_global_v6($ap, $atext);
+    fail("$atext is $why") if !$ok;
+    exit(prefix_contains($pp, $plen, $ap) ? 0 : 1);
+}
+
+if ($cmd eq 'validate-asn') {
+    exit(valid_asn($ARGV[0]) ? 0 : 1);
+}
+
+if ($cmd eq 'validate-router-id') {
+    my $v = $ARGV[0] // '';
+    fail('router-id must be a dotted quad') if $v !~ /\A([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\z/;
+    my @o = ($1, $2, $3, $4);
+    for my $o (@o) {
+        fail("router-id octet out of range: $v") if $o > 255;
+    }
+    fail('router-id must be non-zero') if $o[0] == 0 && $o[1] == 0 && $o[2] == 0 && $o[3] == 0;
+    print "$v\n";
+    exit 0;
+}
+
+if ($cmd eq 'validate-rd' || $cmd eq 'validate-rt') {
+    my $v = $ARGV[0] // '';
+    fail("invalid $cmd: $v") if !valid_rd_rt($v);
+    print "$v\n";
+    exit 0;
+}
+
+if ($cmd eq 'validate-ifname') {
+    my $v = $ARGV[0] // '';
+    fail("invalid interface name: $v") if !valid_ifname($v);
+    print "$v\n";
+    exit 0;
+}
+
+if ($cmd eq 'json-link-kind' || $cmd eq 'json-link-master' || $cmd eq 'json-link-peer'
+    || $cmd eq 'json-link-ifindex' || $cmd eq 'json-link-mtu' || $cmd eq 'json-link-exists') {
+    my $data = json_input();
+    exit(1) if ref($data) eq 'ARRAY' && !@$data;
+    my $link = json_first($data);
+    if ($cmd eq 'json-link-kind') {
+        print json_link_kind($link), "\n";
+    } elsif ($cmd eq 'json-link-master') {
+        print(($link->{master} // ''), "\n");
+    } elsif ($cmd eq 'json-link-peer') {
+        print(($link->{link_index} // ''), "\n");
+    } elsif ($cmd eq 'json-link-ifindex') {
+        print(($link->{ifindex} // ''), "\n");
+    } elsif ($cmd eq 'json-link-mtu') {
+        print(($link->{mtu} // ''), "\n");
+    }
+    exit 0;
+}
+
+if ($cmd eq 'json-addr-present' || $cmd eq 'json-addr-list' || $cmd eq 'json-addr-any') {
+    my ($want_packed, $want_text, $want_len) =
+        $cmd ne 'json-addr-list' ? parse_prefixed($ARGV[0] // '') : (undef, undef, undef);
+    my $data = json_input();
+    exit(1) if ref($data) ne 'ARRAY' || !@$data;
+    my @found;
+    my @links = $cmd eq 'json-addr-any' ? @$data : ($data->[0]);
+    for my $link (@links) {
+        for my $addr (@{ $link->{addr_info} // [] }) {
+            next if ($addr->{family} // '') ne 'inet6';
+            my $local = $addr->{local} // '';
+            my $len = $addr->{prefixlen} // -1;
+            my ($packed, $canon) = eval { canon6($local) };
+            next if $@;
+            if ($cmd eq 'json-addr-list') {
+                push @found, "$canon/$len";
+                next;
+            }
+            if ($canon eq $want_text && $len == $want_len) {
+                exit 0;
+            }
+        }
+    }
+    if ($cmd eq 'json-addr-list') {
+        print "$_\n" for @found;
+        exit 0;
+    }
+    exit 1;
+}
+
+if ($cmd eq 'json-route-dev') {
+    my ($addr) = canon6($ARGV[0] // '');
+    my $data = json_input();
+    exit(1) if ref($data) ne 'ARRAY' || !@$data;
+    my $route = $data->[0];
+    print(($route->{dev} // ''), "\n");
+    exit 0;
+}
+
+if ($cmd eq 'json-route-gateway') {
+    my $data = json_input();
+    exit(1) if ref($data) ne 'ARRAY' || !@$data;
+    print(($data->[0]{gateway} // ''), "\n");
+    exit 0;
+}
+
+sub walk_hash {
+    my ($node, $cb) = @_;
+    if (ref($node) eq 'HASH') {
+        $cb->($node);
+        walk_hash($_, $cb) for values %$node;
+    } elsif (ref($node) eq 'ARRAY') {
+        walk_hash($_, $cb) for @$node;
+    }
+}
+
+if ($cmd eq 'json-vni-list') {
+    my $data = json_input();
+    my %seen;
+    walk_hash($data, sub {
+        my ($h) = @_;
+        for my $k (keys %$h) {
+            next unless lc($k) eq 'vni';
+            my $v = $h->{$k};
+            $seen{$v} = 1 if defined($v) && "$v" =~ /\A[0-9]+\z/;
+        }
+    });
+    print "$_\n" for sort { $a <=> $b } keys %seen;
+    exit 0;
+}
+
+if ($cmd eq 'json-bgp-summary') {
+    my $data = json_input();
+    my ($peers, $established) = (0, 0);
+    walk_hash($data, sub {
+        my ($h) = @_;
+        return unless exists $h->{state};
+        $peers++;
+        $established++ if defined($h->{state}) && $h->{state} =~ /\Aestablished\b/i;
+    });
+    print "peers=$peers established=$established\n";
+    exit 0;
+}
+
+if ($cmd eq 'json-vni-present') {
+    my ($want) = @ARGV;
+    fail('json-vni-present requires a VNI') if !defined($want) || $want !~ /\A[0-9]+\z/;
+    my $data = json_input();
+    my $found = 0;
+    walk_hash($data, sub {
+        my ($h) = @_;
+        for my $k (keys %$h) {
+            next unless lc($k) eq 'vni';
+            $found = 1 if defined($h->{$k}) && "$h->{$k}" eq $want;
+        }
+    });
+    exit($found ? 0 : 1);
+}
+
+if ($cmd eq 'version') {
+    print "1\n";
+    exit 0;
+}
+
+fail("unknown command: $cmd");

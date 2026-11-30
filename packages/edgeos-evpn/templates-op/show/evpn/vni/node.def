@@ -1,0 +1,2 @@
+help: Show EVPN VNI state
+run: /opt/edgeos-evpn/sbin/evpn-show vni

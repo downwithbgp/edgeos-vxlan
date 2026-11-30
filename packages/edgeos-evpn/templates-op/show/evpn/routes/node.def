@@ -1,0 +1,2 @@
+help: Show the instance-scoped BGP EVPN RIB
+run: /opt/edgeos-evpn/sbin/evpn-show routes

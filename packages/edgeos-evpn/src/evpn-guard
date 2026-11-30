@@ -1,0 +1,289 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# shellcheck disable=SC1091
+#
+# evpn-guard -- bounded health and resource sampler for one EVPN instance.
+#
+# The guard is started by evpn-instance-run after local readiness and is
+# PartOf the instance unit.  It may quiesce and restore the last-known-good
+# generation; it never applies a new desired configuration.
+
+set -u
+
+SELF_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-$SELF_DIR}
+# shellcheck source=evpn-common.sh
+. "$SELF_DIR/evpn-common.sh"
+
+INSTANCE=${1:-}
+[ -n "$INSTANCE" ] || evpn_die "usage: evpn-guard <instance>"
+evpn_state_init "$INSTANCE"
+
+ATTEMPTS_FILE="$EVPN_INSTANCE_DIR/guard.restore-attempts"
+LAST_CPU_TOTAL=
+LAST_CPU_IDLE=
+LAST_CPU_TIME=0
+LAST_LOG_SIZE=0
+LAST_LOG_TIME=0
+STOP=0
+
+trap 'STOP=1' TERM INT HUP
+
+state_get() { evpn_state_get "$1" 2>/dev/null || true; }
+
+attempts() { cat "$ATTEMPTS_FILE" 2>/dev/null || echo 0; }
+reset_attempts() { printf '0\n' >"$ATTEMPTS_FILE" 2>/dev/null || true; }
+increment_attempts() { printf '%s\n' "$(( $(attempts) + 1 ))" >"$ATTEMPTS_FILE" 2>/dev/null || true; }
+
+ready_generation() { evpn_kv_get "$EVPN_READY_FILE" generation 2>/dev/null || true; }
+
+vty_cmd() {
+    local cmd=$1
+    ip netns exec "$EVPN_NS" \
+        "${EDGEOS_FRR_BIN_DIR:-/usr/lib/edgeos-frr/current/bin}/vtysh" \
+        -N "$EVPN_INSTANCE" --config_dir "$EVPN_FRR_DIR" -c "$cmd" 2>/dev/null
+}
+
+namespace_ok() {
+    local record
+    evpn_ns_exists || return 1
+    record=$(evpn_inventory_find namespace "$EVPN_NS" 2>/dev/null || true)
+    [ -n "$record" ] || return 1
+    [ "$(evpn_ns_inode)" = "$(evpn_inv_field "$record" inode)" ]
+}
+
+owned_devices_ok() {
+    local line kind name
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        kind=${line%%|*}
+        name=${line#*|}
+        name=${name%%|*}
+        case "$kind" in
+            device)
+                evpn_link_exists_ns "$EVPN_NS" "$name" || return 1
+                ;;
+            veth)
+                evpn_link_exists "$name" || return 1
+                ;;
+        esac
+    done < <(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)
+    evpn_addr_present_ns "$EVPN_NS" "$EVPN_MACVLAN" "$(evpn_kv_get "$EVPN_DESIRED_FILE" vtep.local 2>/dev/null || true)"
+}
+
+bgp_state() {
+    local out
+    out=$(vty_cmd 'show bgp l2vpn evpn summary json') || return 1
+    printf '%s\n' "$out" | "$EVPN_ADDR" json-bgp-summary 2>/dev/null
+}
+
+record_field() {
+    local key=$1 value=$2
+    if [ -r "$EVPN_STATE_FILE" ]; then
+        evpn_kv_set "$EVPN_STATE_FILE" "$key" "$value" 0640 2>/dev/null || true
+    fi
+}
+
+read_pss_kb() {
+    local pid=$1 pss
+    if [ -r "/proc/$pid/smaps_rollup" ]; then
+        pss=$(awk '/^Pss:/ { print $2; exit }' "/proc/$pid/smaps_rollup" 2>/dev/null)
+        if [ -n "$pss" ]; then
+            printf '%s\n' "$pss"
+            return 0
+        fi
+    fi
+    return 1
+}
+
+read_rss_kb() {
+    local pid=$1 rss
+    rss=$(awk '/^VmRSS:/ { print $2; exit }' "/proc/$pid/status" 2>/dev/null)
+    [ -n "$rss" ] || return 1
+    printf '%s\n' "$rss"
+}
+
+resource_sample() {
+    local line pid total_pss=0 total_rss=0 pss rss metric_missing=0 memavail nand_free
+    local cpu_total cpu_idle now busy percent log_size
+    while IFS='=' read -r name pid; do
+        case "$name" in
+            mgmtd | zebra | bgpd) ;;
+            *) continue ;;
+        esac
+        case "$pid" in
+            '' | *[!0-9]*) continue ;;
+        esac
+        kill -0 "$pid" 2>/dev/null || continue
+        if pss=$(read_pss_kb "$pid"); then
+            total_pss=$((total_pss + pss))
+        elif rss=$(read_rss_kb "$pid"); then
+            total_rss=$((total_rss + rss))
+        else
+            metric_missing=1
+        fi
+    done <"$EVPN_INSTANCE_DIR/daemons" 2>/dev/null || true
+
+    if [ "$metric_missing" = 1 ]; then
+        record_field guard.pss unavailable
+    else
+        record_field guard.pss_kb "$total_pss"
+        if [ "$total_pss" -ge "$EVPN_RESOURCE_STOP_PSS" ]; then
+            record_field guard.stop pss
+            return 10
+        fi
+        if [ "$total_pss" -ge "$EVPN_RESOURCE_WARN_PSS" ]; then
+            record_field guard.warning pss
+        fi
+    fi
+    record_field guard.rss_kb "$total_rss"
+    if [ "$total_rss" -ge "$EVPN_RESOURCE_STOP_RSS" ]; then
+        record_field guard.stop rss
+        return 10
+    fi
+
+    memavail=$(awk '/^MemAvailable:/ { print $2; exit }' /proc/meminfo 2>/dev/null || true)
+    if [ -n "$memavail" ]; then
+        record_field guard.memavailable_kb "$memavail"
+        if [ "$memavail" -lt "$EVPN_MEMAVAILABLE_FLOOR" ]; then
+            record_field guard.stop memavailable
+            return 10
+        fi
+    else
+        record_field guard.memavailable unavailable
+    fi
+
+    nand_free=$(df -Pk "$EVPN_STATE_ROOT" 2>/dev/null | awk 'NR == 2 { print $4 }')
+    if [ -n "$nand_free" ]; then
+        record_field guard.nand_free_kb "$nand_free"
+        if [ "$nand_free" -lt "$EVPN_NAND_FLOOR" ]; then
+            record_field guard.stop nand
+            return 10
+        fi
+    else
+        record_field guard.nand unavailable
+    fi
+
+    now=$(date +%s)
+    read -r cpu_total cpu_idle < <(awk '/^cpu / { print $2 + $3 + $4 + $5 + $6 + $7 + $8, $5; exit }' /proc/stat 2>/dev/null)
+    if [ -n "${cpu_total:-}" ] && [ -n "${cpu_idle:-}" ]; then
+        if [ "$LAST_CPU_TIME" -gt 0 ] && [ $((now - LAST_CPU_TIME)) -ge "$EVPN_CPU_STOP_SECONDS" ]; then
+            busy=$(( (cpu_total - LAST_CPU_TOTAL) - (cpu_idle - LAST_CPU_IDLE) ))
+            if [ $((cpu_total - LAST_CPU_TOTAL)) -gt 0 ]; then
+                percent=$((busy * 100 / (cpu_total - LAST_CPU_TOTAL)))
+                record_field guard.cpu_percent "$percent"
+                if [ "$percent" -gt "$EVPN_CPU_STOP_PERCENT" ]; then
+                    record_field guard.stop cpu
+                    return 10
+                fi
+            fi
+            LAST_CPU_TIME=$now
+            LAST_CPU_TOTAL=$cpu_total
+            LAST_CPU_IDLE=$cpu_idle
+        elif [ "$LAST_CPU_TIME" -eq 0 ]; then
+            LAST_CPU_TIME=$now
+            LAST_CPU_TOTAL=$cpu_total
+            LAST_CPU_IDLE=$cpu_idle
+        fi
+    else
+        record_field guard.cpu unavailable
+    fi
+
+    log_size=$(stat -c %s "$EVPN_DIAG_FILE" 2>/dev/null || echo 0)
+    if [ "$LAST_LOG_TIME" -gt 0 ] && [ $((now - LAST_LOG_TIME)) -ge 60 ]; then
+        if [ $((log_size - LAST_LOG_SIZE)) -gt "$EVPN_LOG_STOP_BYTES" ]; then
+            record_field guard.stop log-growth
+            return 10
+        fi
+        LAST_LOG_TIME=$now
+        LAST_LOG_SIZE=$log_size
+    elif [ "$LAST_LOG_TIME" -eq 0 ]; then
+        LAST_LOG_TIME=$now
+        LAST_LOG_SIZE=$log_size
+    fi
+    return 0
+}
+
+disconnect_forwarding() {
+    local line kind name
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        kind=${line%%|*}
+        [ "$kind" = device ] || continue
+        name=${line#*|}
+        name=${name%%|*}
+        case "$name" in
+            vxlan[0-9]*)
+                evpn_ip -n "$EVPN_NS" link set dev "$name" down >/dev/null 2>&1 || true
+                ;;
+        esac
+    done < <(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)
+}
+
+fail_and_stop() {
+    local reason=$1
+    evpn_diag "guard stopping EVPN: $reason"
+    disconnect_forwarding
+    record_field observed failed
+    record_field failure "guard: $reason"
+    evpn_run_priv "$EVPN_SYSTEMCTL" stop --no-block \
+        "edgeos-evpn@$EVPN_INSTANCE.service" >/dev/null 2>&1 || true
+    exit 1
+}
+
+attempt_restore() {
+    local reason=$1 n
+    n=$(attempts)
+    if [ "$n" -ge "$EVPN_RECOVERY_ATTEMPTS" ]; then
+        fail_and_stop "$reason: recovery attempts exhausted"
+    fi
+    increment_attempts
+    evpn_diag "guard attempting bounded restore ($((n + 1))/$EVPN_RECOVERY_ATTEMPTS): $reason"
+    if "$EVPN_LIBEXEC_DIR/evpn-reconcile" restore "$EVPN_INSTANCE" guard; then
+        reset_attempts
+        return 0
+    fi
+    return 1
+}
+
+[ -r "$EVPN_STATE_FILE" ] || exit 0
+[ "$(state_get desired)" = running ] || exit 0
+[ "$(ready_generation)" = "$(state_get generation)" ] || {
+    # The supervisor has not published readiness for this generation yet.
+    sleep 5
+    [ "$(ready_generation)" = "$(state_get generation)" ] || exit 0
+}
+
+while [ "$STOP" = 0 ]; do
+    if ! evpn_unit_active; then
+        exit 0
+    fi
+    if ! namespace_ok || ! owned_devices_ok; then
+        attempt_restore "owned namespace or device missing" || true
+    else
+        if bgp=$(bgp_state); then
+            peers=$(awk '{ for (i = 1; i <= NF; i++) { split($i, a, "="); v[a[1]] = a[2] } } END { print (v["peers"] + 0) }' <<<"$bgp")
+            established=$(awk '{ for (i = 1; i <= NF; i++) { split($i, a, "="); v[a[1]] = a[2] } } END { print (v["established"] + 0) }' <<<"$bgp")
+            if [ "$peers" -gt 0 ] && [ "$established" -lt "$peers" ]; then
+                record_field observed degraded
+            else
+                record_field observed running
+            fi
+            record_field bgp_peers "$peers"
+            record_field bgp_established "$established"
+            reset_attempts
+        else
+            record_field observed degraded
+        fi
+        resource_sample
+        rc=$?
+        if [ "$rc" -eq 10 ]; then
+            fail_and_stop "resource stop threshold: $(state_get guard.stop)"
+        fi
+    fi
+    for _ in $(seq 1 "$EVPN_GUARD_INTERVAL"); do
+        [ "$STOP" = 1 ] && break
+        sleep 1
+    done
+done
+exit 0
