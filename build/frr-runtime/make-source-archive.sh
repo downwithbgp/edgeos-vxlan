@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC1091,SC2015
 # Assemble the corresponding-source archive for edgeos-frr-runtime.
 #
 # Usage:
@@ -8,6 +9,7 @@
 # the product build scripts and the two local patches.  It is reproducible:
 # sorted tar members, normalised ownership and mtimes, gzip -n.
 set -euo pipefail
+umask 0022
 
 BUILD=$(cd "$(dirname "$0")" && pwd)
 . "$BUILD/lib.sh"

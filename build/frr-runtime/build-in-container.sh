@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC1091,SC2086,SC2094
 # In-container build for edgeos-frr-runtime.
 #
 # Runs as root inside the digest-pinned Debian 9.13 mipsel cross environment

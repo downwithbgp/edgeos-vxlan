@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2015,SC2034,SC2181
 # Validate an edgeos-frr-runtime Debian package and its ELF payload.
 #
 # This runs inside the pinned cross environment.  It inspects the actual

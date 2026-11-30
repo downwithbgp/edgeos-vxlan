@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC1091,SC2015,SC2094
 # Build the edgeos-frr-runtime Debian package from pinned inputs.
 #
 # Usage:

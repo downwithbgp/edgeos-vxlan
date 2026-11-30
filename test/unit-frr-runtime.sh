@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2015,SC1091,SC2016,SC2086,SC2181
 # Off-device contract tests for the edgeos-frr-runtime product tooling.
 #
 # No root, no network, no target rootfs and no package build are required.

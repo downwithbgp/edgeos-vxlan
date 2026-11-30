@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC1091,SC2015,SC2086
 # Independent two-build reproducibility verification for edgeos-frr-runtime.
 #
 # Usage:

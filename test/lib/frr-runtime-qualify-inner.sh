@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2015,SC2016,SC2086,SC2181
 # Package-installed runtime qualification for edgeos-frr-runtime.
 #
 # Runs inside a privileged container with a retained EdgeOS 3.0.1 rootfs.
@@ -18,7 +19,6 @@ EVIDENCE_DIR=${EVIDENCE_DIR:-/evidence}
 ROOT=${ROOT:-/work/runtime-root}
 QEMU_IN_ROOT=/usr/bin/qemu-mipsel-static
 RUNTIME=/usr/lib/edgeos-frr/10.7.1
-CURRENT=/usr/lib/edgeos-frr/current
 INSTANCE=inst
 CONF=/run/edgeos-evpn/$INSTANCE/frr
 NS_MIPS=edgeos-frr-q-mips

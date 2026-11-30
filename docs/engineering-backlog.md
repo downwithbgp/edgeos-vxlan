@@ -169,8 +169,8 @@ GitHub Actions policy/approval; CI secrets must not be committed.
 * `scripts/apt-update-ubuntu-only.sh` scopes CI dependency refresh to the distribution's own source
   file. The dataplane job checks for tools before acquiring them; the IPv6-only job uses the runner
   image and installs only tcpdump when capture tooling is absent.
-* The existing off-device suite remains green at 440 checks (11 build + 64 helper + 122 firewall +
-  93 templates + 70 mock + 16 qualification-evidence contract + 64 FRR runtime contract). The new namespace suite is separate
+* The existing off-device suite remains green at 376 checks (11 build + 64 helper + 122 firewall +
+  93 templates + 70 mock + 16 qualification-evidence contract). The new namespace suite is separate
   and reports its own pass/fail/skip counts.
 
 **Level C and Level D are not achieved.** Installer/management over IPv6 only is deferred to

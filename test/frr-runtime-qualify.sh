@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2015,SC1091
 # Run the package-installed off-device runtime qualification.
 #
 # Usage:

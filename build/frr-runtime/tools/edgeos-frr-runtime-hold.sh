@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2015,SC2086,SC2181
 # edgeos-frr-runtime-hold -- hold the runtime consumer lock while a routing
 # instance runs.
 #

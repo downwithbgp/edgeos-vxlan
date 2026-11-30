@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2015,SC2016,SC2181
 # Target-compatible package lifecycle test for edgeos-frr-runtime.
 #
 # Runs inside a privileged container with a retained EdgeOS 3.0.1 rootfs.

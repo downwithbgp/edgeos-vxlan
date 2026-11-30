@@ -156,7 +156,7 @@ namespaces is Level B, not Level D.
 | `test/ipv6-only-netns.sh` | separate | Level B isolated IPv6-only topology: routed underlay, two VTEPs, host-to-host ICMPv6/TCP/UDP, NDP, MTU, recreation, bridge feasibility, isolation assertions and negative controls; optional candidate-package mode (N6-R-P); root/CAP_NET_ADMIN required |
 | CI workflow | — | Runs the 440-check suite, ShellCheck, package build, release validation, the dual-stack namespace test, and the IPv6-only qualification job |
 
-The 376-check suite is the current off-device baseline. It is not a hardware substitute. Both
+The 440-check suite is the current off-device baseline. It is not a hardware substitute. Both
 namespace suites are general-Linux evidence and are labelled as such; neither is EdgeOS
 validation. The N6 suite is additionally labelled N6/N6-R, not H.
 
