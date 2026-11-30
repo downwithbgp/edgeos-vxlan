@@ -1,0 +1,275 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# lab-site.sh -- isolated native-reference EVPN site used by
+# integration-netns.sh.  This is a test adapter: the native FRR build is
+# placed at the consumer-contract paths, a fake dpkg-query and systemctl
+# stand in for the target package manager/service manager, and the EdgeOS
+# config API is a fixture.  It is never installed by edgeos-evpn.
+
+set -u
+REPO=${EVPN_REPO:-/workspace}
+LAB=${EVPN_LAB_DIR:-/tmp/lab}
+R=/usr/lib/edgeos-frr/10.7.1
+SITE_VTEP=${SITE_VTEP:?}
+SITE_PEER=${SITE_PEER:?}
+SITE_RD=${SITE_RD:?}
+SITE_TENANT_ADDR=${SITE_TENANT_ADDR:?}
+SITE_NAME=${SITE_NAME:-site}
+
+mkdir -p "$LAB" "$R"/bin "$R"/lib "$R"/share/yang "$R"/etc/frr
+mkdir -p /opt/frr-ref/etc/frr /opt/frr-ref/var/run /opt/frr-ref/var/lib
+: >/opt/frr-ref/etc/frr/mgmtd.conf
+mkdir -p /run/edgeos-frr/frr/evpn0 /run/edgeos-frr/lib/frr/evpn0
+rm -f /opt/frr-ref/var/run/frr /opt/frr-ref/var/lib/frr
+ln -sfn /run/edgeos-frr/frr /opt/frr-ref/var/run/frr
+ln -sfn /run/edgeos-frr/lib/frr /opt/frr-ref/var/lib/frr
+
+# Underlay transport: a VLAN on the container veth.  The Docker IPv6 bridge
+# forwards tagged frames; the VTEP address lives on the macvlan in evpn0.
+ip link add eth1 type veth peer name eth1p 2>/dev/null || true
+ip link set eth1 up 2>/dev/null || true
+ip link set eth1p up 2>/dev/null || true
+ip link add link eth0 name eth0.10 type vlan id 10 2>/dev/null || true
+ip link set eth0.10 up
+ip link set eth0 up
+
+# EdgeOS tenant bridge and one tenant host namespace.
+ip link add name br5001 type bridge 2>/dev/null || true
+ip link set br5001 mtu 1430
+ip link set br5001 up
+ip netns add tenant 2>/dev/null || true
+ip netns exec tenant ip link set lo up
+ip link add ta mtu 1430 type veth peer name tap mtu 1430 2>/dev/null || true
+ip link set tap netns tenant 2>/dev/null || true
+ip link set ta master br5001
+ip link set ta up
+ip netns exec tenant ip link set tap up
+ip netns exec tenant ip addr add "$SITE_TENANT_ADDR" dev tap 2>/dev/null || true
+
+# Native reference runtime at the consumer-contract paths.
+for d in mgmtd zebra bgpd; do ln -sf /opt/frr-ref/sbin/$d "$R/bin/$d"; done
+ln -sf /opt/frr-ref/bin/vtysh "$R/bin/vtysh"
+cp /runtime-hold "$R/bin/edgeos-frr-runtime-hold"
+chmod 0755 "$R/bin/edgeos-frr-runtime-hold"
+{
+    echo "dir - bin"
+    echo "symlink - bin/mgmtd -> /opt/frr-ref/sbin/mgmtd"
+    echo "symlink - bin/zebra -> /opt/frr-ref/sbin/zebra"
+    echo "symlink - bin/bgpd -> /opt/frr-ref/sbin/bgpd"
+    echo "symlink - bin/vtysh -> /opt/frr-ref/bin/vtysh"
+    printf '%s 755 bin/edgeos-frr-runtime-hold\n' "$(sha256sum "$R/bin/edgeos-frr-runtime-hold" | cut -d' ' -f1)"
+    echo "dir - lib"
+    echo "dir - share"
+    echo "dir - share/yang"
+    echo "dir - etc"
+    echo "dir - etc/frr"
+} >"$R/share/payload.manifest"
+payload_sha=$(sha256sum "$R/share/payload.manifest" | cut -d' ' -f1)
+cat >"$R/share/edgeos-frr-runtime.manifest" <<EOF
+runtime-format=1
+package-version=10.7.1+edgeos3.0.1.e50-1
+target-profile=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel
+build-identity=sha256:native-reference-$SITE_NAME
+payload-manifest=share/payload.manifest
+payload-manifest-sha256=$payload_sha
+frr-version=10.7.1
+architecture=mipsel
+isa=mips32r2
+abi=o32
+float-abi=fpxx
+interpreter=/lib/ld.so.1
+glibc-max-required=2.39
+bin-dir=/usr/lib/edgeos-frr/10.7.1/bin
+lib-dir=/usr/lib/edgeos-frr/10.7.1/lib
+yang-dir=/usr/lib/edgeos-frr/10.7.1/share/yang
+config-dir=/usr/lib/edgeos-frr/10.7.1/etc/frr
+run-dir=/run/edgeos-frr
+pathspace-run-dir=/run/edgeos-frr/frr
+pathspace-libstate-dir=/run/edgeos-frr/lib/frr
+daemons=mgmtd,zebra,bgpd
+management-executables=vtysh,mgmtd
+daemon-executables=mgmtd,zebra,bgpd
+client-executables=vtysh
+lifecycle-helper=/usr/lib/edgeos-frr/10.7.1/bin/edgeos-frr-runtime-hold
+runtime-prefix=/usr/lib/edgeos-frr/10.7.1
+current-prefix=/usr/lib/edgeos-frr/current
+supported-mode=coherent-mgmtd
+no-mgmtd-fallback=forbidden
+run-as=root
+capabilities=none
+service-units=none
+auto-start=none
+EOF
+ln -sfn 10.7.1 /usr/lib/edgeos-frr/current
+
+cat >/usr/local/bin/dpkg-query <<'EOF'
+#!/bin/sh
+for a in "$@"; do
+    case "$a" in
+        *edgeos-frr-runtime*) echo "install ok installed"; exit 0 ;;
+        *edgeos-evpn*) echo "0.4.0+edgeos3.0.1.e50"; exit 0 ;;
+    esac
+done
+exit 1
+EOF
+chmod 0755 /usr/local/bin/dpkg-query
+
+cat >"$LAB/systemctl" <<'EOF'
+#!/bin/bash
+LAB=/tmp/lab
+R=/usr/lib/edgeos-frr/current
+case "$1" in
+    start)
+        shift
+        [ "${1:-}" = --no-block ] && shift
+        unit=${1:-}
+        case "$unit" in
+            edgeos-evpn@*.service)
+                inst=${unit#edgeos-evpn@}; inst=${inst%.service}
+                if [ -f "$LAB/instance.pid" ] && kill -0 "$(cat "$LAB/instance.pid")" 2>/dev/null; then
+                    exit 0
+                fi
+                setsid "$R/bin/edgeos-frr-runtime-hold" \
+                    --instance "$inst" --runtime-prefix "$R" \
+                    --expect-version 10.7.1+edgeos3.0.1.e50-1 \
+                    --expect-profile er-x-edgeos3.0.1-4.14.54-UBNT-mipsel \
+                    -- /workspace/packages/edgeos-evpn/src/evpn-instance-run \
+                    >"$LAB/hold.log" 2>&1 </dev/null &
+                echo $! >"$LAB/instance.pid"
+                exit 0
+                ;;
+            edgeos-evpn-guard@*.service)
+                inst=${unit#edgeos-evpn-guard@}; inst=${inst%.service}
+                setsid /workspace/packages/edgeos-evpn/src/evpn-guard "$inst" \
+                    >"$LAB/guard.log" 2>&1 </dev/null &
+                echo $! >"$LAB/guard.pid"
+                exit 0
+                ;;
+        esac
+        exit 0
+        ;;
+    is-active)
+        shift
+        [ "${1:-}" = --quiet ] && shift
+        unit=${1:-}
+        case "$unit" in
+            edgeos-evpn@*.service)
+                if [ -f "$LAB/instance.pid" ] && kill -0 "$(cat "$LAB/instance.pid")" 2>/dev/null; then
+                    exit 0
+                fi
+                exit 3
+                ;;
+            edgeos-evpn-guard@*.service)
+                if [ -f "$LAB/guard.pid" ] && kill -0 "$(cat "$LAB/guard.pid")" 2>/dev/null; then
+                    exit 0
+                fi
+                exit 3
+                ;;
+        esac
+        exit 3
+        ;;
+    stop)
+        shift
+        unit=${1:-}
+        case "$unit" in
+            edgeos-evpn@*.service)
+                if [ -f "$LAB/instance.pid" ]; then
+                    pid=$(cat "$LAB/instance.pid")
+                    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+                    for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+                    rm -f "$LAB/instance.pid"
+                fi
+                ;;
+            edgeos-evpn-guard@*.service)
+                if [ -f "$LAB/guard.pid" ]; then
+                    kill -TERM "$(cat "$LAB/guard.pid")" 2>/dev/null || true
+                    rm -f "$LAB/guard.pid"
+                fi
+                ;;
+        esac
+        exit 0
+        ;;
+esac
+exit 0
+EOF
+chmod 0755 "$LAB/systemctl"
+
+cat >"$LAB/api" <<'EOF'
+#!/bin/bash
+DB=/tmp/lab/db
+cmd=$1; shift
+path=$(printf '%s ' "$@" | sed 's/ $//')
+case "$cmd" in
+    exists|existsEffective)
+        awk -F'|' -v p="$path" 'index($1, p) == 1 { found=1 } END { exit(found ? 0 : 1) }' "$DB"
+        ;;
+    returnValue)
+        awk -F'|' -v p="$path" '$1 == p { print $2; found=1; exit } END { if (!found) exit 1 }' "$DB"
+        ;;
+    returnValues)
+        awk -F'|' -v p="$path" '
+            $1 == p { if ($2 != "") { print $2; found=1 } next }
+            index($1, p " ") == 1 {
+                rest = substr($1, length(p) + 2); split(rest, a, " ")
+                if (a[1] != "" && !seen[a[1]]++) { print a[1]; found=1 }
+            }
+            END { if (!found) exit 1 }
+        ' "$DB"
+        ;;
+    *) exit 2 ;;
+esac
+EOF
+chmod 0755 "$LAB/api"
+
+cat >"$LAB/db" <<EOF
+protocols evpn evpn0|
+protocols evpn evpn0 vtep|
+protocols evpn evpn0 vtep underlay-interface|eth0.10
+protocols evpn evpn0 vtep local-address|$SITE_VTEP
+protocols evpn evpn0 bgp|
+protocols evpn evpn0 bgp local-as|65010
+protocols evpn evpn0 bgp router-id|10.0.0.${SITE_NAME#site}
+protocols evpn evpn0 bgp neighbor|
+protocols evpn evpn0 bgp neighbor $SITE_PEER|
+protocols evpn evpn0 bgp neighbor $SITE_PEER remote-as|65010
+protocols evpn evpn0 vni|
+protocols evpn evpn0 vni 5001|
+protocols evpn evpn0 vni 5001 mtu|1430
+protocols evpn evpn0 vni 5001 route-distinguisher|$SITE_RD
+protocols evpn evpn0 vni 5001 route-target|
+protocols evpn evpn0 vni 5001 route-target import|65010:5001
+protocols evpn evpn0 vni 5001 route-target export|65010:5001
+protocols evpn evpn0 vni 5001 tenant|
+protocols evpn evpn0 vni 5001 tenant bridge|br5001
+interfaces bridge br5001|
+interfaces bridge br5001 mtu|1430
+EOF
+
+cat >"$LAB/gate" <<'EOF'
+schema=1
+platform-profile=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel
+evidence-class=H
+result=pass
+qualified-at=2026-11-30
+record=lab-simulated
+EOF
+chmod 0644 "$LAB/gate"
+
+export EVPN_TEST_MODE=1
+export EVPN_CLI_API="$LAB/api"
+export EVPN_SYSTEMCTL="$LAB/systemctl"
+export EVPN_STATE_ROOT="$LAB/state"
+export EVPN_RUNTIME_CURRENT=/usr/lib/edgeos-frr/current
+export EVPN_PACKAGE_VERSION_OVERRIDE=0.4.0+edgeos3.0.1.e50
+export EVPN_MTU_LIMIT=8024
+export EVPN_ADDR="$REPO/packages/edgeos-evpn/src/evpn-addr"
+export EVPN_LIBEXEC_DIR="$REPO/packages/edgeos-evpn/src"
+export EVPN_BRIDGE_GATE_FILE="$LAB/gate"
+
+"$REPO/packages/edgeos-evpn/src/evpn-reconcile" apply evpn0 >"$LAB/apply.log" 2>&1
+rc=$?
+echo "$rc" >"$LAB/apply.rc"
+echo "=== $SITE_NAME apply rc=$rc ==="
+cat "$LAB/apply.log"
+sleep infinity

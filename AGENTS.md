@@ -64,13 +64,18 @@ Run the relevant checks before committing:
 bash test/run.sh
 shellcheck install.sh scripts/*.sh build/frr-runtime/*.sh test/*.sh test/lib/*.sh \
   debian/*.preinst debian/*.postinst debian/*.prerm debian/*.postrm \
-  src/vyatta-vxlan src/vyatta-vxlan-bridge src/vyatta-vxlan-firewall
+  src/vyatta-vxlan src/vyatta-vxlan-bridge src/vyatta-vxlan-firewall \
+  packages/edgeos-evpn/src/evpn-common.sh packages/edgeos-evpn/src/evpn-config.sh \
+  packages/edgeos-evpn/src/evpn-reconcile packages/edgeos-evpn/src/evpn-watchdog \
+  packages/edgeos-evpn/src/evpn-instance-run packages/edgeos-evpn/src/evpn-guard \
+  packages/edgeos-evpn/src/evpn-service-precheck packages/edgeos-evpn/src/evpn-show \
+  packages/edgeos-evpn/src/evpn-vtysh packages/edgeos-evpn/test/*.sh
 perl -c src/vyatta-vxlan-addr
 git diff --check
 ```
 
-The off-device baseline is **447 checks** (11 build + 64 helper + 122 firewall + 93 templates +
-70 mock + 16 qualification-evidence contract + 71 FRR runtime contract). Keep it green. If you add or remove checks, update the count in the current docs, not in
+The off-device baseline is **567 checks** (11 build + 64 helper + 122 firewall + 93 templates +
+70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 120 EVPN). Keep it green. If you add or remove checks, update the count in the current docs, not in
 historical release records.
 
 Privileged namespace suites:

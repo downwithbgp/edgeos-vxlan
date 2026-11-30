@@ -519,7 +519,7 @@ baseline is a compatibility choice, not a long-term security baseline.
 
 ## 18. Regression results
 
-`bash test/run.sh` passes **447 checks** (11 build + 64 helper + 122
+`bash test/run.sh` passes **567 checks** (11 build + 64 helper + 122
 firewall + 93 templates + 70 mock + 16 qualification-evidence contract +
 71 FRR runtime contract).  The static VXLAN source, templates, installer,
 package payload and dependency lines are unchanged.  A canonical static
@@ -540,7 +540,7 @@ re-run in this phase unless recorded below.
 ## 18.1 Local test entry points
 
 ```sh
-# Off-device repository suite (447 checks; no root, no target rootfs).
+# Off-device repository suite (567 checks; no root, no target rootfs).
 bash test/run.sh
 
 # Target-compatible package lifecycle (real target dpkg 1.18.25, qemu).
