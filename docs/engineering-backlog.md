@@ -169,8 +169,8 @@ GitHub Actions policy/approval; CI secrets must not be committed.
 * `scripts/apt-update-ubuntu-only.sh` scopes CI dependency refresh to the distribution's own source
   file. The dataplane job checks for tools before acquiring them; the IPv6-only job uses the runner
   image and installs only tcpdump when capture tooling is absent.
-* The existing off-device suite remains green at 571 checks (11 build + 64 helper + 122 firewall +
-  93 templates + 70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 124 EVPN). The new namespace suite is separate
+* The existing off-device suite remains green at 574 checks (11 build + 64 helper + 122 firewall +
+  93 templates + 70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 127 EVPN). The new namespace suite is separate
   and reports its own pass/fail/skip counts.
 
 **Level C and Level D are not achieved.** Installer/management over IPv6 only is deferred to
@@ -759,14 +759,14 @@ in `packages/edgeos-evpn` and off-device qualified in the scope recorded in
 [`architecture/evpn-implementation.md`](architecture/evpn-implementation.md). The package adds the
 native `protocols evpn` tree, generation-bound namespace reconciliation with authorization/watchdog
 recovery, a coherent-MGMTd FRR 10.7.1 supervisor consuming the exact IX-B runtime contract, a
-resource guard and read-only operational commands. The off-device suite is 571 checks (447 static +
-124 EVPN); two clean package builds are byte-identical; two-site and three-site/external-RR native
+resource guard and read-only operational commands. The off-device suite is 574 checks (447 static +
+127 EVPN); two clean package builds are byte-identical; two-site and three-site/external-RR native
 reference integration demonstrates EVPN type 2/3 and tenant IPv6 forwarding. The bridge-preservation
 assumption remains a blocking activation gate; packaged-MIPS dataplane, target dpkg/systemd,
 four-package transaction, boot/upgrade and physical resource thresholds remain IX-D gates. No
 physical router was accessed and no release was produced.
 
-**Phase IX-B implementation (2026-11-30).** The `edgeos-frr-runtime`package implementation is recorded in
+**Phase IX-B implementation (2026-11-30).** The `edgeos-frr-runtime` package implementation is recorded in
 [`architecture/frr-runtime-implementation.md`](architecture/frr-runtime-implementation.md),
 with the consumer contract in
 [`architecture/frr-runtime-consumer-contract.md`](architecture/frr-runtime-consumer-contract.md)

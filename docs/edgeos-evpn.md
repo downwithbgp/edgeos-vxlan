@@ -165,7 +165,7 @@ remains an IX-D gate.
 
 ## 8. Qualification status
 
-Off-device: 571 checks (447 unchanged static + 124 EVPN); two byte-identical clean package builds;
+Off-device: 574 checks (447 unchanged static + 127 EVPN); two byte-identical clean package builds;
 two-site and three-site/external-RR native-reference integration with EVPN type 2/3 and tenant IPv6
 forwarding. The native reference is `N6-R` evidence with a test double, not the packaged MIPS
 runtime and not hardware. Packaged-MIPS dataplane, target dpkg/systemd execution, bridge-port

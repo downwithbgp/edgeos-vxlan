@@ -12,10 +12,10 @@ Static dependency: edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50); static source unchang
 
 Dispositions
 ------------
-PASS  Off-device suite: 571 checks (447 unchanged static + 124 EVPN).
+PASS  Off-device suite: 574 checks (447 unchanged static + 127 EVPN).
 PASS  edgeos-evpn package build and metadata; Architecture all; exact dependencies.
 PASS  Two independent clean package builds, byte-identical:
-      06b29a90ad79e4aeddbd5fec08ed4ef7060d3966137b999a24f0042d71aac3bc
+      a74ac3ff1011c5cb0a9a6859766e5c77d04a67a5dfc38e18cccffcc36b83bf3b
 PASS  Two-site native-reference EVPN: BGP EVPN Established, type 2 remote MACs,
       extern_learn FDB, tenant A->B IPv6 forwarding 0% loss (9/9 checks).
 PASS  Three-site native-reference EVPN with external RR: three Established

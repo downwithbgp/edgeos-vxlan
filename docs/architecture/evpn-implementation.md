@@ -41,9 +41,9 @@ workflows are untouched. EVPN is an additive optional package.
 | Version | `0.4.0+edgeos3.0.1.e50` |
 | Architecture | `all` |
 | Depends | `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`, `edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1)`, `vyatta-cfg-system`, `perl`, `iproute2`, `procps`, `util-linux`, `systemd`, `coreutils` |
-| Compressed size | 40,464 bytes |
-| Installed size | 235 KiB |
-| SHA-256 | `06b29a90ad79e4aeddbd5fec08ed4ef7060d3966137b999a24f0042d71aac3bc` |
+| Compressed size | 44,322 bytes |
+| Installed size | 253 KiB |
+| SHA-256 | `a74ac3ff1011c5cb0a9a6859766e5c77d04a67a5dfc38e18cccffcc36b83bf3b` |
 
 The EVPN package is a separate source subtree so the static canonical build, its metadata validator,
 SBOM/release policy and publication workflows are not changed by IX-C. The exact static pin is the
@@ -180,8 +180,8 @@ unqualified activation is visible.
 
 | Test | Result | Evidence |
 |---|---|---|
-| Off-device suite | **PASS** 571 checks (447 static + 124 EVPN) | `test/run.sh`, `packages/edgeos-evpn/test/run.sh` |
-| Package build/metadata/confinement | **PASS** | `unit-package.sh` 32 checks; package SHA `06b29a90…` |
+| Off-device suite | **PASS** 574 checks (447 static + 127 EVPN) | `test/run.sh`, `packages/edgeos-evpn/test/run.sh` |
+| Package build/metadata/confinement | **PASS** | `unit-package.sh` 34 checks; package SHA `a74ac3ff…` |
 | Two clean builds | **PASS** byte-identical | `package-and-reproducibility.txt` |
 | Two-site native-reference EVPN | **PASS** 9/9 | `two-site-integration.txt` |
 | Three-site + external RR | **PASS** 13/13 | `three-site-rr-integration.txt` |
@@ -198,7 +198,7 @@ unqualified activation is visible.
 | Tenant-bridge preservation | **BLOCKED** | gate marker; IX-D |
 | Physical install/upgrade/reboot/resource | **— / NOT EXECUTED** IX-D, not authorized | qualification summary |
 
-Resource accounting: EVPN 40,464 bytes/235 KiB installed; runtime 5,051,256 bytes/17,632 KiB;
+Resource accounting: EVPN 44,322 bytes/253 KiB installed; runtime 5,051,256 bytes/17,632 KiB;
 retained static v0.3.0 36,244+32,266 bytes/182+79 KiB; combined about 4.92 MiB compressed and
 17.7 MiB installed. Native-reference container RSS is not an ER-X resource result. The provisional
 guard thresholds are monitoring/termination guards, not hard memory containment.
