@@ -1,0 +1,18 @@
+Direct-path attempt: same-host macvlan L2, 2026-11-30
+
+Topology: two macvlans on enp1s0 in separate namespaces, one common
+documentation subnet (198.51.100.10/24 and .11/24), static neighbor entries.
+The frames should leave the parent NIC, traverse the ER-X switch and return
+on the same port.
+
+Result: 231,998 sequence-numbered 64 B UDP packets were sent and received
+with zero loss at ~58 kpps. The parent counters did not move:
+
+  enp1s0 RX packets: 36,523,414 -> 36,523,425  (+11)
+  enp1s0 TX packets: 57,075,738 -> 57,075,738  (+0)
+
+The kernel/macvlan path delivered the frames locally between the two macvlans
+on the same parent; they never traversed the physical NIC or the ER-X switch.
+This topology is therefore NOT a physical direct-path reference and is not
+used for endpoint calibration. Only the veth baseline (host stack) and the
+routed p7a -> ER-X -> p7b path are valid.

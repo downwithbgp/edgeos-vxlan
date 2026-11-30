@@ -1,0 +1,25 @@
+start config=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd hw_nat=1
+bind-udp4 sent=199 mv7=52 eth1=0
+bind-udp6 sent=199 mv7=62 eth1=0
+bind-tcp4 mv7=400 eth1=0
+route-midflow sent=89999 received=89999 lost=0
+fw-midflow sent=89999 received=89999 lost=0
+fw-midflow counters (DROP rule):
+    pkts      bytes target     prot opt in     out     source               destination
+       0        0 DROP       all  --  *      *       198.51.100.2         203.0.113.2
+route-before-flow (removed) sent/recv=99 0
+route-before-flow (restored) sent/recv=99 99
+fw-before-flow (drop) sent/recv=99 0
+    pkts      bytes target     prot opt in     out     source               destination
+      99     9108 DROP       all  --  *      *       198.51.100.2         203.0.113.2
+fw-before-flow (restored) sent/recv=99 99
+expiry-first mv7=62 eth1=0
+expiry waiting 60 s ...
+expiry-second mv7=82 eth1=0
+end route state:
+198.51.100.0/24 dev mv7 scope link
+203.0.113.0/24 dev mv7 scope link
+end fw state:
+Chain FORWARD (policy ACCEPT 117 packets, 11156 bytes)
+    pkts      bytes target     prot opt in     out     source               destination
+end config=92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd hw_nat=1

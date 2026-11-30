@@ -1,0 +1,42 @@
+Phase VIII-A device-local HNAT rollback validation
+Date: 2026-11-30T06:52:07Z
+Target: ubnt@<router>
+Rollback directory: /root.dev/hnat-rollback
+Commit policy: commit only, no save, no reboot, no module reload
+
+Initial config.boot SHA-256: 92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd
+
+== 1. install and --check ==
+PASS  installed device-local rollback scripts
+PASS  --check entered a configuration session and verified the offload state
+
+== 2. idempotent restore ==
+PASS  restore commit returned OK
+PASS  config.boot unchanged by the idempotent restore
+PASS  runtime hw_nat=1 after restore
+
+== 3. held configuration session ==
+PASS  restore commit completed while another configuration session was held
+PASS  config.boot unchanged with a held session
+PASS  held session's pending change was not applied
+
+== 4. forced commit failure ==
+PASS  forced commit failure produced FAIL
+PASS  normal restore reset the result to OK
+
+== 5. watchdog stale-heartbeat trigger ==
+PASS  watchdog armed (stale=8s, max=60s)
+PASS  watchdog restored the enabled state after a stale heartbeat
+PASS  watchdog log records the stale heartbeat
+PASS  runtime hw_nat=1 after watchdog restore
+PASS  watchdog disarmed
+
+== 6. final state ==
+PASS  config.boot SHA-256 unchanged end to end
+PASS  final runtime hw_nat=1
+PASS  no executable save call in the installed rollback scripts
+PASS  final --check passed
+
+Summary: 19 passed, 0 failed
+Initial config.boot: 92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd
+Final config.boot:   92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd

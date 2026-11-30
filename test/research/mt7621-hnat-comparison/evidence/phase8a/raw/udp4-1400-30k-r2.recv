@@ -1,0 +1,1 @@
+received=147386 unique=147386 min_seq=0 max_seq=149998 lost_total=2613 lost_in_window=2613 pre_window=0 duplicates=0 too_large=0 elapsed=4.999 pps=29481 family=4 payload_max=4096

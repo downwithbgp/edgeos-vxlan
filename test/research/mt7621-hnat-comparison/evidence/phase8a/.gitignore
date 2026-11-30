@@ -1,0 +1,6 @@
+bin/
+iperf-server.log
+raw/*.err
+flowbind/*.counters
+flowbind/*-server.log
+vxlan-static/*.err
