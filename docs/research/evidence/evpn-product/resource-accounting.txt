@@ -19,7 +19,7 @@ Static baseline (retained v0.3.0 artifacts; static source unchanged)
   edgeos-vxlan-kmod_0.3.0+edgeos3.0.1.e50_mipsel.deb: 32,266 bytes, 79 KiB installed
 
 Combined four-package footprint (using the retained static v0.3.0 artifacts)
-  compressed: 5,164,088 bytes (about 4.93 MiB)
+  compressed: 5,164,088 bytes (about 4.92 MiB)
   installed:  18,146 KiB (about 17.7 MiB)
 
 Generated/runtime state

@@ -59,7 +59,12 @@ expect_ok "instance unit pins the target profile" grep -q \
     'er-x-edgeos3.0.1-4.14.54-UBNT-mipsel' "$PKG/units/edgeos-evpn@.service"
 expect_ok "instance unit does not use NetworkNamespacePath" bash -c \
     "! grep -q NetworkNamespacePath '$PKG/units/edgeos-evpn@.service'"
-expect_ok "watchdog spawn closes the inherited instance lock" grep -q '9>&-' "$PKG/src/evpn-common.sh"
+expect_ok "watchdog spawn closes the inherited instance lock" awk '
+    /setsid .*evpn-watchdog/ { inside = 1 }
+    inside && /9>&-/ { found = 1 }
+    inside && /&$/ { exit }
+    END { exit(found ? 0 : 1) }
+' "$PKG/src/evpn-common.sh"
 expect_ok "guard unit is PartOf the instance" grep -q \
     'PartOf=edgeos-evpn@%i.service' "$PKG/units/edgeos-evpn-guard@.service"
 expect_ok "all packaged scripts are executable" bash -c \
