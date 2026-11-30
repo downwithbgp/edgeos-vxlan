@@ -12,8 +12,9 @@
 #
 # Underlay 6 = V02/V03 IPv6 (MTU 1430); underlay 4 = V01 IPv4 (MTU 1450).
 # The ER-X tenant is a local veth endpoint, so the ER-X's userspace iperf3
-# endpoint cost is part of every result; the matched no-VXLAN baseline uses the
-# same ER-X endpoint. This is a research helper, not product code.
+# endpoint cost is part of every result; the direct no-VXLAN baseline uses the
+# same ER-X mv7 endpoint on the underlay-family address. This is a research
+# helper, not product code.
 
 set -u
 ERX_HOST=${ERX_HOST:-}
@@ -162,15 +163,18 @@ run_vx() {
 
 measure() {
     mkdir -p "$OUT"
-    # The matched no-VXLAN baseline uses the ER-X mv7 endpoint and host p7a.
+    # The direct no-VXLAN baseline uses the ER-X mv7 endpoint and host p7a.
+    # Use the underlay family's address and family; the earlier helper hard-coded
+    # the IPv6 endpoint and produced invalid "IPv4" baseline rows (see
+    # evidence/corrections/README.md).
     erx 'ip netns exec vxres7 pkill -x iperf3 2>/dev/null || true'
-    erx 'ip netns exec vxres7 iperf3 -s -B 2001:db8:7a::1 -D --logfile /tmp/vxres7-mv-iperf.log'
-    ERX_HOST="$ERX_HOST" OUTDIR="$OUT" "$SCRIPT_DIR/measure.sh" "BASELINE-${UNDERLAY}-tcp1" vxres7 6 tcp 0 10 1 0 forward
-    ERX_HOST="$ERX_HOST" OUTDIR="$OUT" "$SCRIPT_DIR/measure.sh" "BASELINE-${UNDERLAY}-udp64-50m" vxres7 6 udp 64 10 1 50M forward
+    erx "ip netns exec vxres7 iperf3 -s -B $E_UNDER -D --logfile /tmp/vxres7-mv-iperf.log"
+    ERX_HOST="$ERX_HOST" OUTDIR="$OUT" "$SCRIPT_DIR/measure.sh" "BASELINE-${UNDERLAY}-tcp1" vxres7 "$UNDERLAY" tcp 0 10 1 0 forward
+    ERX_HOST="$ERX_HOST" OUTDIR="$OUT" "$SCRIPT_DIR/measure.sh" "BASELINE-${UNDERLAY}-udp64-50m" vxres7 "$UNDERLAY" udp 64 10 1 50M forward
     if [ "$UNDERLAY" = 6 ]; then
-        ERX_HOST="$ERX_HOST" OUTDIR="$OUT" "$SCRIPT_DIR/measure.sh" "BASELINE-${UNDERLAY}-udp1382-50m" vxres7 6 udp 1382 10 1 50M forward
+        ERX_HOST="$ERX_HOST" OUTDIR="$OUT" "$SCRIPT_DIR/measure.sh" "BASELINE-${UNDERLAY}-udp1382-50m" vxres7 "$UNDERLAY" udp 1382 10 1 50M forward
     else
-        ERX_HOST="$ERX_HOST" OUTDIR="$OUT" "$SCRIPT_DIR/measure.sh" "BASELINE-${UNDERLAY}-udp1402-50m" vxres7 6 udp 1402 10 1 50M forward
+        ERX_HOST="$ERX_HOST" OUTDIR="$OUT" "$SCRIPT_DIR/measure.sh" "BASELINE-${UNDERLAY}-udp1402-50m" vxres7 "$UNDERLAY" udp 1402 10 1 50M forward
     fi
 
     # Restore the ER-X tenant VXLAN server for the VXLAN cases.

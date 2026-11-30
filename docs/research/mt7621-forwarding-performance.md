@@ -17,18 +17,44 @@ software path when it is not. All Phase 3 results were classified with the `mv7`
 delta, the physical `eth1` delta, `itf0` drops, the ER-X CPU and captures.
 
 * HNAT-eligible path: TCP 411–503 Mbps; large UDP (1024–1400 B) 0–11% loss up to ~355 Mbps;
-  small/mid UDP (64–512 B) 44–80% loss at high offered rates; ER-X CPU 4–14%.
+  small/mid UDP (64–512 B) 44–80% loss at the high-rate points (51–71 kpps); ER-X CPU
+  4–14% aggregate.
 * Software path (ICMP, HNAT-ineligible): lossless 1.4–7.1 kpps at 10–51% CPU; the host
   `ping` generator, not the ER-X, is the limiter.
-* Static VXLAN: TCP 183 Mbps (IPv6 underlay) / 214 Mbps (IPv4 underlay) against matched
-  baselines of 558 / 372 Mbps; large UDP 50 Mbps at 0% loss; 64 B UDP endpoint-limited.
-  The VXLAN encap/decap + bridge/veth path is CPU-only; no hardware VXLAN offload exists.
-* The small-packet hardware-path loss correlates with a ~224k increase in `itf0`
-  `rx_dropped` while `eth1` and `switch0.65` stayed at zero; the exact queue/port cause
-  is not established.
+* Static VXLAN: TCP 183 Mbps (IPv6 underlay) / 214 Mbps (IPv4 underlay) against direct
+  ER-X endpoint baselines of 558 / 510.6 Mbps; large UDP 50 Mbps at 0% loss; 64 B UDP
+  endpoint-limited. The original 372 Mbps "IPv4" baseline was an IPv6 run and is withdrawn
+  (§1.1, §8). The VXLAN encap/decap + bridge/veth path is CPU-only; no hardware VXLAN
+  offload exists.
+* The HNAT transit matrix shows zero `itf0`, `eth1` and `switch0.65` drop deltas; the
+  earlier ~224k `itf0` rise occurred in the ER-X userspace endpoint diagnostic before the
+  matrix (§1.1, §12). The point of the HNAT small-packet loss is not established.
 * EVPN/multipoint/route-scaling performance was not re-measured with a fresh runtime;
   the exact Phase VI functional evidence and the static-VXLAN dataplane are recorded, and
   the re-measurement is a Phase VIII item.
+
+### 1.1 Evidence corrections (2026-11-30)
+
+An independent audit of the committed JSON/CSV evidence and the retained raw monitor logs
+found two material corrections. The original evidence is preserved; the corrected runs
+and the audit table are in
+[`test/research/mt7621-performance/evidence/corrections/`](../../test/research/mt7621-performance/evidence/corrections/).
+
+* **The original "IPv4 baseline" is IPv6.** All three `BASELINE-4-*` JSON files record
+  `start.connecting_to.host = 2001:db8:7a::1`; `vxlan-static.sh` had hard-coded the IPv6
+  endpoint and family 6 for both underlays. The helper is fixed. Corrected direct IPv4
+  endpoint runs (2026-11-30T00:50Z): TCP 510.6/506.8 Mbps; UDP 1402 B 50.0/49.8 Mbps;
+  UDP 64 B endpoint-limited. The 372 Mbps IPv4 comparison is withdrawn.
+* **The ~224,646 `itf0` `rx_dropped` rise was not in the HNAT matrix.** It occurred in the
+  ER-X userspace endpoint diagnostic at ~23:17–23:21, before the first matrix case. All
+  37 HNAT transit rows show zero `itf0`, `eth1` and `switch0.65` drop deltas. The 64 B
+  userspace-endpoint/VXLAN cases later added ~902k `itf0` drops, but the HNAT small-packet
+  loss point is not established.
+* The audit verified that all 34 UDP rows' iperf3 loss percentages match
+  `lost_packets/sent_packets` within 0.05 percentage points; that every transit/VXLAN JSON
+  remote host matches the declared target except the three mislabeled `BASELINE-4` rows;
+  and that the original `SHA256SUMS` covers 54 files and verifies. CPU and rate
+  conventions are in §6; the detailed record is in the corrections `README.md`.
 
 ## 2. Scope, evidence and authorization
 
@@ -174,16 +200,32 @@ a stop condition during intentional tests. The shared production LAN means susta
 reported matrix stays at ≤400 Mbps offered. The sampler is a monitor, not hard containment
 (no cgroup memory controller). Thermal is not observable.
 
-Packet-size convention: Ethernet frame size **excluding FCS**; IPv4 `ping` data =
+**Packet-size convention.** Ethernet frame size **excluding FCS**; IPv4 `ping` data =
 frame − 42, IPv6 `ping` data = frame − 62; UDP `iperf3 -l` is the UDP payload; the VXLAN
 inner/outer sizes are stated separately.
+
+**Rate and packet-rate convention.** TCP `bits_per_second` is application payload
+goodput; UDP `bits_per_second` is the UDP payload rate, not IP or wire rate. A 1400 B
+IPv4 UDP payload is a 1442 B Ethernet frame excluding FCS, or ~1466 B on the line with
+FCS/preamble/IFG (~1.065× the payload rate). Offered PPS is
+`sum_sent.packets / seconds`; received PPS is `sum_received.bytes / size / seconds`.
+The ER-X userspace endpoint reports 0% loss even when its received rate is far below
+offered, so the received rate/PPS is the usable figure for 64 B endpoint tests.
+
+**CPU normalization.** `erx_cpu_pct` is the aggregate `/proc/stat` busy percentage over
+the case window, `100 × (total − idle − iowait) / total`, summed over the four logical
+CPUs; 100% means all four logical CPUs busy. `erx_cpu0_pct` is CPU0 only. The target is
+two physical 1004Kc cores × two SMT threads; aggregate 25% is approximately one logical
+CPU and aggregate 50% is approximately one physical core's two threads, not four
+independent execution units. `host_cpu_pct`/`remote_cpu_pct` are iperf3 process/thread
+CPU utilization, not normalized to a core count.
 
 ## 7. Native forwarding P01–P04
 
 ### 7.1 HNAT-eligible TCP/UDP (P01h/P02h)
 
 The `mv7` delta is the namespace/software path; the `eth1` delta is the wire. The full
-37-row matrix is in [`evidence/results.csv`](../../../test/research/mt7621-performance/evidence/results.csv).
+37-row matrix is in [`evidence/results.csv`](../../test/research/mt7621-performance/evidence/results.csv).
 
 | Family | Case | Offered / received | Loss | `mv7` RX/TX | `eth1` RX/TX | ER-X CPU |
 |---|---|---|---|---|---|---|
@@ -215,16 +257,20 @@ The `mv7` delta is the namespace/software path; the `eth1` delta is the wire. Th
 
 The pattern is clear: the HNAT path is efficient for large packets (up to ~355 Mbps at
 1400 B, ~199 Mbps at 1024 B with four 50 Mbps flows) and poor for small/mid packets at
-high offered rates (44–80% loss for 64–512 B). The ER-X CPU stays at 4–14%, and `mv7`
-sees only tens-to-hundreds of packets, so the small-packet loss is in the hardware/switch
-path, not the Linux stack. The `itf0` `rx_dropped` counter grew by ~224k during this
-matrix while `eth1` and `switch0.65` stayed at zero.
+the actual offered rates (44–80% loss for 64–512 B). The ER-X CPU stays at 4–14%
+aggregate, and `mv7` sees only tens-to-hundreds of packets, so the loss is not in the
+Linux namespace stack. The transit monitor logs show zero `itf0`, `eth1` and
+`switch0.65` drop deltas for every row in this matrix; the original `itf0` attribution
+was the pre-matrix endpoint diagnostic (§1.1, §12). The point of the HNAT small-packet
+loss is therefore not established. Offered/received PPS examples: `P01h-udp64-50m`
+51.2/15.0 kpps (69.7% loss); `P01h-udp512-50m` 12.2/10.0 kpps (17.8%); `P01h-udp1400-400m`
+35.7/35.7 kpps (0%). The table's Mbps are UDP payload rates (§6).
 
 ### 7.2 Software path (P01s/P02s/P04)
 
 Forced with ICMP floods (HNAT-ineligible), confirmed by `mv7` deltas matching the
 packet count and by the ER-X CPU. Full rows in
-[`evidence/software-icmp.csv`](../../../test/research/mt7621-performance/evidence/software-icmp.csv).
+[`evidence/software-icmp.csv`](../../test/research/mt7621-performance/evidence/software-icmp.csv).
 
 | Family | Frame | Processes | TX/RX | Loss | Offered / received PPS | `mv7` RX/TX | ER-X CPU |
 |---|---|---|---|---|---|---|---|
@@ -262,7 +308,7 @@ VTEP (`vxv7`) carried the tenant `2001:db8:50::1/::2`. The tenant ping was 0% lo
 families. The no-VXLAN baseline uses the same ER-X userspace iperf3 endpoint on `mv7`; the
 VXLAN path uses the ER-X tenant endpoint on `tn7p`. The endpoint cost is present in both
 and the VXLAN delta is the encap/decap + bridge/veth path. Full rows in
-[`evidence/vxlan-static.csv`](../../../test/research/mt7621-performance/evidence/vxlan-static.csv)
+[`evidence/vxlan-static.csv`](../../test/research/mt7621-performance/evidence/vxlan-static.csv)
 and the baseline rows in `results.csv`.
 
 | Case | Offered / received | Loss | `vxe7` RX/TX | `tn7` RX/TX | ER-X CPU |
@@ -273,21 +319,25 @@ and the baseline rows in `results.csv`.
 | V01 IPv4 underlay TCP 1 flow | 214 / 212 Mbps | — | 193248/20440 | 20440/193248 | 52.4% |
 | V01 IPv4 underlay UDP 64 B 50 Mbps | 31.1 / 3.4 Mbps | 0* | 236302/12 | 12/102039 | 63.7% |
 | V01 IPv4 underlay UDP 1402 B 50 Mbps | 50.0 / 49.7 Mbps | 0% | 44594/12 | 12/44594 | 24.2% |
-| Baseline IPv6 underlay TCP 1 flow (no VXLAN) | 558 / 554 Mbps | — | — | — | 57.9% |
-| Baseline IPv6 underlay UDP 1382 B 50 Mbps | 50.0 / 49.8 Mbps | 0% | — | — | 13.6% |
-| Baseline IPv4 underlay TCP 1 flow | 372 / 369 Mbps | — | — | — | 43.6% |
-| Baseline IPv4 underlay UDP 1402 B 50 Mbps | 50.0 / 49.8 Mbps | 0% | — | — | 11.5% |
+| Direct IPv6 endpoint baseline TCP 1 flow (no VXLAN) | 558 / 554 Mbps | — | — | — | 57.9% |
+| Direct IPv6 endpoint baseline UDP 1382 B 50 Mbps | 50.0 / 49.8 Mbps | 0% | — | — | 13.6% |
+| Direct IPv4 endpoint baseline TCP 1 flow (corrected) | 510.6 / 506.8 Mbps | — | — | — | 53.0% |
+| Direct IPv4 endpoint baseline UDP 1402 B 50 Mbps (corrected) | 50.0 / 49.8 Mbps | 0% | — | — | 16.2% |
 
 \*The userspace endpoint reports 0% loss even when its received rate is far below the
-offered rate; the received rate is the usable figure for 64 B.
+offered rate; the received rate is the usable figure for 64 B. The original `BASELINE-4-*`
+rows were IPv6 (`2001:db8:7a::1`) and are not used; the corrected IPv4 runs are in
+[`evidence/corrections/`](../../test/research/mt7621-performance/evidence/corrections/).
 
-The VXLAN TCP path costs ~2–3× the no-VXLAN path (183 vs 558 Mbps IPv6; 214 vs 372 Mbps
-IPv4). The `vxe7` and `tn7` counters show the outer/inner split and the encap/decap
-per-packet work; the ER-X CPU rises to 16–66%. The IPv6 underlay's larger outer header
-and lower inner MTU (1430 vs 1450) cost more than the IPv4 underlay. No hardware VXLAN
-offload is present. V02 and V03 use the same ER-X research namespace; V03 is the
-namespace-scoped label. The 64 B VXLAN case is endpoint-limited and is not a forwarding
-ceiling.
+The VXLAN TCP path costs ~2.4–3× the direct endpoint path (183 vs 558 Mbps IPv6; 214 vs
+510.6 Mbps IPv4). The `vxe7` and `tn7` counters show the outer/inner split and the
+encap/decap per-packet work; the ER-X CPU rises to 16–66%. The IPv6 underlay's larger
+outer header and lower inner MTU (1430 vs 1450) cost more than the IPv4 underlay. The
+baselines are direct ER-X userspace endpoints, not matched tenant/transit paths; the
+endpoint cost is present on both sides, and the V01/V06 delta includes the endpoint-family
+difference. Matched comparisons are Phase VII-B work. No hardware VXLAN offload is
+present. V02 and V03 use the same ER-X research namespace; V03 is the namespace-scoped
+label. The 64 B VXLAN case is endpoint-limited and is not a forwarding ceiling.
 
 ## 9. EVPN-controlled forwarding (E01–E05)
 
@@ -331,6 +381,14 @@ driver work remains on CPU0. NET_RX softirq is 358M on CPU0 vs ~37M on CPUs 1–
 `softnet_stat` shows time_squeeze and small drop counts. The single 1024-descriptor ring
 and single NAPI are fixed by the driver; the target has no RSS/ntuple/receive-hashing.
 
+The `erx_cpu_pct` column in the CSVs is the aggregate busy percentage over the four
+logical CPUs (`100 × (total − idle − iowait) / total`), not a per-core figure;
+`erx_cpu0_pct` is CPU0. Because the two physical cores are SMT, a saturated physical core
+appears as ~50% aggregate, and the report does not treat the four logical CPUs as four
+independent execution units. The available evidence supports an interrupt/NAPI/CPU0
+concentration hypothesis, not a proven bottleneck; per-CPU saturation and softirq
+distribution are Phase VII-B B3 work.
+
 Instrumentation available: `/proc/stat`, `/proc/interrupts`, `/proc/softirqs`,
 `/proc/net/dev`, `/proc/net/softnet_stat`, `/proc/net/snmp`, `/proc/net/netstat`,
 `/proc/slabinfo`, `/proc/mt7621/hw_nat`, `ethtool -S`, `ubnt-adk show-offload`, `dmesg`,
@@ -343,31 +401,44 @@ unobservable.
 
 ## 12. Unresolved forwarding drops
 
-During the HNAT matrix `itf0` `rx_dropped` rose by ~224k (from the H0 6,695 to ~231,341)
-while `eth1` and `switch0.65` `rx/tx_dropped`/`rx/tx_errors` stayed at zero and
-`eth1` `tx_skip`/`rx_overflow` stayed zero; the `eth1` `rx_checksum_errors` rose only by
-~6. The HNAT small-packet UDP loss in §7.1 is therefore counted at the EdgeOS/switch
-`itf0` layer, not at the physical port. The exact queue/port/switch cause is not
-established, and the counter correlation does not prove a cause. The production
-`vxlan900` had 8 `tx_carrier_errors` at H0 and `vxlan41913` had none; the Phase VI
-`vxe6` had 20 aggregate TX drops. No new VXLAN drop was observed in the Phase 4
-`vxe7`/`tn7` counters; the 15/20 historical drops are not attributed to a flow or cause
-without further evidence.
+The retained monitor logs place the `itf0` `rx_dropped` increase before the HNAT matrix,
+not inside it:
+
+| Window | `itf0` RX dropped | Delta |
+|---|---|---|
+| H0 baseline | 6,695 | — |
+| ER-X userspace endpoint diagnostic (~23:17–23:21) | 231,341 | +224,646 |
+| HNAT matrix (37 rows, 23:30–23:52) | 231,341 constant | 0 |
+| Software ICMP/bridge (23:53–00:06) | 231,341 constant | 0 |
+| 64 B endpoint/VXLAN cases (00:16–00:20) | 231,341 → 1,133,710 | +902,369 |
+
+`itf0` is the `mtk_soc_eth` GMAC netdev; `rx_dropped` is incremented only in
+`fe_poll_rx()` when `page_frag_alloc()` fails (`mtk_eth_soc.c:1045`), i.e. a CPU-path
+RX-ring/page-pool signal. The HNAT transit matrix bypasses the CPU and shows zero
+`itf0`/`eth1`/`switch0.65` drop deltas; the 64 B userspace-endpoint/VXLAN tests are
+CPU-path and do increment `itf0`. The original statement that the HNAT small-packet loss
+"is counted at the EdgeOS/switch `itf0` layer" is therefore withdrawn. The production
+`vxlan900` had 8 `tx_carrier_errors` at H0 and `vxlan41913` had none; the Phase VI `vxe6`
+had 20 aggregate TX drops. No new VXLAN drop was observed in the Phase 4 `vxe7`/`tn7`
+counters; the 15/20 historical drops are not attributed to a flow or cause without
+further evidence. The derived per-case table is
+[`evidence/corrections/monitor-summary.csv`](../../test/research/mt7621-performance/evidence/corrections/monitor-summary.csv).
 
 ## 13. Preliminary performance model
 
 * **HNAT-eligible large packets:** ~0.35–0.56 Gbps TCP and up to ~355 Mbps at 1400 B UDP
   with 4–14% ER-X CPU. The hardware path is not CPU-bound at these loads; the ceiling is
   the hardware/switch/queue path and the host link/receiver.
-* **HNAT-eligible small packets:** 64–512 B UDP loses 44–80% at high offered rates while
-  `mv7` sees only tens-to-hundreds of packets; the ER-X CPU is low. This is a
-  hardware-path queue/port limitation, not a Linux-stack limit.
+* **HNAT-eligible small packets:** 64–512 B UDP loses 44–80% at the actual offered rates
+  while `mv7` sees only tens-to-hundreds of packets; the ER-X CPU is low. The transit
+  matrix shows no `itf0`/`eth1`/`switch0.65` drops, so this is not a Linux-stack limit and
+  the exact hardware/queue point is not established.
 * **Software path:** ~1.4–7.1 kpps at 10–51% CPU in the ICMP tests; the `ping` generator
   is the limiter. The software path is not the production HNAT path; no cycles/packet is
   claimed.
-* **VXLAN:** TCP 183/214 Mbps (IPv6/IPv4 underlay) vs 558/372 Mbps no-VXLAN; the
-  encap/decap + bridge/veth per-packet cost and the ER-X userspace endpoint dominate.
-  Large UDP at 50 Mbps is 0% loss; 64 B is endpoint-limited.
+* **VXLAN:** TCP 183/214 Mbps (IPv6/IPv4 underlay) vs 558/510.6 Mbps direct endpoint
+  baselines; the encap/decap + bridge/veth per-packet cost and the ER-X userspace endpoint
+  dominate. Large UDP at 50 Mbps is 0% loss; 64 B is endpoint-limited.
 * **Namespace:** the HNAT can bypass the namespace for eligible TCP/UDP; ICMP/option
   traffic exercises the software path. The namespace traversal cost is visible only in
   the software-path CPU, not as a clean per-packet figure.
@@ -378,11 +449,13 @@ runs per cell; no cycles/packet measurement.
 
 ## 14. Ranked optimization opportunities
 
-1. **HNAT small-packet/`itf0` drop path** — highest demonstrated relevance (68–80% loss
-   for 64–512 B UDP; ~224k `itf0` drops). Investigate the switch/HNAT queue/port mapping,
-   `ethtool -S`, the `switch0`/`itf0` counters and the vendor driver before any change.
-   High relevance, medium complexity, reversible, target-compatible; a controlled
-   `hwnat`-disabled comparison needs separate authorization.
+1. **HNAT small-packet loss path** — highest demonstrated relevance (44–80% loss for
+   64–512 B UDP at the high-rate points, 51–71 kpps). The `itf0`/`eth1`/`switch0.65`
+   transit counters are zero, so the first step is a progressive offered-load ramp with
+   host-side and switch-side counters, not an `itf0` fix. Investigate the switch/HNAT
+   queue/port mapping, `ethtool -S`, the `switch0` counters and the vendor driver before
+   any change. High relevance, medium complexity, reversible, target-compatible; a
+   controlled `hwnat`-disabled comparison needs separate authorization.
 2. **NAPI/RPS/interrupt/backlog tuning** — CPU0 carries all Ethernet interrupts and NAPI;
    RPS already spreads protocol processing. Candidate: backlog/`softnet` tuning, queue
    distribution, or a vendor-compatible NAPI change. Medium relevance, low risk,
@@ -411,9 +484,10 @@ runs per cell; no cycles/packet measurement.
 1. Controlled HNAT-disabled comparison (`echo 0 > /proc/mt7621/hw_nat`, maintenance
    window, exact rollback) for IPv4/IPv6 TCP and large/small UDP, with the same `mv7`
    counter and capture controls.
-2. HNAT small-packet/`itf0`/switch queue investigation: `ethtool -S`, switch port
-   counters, the HNAT port/queue mapping, the vendor driver, and a controlled
-   port/VLAN comparison; no register writes.
+2. HNAT small-packet loss investigation: progressive offered-load ramps with per-interface
+   counters, `ethtool -S`, switch port counters, the HNAT port/queue mapping, the vendor
+   driver, and a controlled port/VLAN comparison; no register writes. Treat `itf0` as a
+   CPU-path endpoint signal, not the transit-loss location.
 3. NAPI/RPS/interrupt/backlog experiment: CPU0/CPU1–3 distribution, `softnet_stat`,
    `netdev_max_backlog`, queue/port mapping and a vendor-compatible NAPI option.
 4. VXLAN GSO/checksum/MTU/offload assessment: the driver's UDP-tunnel features, software
@@ -457,11 +531,18 @@ traffic; the counter-stripped rule sets are identical. Exact runtime firewall by
 was not re-established by a stored pre/post counter-stripped copy in this session beyond
 the normalized hashes above; the limitation is retained.
 
+Phase VII-B B0 re-established the baseline on 2026-11-30 (~00:45Z, label
+`20261130T0100Z`): config and firewall hashes identical, 157/141 rules, 35 ipsets,
+`MemTotal` 253,192 kB, `MemAvailable` 127,700 kB, conntrack 0, `hw_nat=1`, tenant ping
+0% loss. The experimental `vxres7`/`p7a`/`p7b` topology was re-created for Phase VII-B;
+this is recorded in `evidence/corrections/README.md` §6.
+
 ## 17. Repository state and regression
 
 * Base `main`: `179df585167baddafaa2bfaae075fc6012b9fbad` (PR #18 merge).
-* Branch: `research/mt7621-forwarding-performance`; the final branch head is the commit
-  that adds this record and the evidence/helpers.
+* Branch: `research/mt7621-forwarding-performance`; the Phase VII-A record is commit
+  `1baf4a2`. Phase VII-B adds the evidence corrections and later measurements on top;
+  the final branch head is reported at the end of Phase VII-B.
 * Baseline regression: `bash test/run.sh` — 376 checks (11 build + 64 helper + 122
   firewall + 93 templates + 70 mock + 16 evidence), all pass.
 * Final validation: `bash test/run.sh`, `shellcheck` on the new helpers, `perl -c
@@ -480,6 +561,13 @@ the normalized hashes above; the limitation is retained.
   the ICMP/option path reliably exercises the Linux software path.
 * The ER-X userspace iperf3 endpoint is CPU-bound and is present in every VXLAN result;
   the VXLAN-vs-native delta includes it. The VXLAN absolute numbers are endpoint-limited.
+* The original `BASELINE-4-*` rows are IPv6 and are superseded by the corrected direct
+  IPv4 endpoint runs; the 372 Mbps IPv4 comparison is not used.
+* The HNAT small-packet loss point is not established; the transit matrix shows no
+  `itf0`/`eth1`/`switch0.65` drops. The ~224k `itf0` rise was the userspace endpoint
+  diagnostic, not the HNAT matrix.
+* The corrected IPv4 baseline is a direct ER-X userspace endpoint, not a matched
+  tenant/transit baseline; the V01 comparison includes the endpoint-family difference.
 * P03 software bridge failed to forward; no software-bridge result is claimed.
 * EVPN E01–E05 and multipoint replication/latency were not re-measured; the Phase VI
   functional evidence and the static-VXLAN dataplane are the basis.
@@ -496,11 +584,16 @@ the normalized hashes above; the limitation is retained.
 
 ## 19. Evidence and references
 
-* [`evidence/results.csv`](../../../test/research/mt7621-performance/evidence/results.csv)
-  — 37 HNAT rows + 6 matched baselines; `software-icmp.csv` — 12 software rows;
-  `software-bridge.csv` — 4 failed P03 rows; `vxlan-static.csv` — 6 VXLAN rows; the
-  per-case JSON and a `SHA256SUMS` are retained in the same directory. Raw monitor logs
-  and ping/tcpdump output are retained privately off-device.
+* [`evidence/results.csv`](../../test/research/mt7621-performance/evidence/results.csv)
+  — 37 HNAT rows + 6 baseline rows (three `BASELINE-4-*` rows are mislabeled IPv6; see
+  corrections); `software-icmp.csv` — 12 software rows; `software-bridge.csv` — 4 failed
+  P03 rows; `vxlan-static.csv` — 6 VXLAN rows; the per-case JSON and a `SHA256SUMS`
+  (54 files: 50 JSON + 4 CSV) are retained in the same directory. Raw monitor logs,
+  `.err` files and ping/tcpdump output are retained privately off-device and are not part
+  of the checksum set.
+* [`evidence/corrections/`](../../test/research/mt7621-performance/evidence/corrections/)
+  — corrected direct IPv4 baseline JSON/CSV, the `monitor-summary.csv` counter audit, and
+  the detailed correction `README.md`.
 * Helpers: `test/research/mt7621-performance/` (`topology.sh`, `monitor.sh`,
   `measure.sh`, `summarize-monitor.py`, `vxlan-static.sh`, `case-matrix.md`, `README.md`).
 * Platform source: `arch/mips/boot/dts/ralink/mt7621.dtsi`,

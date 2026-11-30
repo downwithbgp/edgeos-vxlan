@@ -759,17 +759,26 @@ FDB/route ownership design.
 **Results.** The production HNAT is live and offloads eligible IPv4/IPv6 TCP/UDP flows in
 hardware, bypassing the research namespace and hairpinning same-port flows. Its measured
 path is 411–503 Mbps TCP and up to ~355 Mbps at 1400 B UDP (0–11% loss) at 4–14% ER-X CPU,
-but 44–80% loss for 64–512 B UDP at high offered rates; `itf0` `rx_dropped` grew ~224k while
-`eth1`/`switch0.65` stayed at zero. The ICMP software path is lossless at 1.4–7.1 kpps at
-10–51% CPU (the host generator limits). Static VXLAN is 183 Mbps TCP over an IPv6 underlay
-and 214 Mbps over an IPv4 underlay (baselines 558/372 Mbps), with large UDP at 50 Mbps and
-0% loss and 64 B endpoint-limited; the encap/decap + bridge/veth path is CPU-only and has
-no hardware VXLAN offload. EVPN E01–E05, multipoint replication/latency and an API-based
+but 44–80% loss for 64–512 B UDP at the actual offered rates. The HNAT transit matrix shows
+no `itf0`/`eth1`/`switch0.65` drop deltas; the earlier ~224k `itf0` rise was an ER-X
+userspace-endpoint diagnostic before the matrix, not the matrix itself. The ICMP software
+path is lossless at 1.4–7.1 kpps at 10–51% CPU (the host generator limits). Static VXLAN is
+183 Mbps TCP over an IPv6 underlay and 214 Mbps over an IPv4 underlay (direct endpoint
+baselines 558/510.6 Mbps; the original 372 Mbps "IPv4" baseline was an IPv6 run and is
+withdrawn), with large UDP at 50 Mbps and 0% loss and 64 B endpoint-limited; the
+encap/decap + bridge/veth path is CPU-only and has no hardware VXLAN offload. EVPN
+E01–E05, multipoint replication/latency and an API-based
 route-scaling rerun were not re-measured; the exact Phase VI runtime/functional evidence
 and the static-VXLAN dataplane are recorded, and those measurements are Phase VIII items.
 P03 software bridge failed to forward and is a limitation. No production config, route,
 firewall, Route64, offload, affinity or kernel module was changed; the config hash, BGP
 state, normalized firewall hashes, Route64 and memory were verified after cleanup.
+
+**Phase VII-B corrections (2026-11-30).** The Phase VII-A baseline-family and `itf0`
+attribution errors are corrected in the record §1.1/§12 and
+[`evidence/corrections/`](../test/research/mt7621-performance/evidence/corrections/). The
+corrected direct IPv4 endpoint baseline is 510.6 Mbps TCP; the `vxlan-static.sh` baseline
+family bug is fixed. The B0 fresh baseline matched H0. B1–B5 are in progress.
 
 **Dependencies.** A maintenance window for a controlled HNAT-disabled comparison and any
 global offload/affinity change; the exact Phase VI MGMTd runtime for E01–E05; a second
