@@ -738,11 +738,15 @@ boundary.
 the proposed configuration grammar in
 [`architecture/evpn-configuration-model.md`](architecture/evpn-configuration-model.md) and the
 lifecycle/security model in [`architecture/evpn-lifecycle.md`](architecture/evpn-lifecycle.md).
-The decision keeps one repository, preserves the static VXLAN and kernel-module boundaries, adds an
+The decision keeps one repository, preserves the static VXLAN and kernel-module boundaries,
+including the existing exact dependency pins and `install.sh` static semantics, adds an
 optional `edgeos-evpn` package and a private `edgeos-frr-runtime`, and runs FRR in a dedicated
-network namespace so it cannot modify default-namespace routing/FDB state. It selects traditional
+network namespace so it cannot modify default-namespace routing/FDB state. The runtime-consumer
+contract is a static manifest and exact version pin, not a plugin framework; the versioned runtime
+directory is a layout property, not simultaneous multi-version support. It selects traditional
 one-device-per-VNI L2 EVPN type 2/3 on an IPv6 underlay and explicitly does not claim L3VNI/IRB,
-type 5, multihoming, SVD, MAC-Mobility sequence processing, hardware offload or IPv4 EVPN. No
+type 5, multihoming, SVD, hardware offload or IPv4 EVPN. Complete MAC Mobility sequence processing
+and competing-advertisement resolution are unqualified, with native FRR behavior preserved. No
 product code, package, installer, CI/release change or hardware claim is made by Phase IX-A.
 Remaining gates include the EdgeOS-bridge veth-port preservation assumption, the dedicated-FRR-user
 model, namespace firewall/HNAT boundaries, reproducibility/licensing of the runtime, and the IX-D

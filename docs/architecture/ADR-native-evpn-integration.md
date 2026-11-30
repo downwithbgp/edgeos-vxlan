@@ -30,6 +30,9 @@ its firewall and its configuration engine. FRR owns EVPN/BGP state and remote FD
 inside its namespace**. The existing static VXLAN reconciler is not modified and cannot see, delete
 or flush EVPN state.
 
+The namespace is a forwarding-state ownership boundary, **not** a process/filesystem security
+sandbox. Privilege separation is a separate, unqualified gate (§6.4, §7.6).
+
 Version one is deliberately narrow:
 
 * IPv6 underlay, IPv6 VTEP addresses and IPv6 BGP transport;
@@ -39,8 +42,11 @@ Version one is deliberately narrow:
 * native EdgeOS configuration, operational status commands, explicit lifecycle, persistence and
   restart recovery.
 
-It is not an L3VNI, IRB, type 5, EVPN multihoming, single-VXLAN-device, MAC-Mobility-sequence,
-hardware-offload or IPv4-EVPN claim. Those remain unimplemented and unsupported.
+It is not an L3VNI, IRB, type 5, EVPN multihoming, single-VXLAN-device, hardware-offload or
+IPv4-EVPN claim. Complete MAC Mobility sequence processing and competing-advertisement resolution
+are **unqualified**, not intentionally disabled: v1 preserves native FRR behavior and adds no MAC
+Mobility knob. L3VNI, IRB, type 5, EVPN multihoming, single-VXLAN-device, hardware offload and IPv4
+EVPN remain unimplemented; complete MAC Mobility sequence processing remains unqualified.
 
 The decision is recorded as a set of alternatives and gates in §12. The implementation roadmap is
 §11. The configuration schema and examples are in
@@ -91,7 +97,7 @@ static reconciler's default-namespace ownership.
 |---|---|---|---|
 | Target-kernel VXLAN/bridge/FDB primitives | [`../research/evpn-kernel-capabilities.md`](../research/evpn-kernel-capabilities.md) | `I`: Linux 4.14.54-UBNT supports no-remote IPv6 VXLAN, IPv6 FDB destinations, multiple all-zero replication destinations, `NTF_EXT_LEARNED`, independent learning controls. `N6`: a three-VTEP contemporary-Linux fabric forwards traffic. | Target-kernel execution or hardware forwarding. |
 | MIPS FRR build and protocol operation | [`../research/frr-mips-feasibility.md`](../research/frr-mips-feasibility.md), [`../research/frr-mips-mgmtd-followup.md`](../research/frr-mips-mgmtd-followup.md) | `I`/`A`/`N6`: FRR 10.7.1 cross-builds for the EdgeOS o32/MIPS32r2/FPXX ABI, loads through the target loader/libc, exchanges IPv6 BGP and EVPN type 2/3 routes, and receives independent GoBGP routes. | ER-X target-kernel execution, VNI import or forwarding at that phase. |
-| MGMTd stabilization and physical EVPN | [`../research/frr-mips-stabilization.md`](../research/frr-mips-stabilization.md) | `H`: the `mgmt_msg_hdr` alignment correction is retained as two upstream-format patches; a coherent mgmtd+zebra+bgpd build runs on the ER-X; IPv6 BGP EVPN, vendor-kernel FDB programming, tenant forwarding and multi-VTEP operation work in an isolated namespace; a two-hour run is recorded. | A product package, EdgeOS reconciler, ownership boundary, production stability or MAC-Mobility sequence processing. |
+| MGMTd stabilization and physical EVPN | [`../research/frr-mips-stabilization.md`](../research/frr-mips-stabilization.md) | `H`: the `mgmt_msg_hdr` alignment correction is retained as two upstream-format patches; a coherent mgmtd+zebra+bgpd build runs on the ER-X; IPv6 BGP EVPN, vendor-kernel FDB programming, tenant forwarding and multi-VTEP operation work in an isolated namespace; a two-hour run is recorded. | A product package, EdgeOS reconciler, ownership boundary, production stability, or complete MAC Mobility sequence processing/competing-advertisement resolution. |
 | Physical EVPN baseline | [`../research/evpn-physical-erx.md`](../research/evpn-physical-erx.md) | `H`: one physical ER-X, one reference VTEP, one L2VNI, namespace-scoped, type 2/3 and FDB programming. | Product integration, cross-implementation, long-duration or production coexistence. |
 | Forwarding performance | [`../research/mt7621-software-forwarding-optimization.md`](../research/mt7621-software-forwarding-optimization.md), [`../research/mt7621-forwarding-performance-final-review.md`](../research/mt7621-forwarding-performance-final-review.md) | Software VXLAN forwarding is the path; no runtime tuning candidate was adopted; EVPN single-flow TCP was 233–248 Mbps in the tested research topology. | An EVPN product performance guarantee or hardware VXLAN offload. |
 | Phase VIII-B authorization correction | [`../research/mt7621-software-forwarding-optimization.md`](../research/mt7621-software-forwarding-optimization.md) §6, `test/unit-p8b-auth.sh` | `A`: a generation-bound mutation authorization gate with lock, absolute deadline, live-watchdog check and post-restore revocation. | Physical qualification of the corrected gate. |
@@ -125,6 +131,10 @@ This satisfies the assignment's independence rules:
   dependent package remains);
 * removing the runtime is refused by Debian while `edgeos-evpn` is installed;
 * upgrades do not change configured service intent.
+
+The existing `edgeos-vxlan` dependency line and the static `install.sh` semantics are frozen for
+IX-A/IX-B: no FRR/EVPN dependency is added to the static package, and the EVPN package is additive.
+The exact dependency and installer contract is recorded in §9.1.
 
 ### 3.2 Shared code: no extraction now
 
@@ -286,7 +296,8 @@ system FRR path.
 ├── lib/        libfrr, libmgmt_be_nb, libyang, libjson-c, libpcre2-8,
 │               libreadline, libncursesw, libtinfow
 ├── share/yang/ FRR YANG modules
-└── share/licenses/  FRR and dependency licence texts
+├── share/licenses/  FRR and dependency licence texts
+└── share/edgeos-frr-runtime.manifest  runtime-consumer contract
 /usr/lib/edgeos-frr/current -> 10.7.1
 ```
 
@@ -306,22 +317,71 @@ system FRR path.
   zebra and bgpd write only under `/run/edgeos-frr/<instance>` and do not create persistent state
   under `/etc`, `/var`, `/var/lib/frr` or `/var/run/frr`; a post-start write audit is an exit gate.
 
-### 6.3 Daemon identity and privileges
+**Versioned path is not simultaneous multi-version support.** The `/usr/lib/edgeos-frr/<version>/`
+directory makes the installed identity explicit and keeps upgrades collision-free. The package
+installs exactly one runtime version at a time; `/usr/lib/edgeos-frr/current` points to it. Debian
+does not co-install two versions of the same binary package, and v1 does not support two consumers
+requiring different FRR versions at the same time. A future parallel-version model requires separate
+binary package names, separate state/pathspaces and an explicit compatibility/ownership design; the
+versioned directory alone does not provide it. Rollback is a package downgrade, not switching
+`current` to another installed version.
+
+### 6.3 Runtime-consumer contract
+
+The runtime is a package, not a plugin platform. A consumer (`edgeos-evpn` today; a future routing
+application only through a new dependency decision) may rely only on this static contract. There is
+no dynamic discovery, plugin API or general-purpose configuration framework.
+
+| Contract element | v1 guarantee |
+|---|---|
+| Version/build identity | FRR 10.7.1, upstream commit `f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1`, proposed product version `10.7.1+edgeos3.0.1.e50-1`, target profile `er-x-edgeos3.0.1-4.14.54-UBNT-mipsel`, and a packaged manifest hash. |
+| Private executable paths | `/usr/lib/edgeos-frr/<version>/bin/{mgmtd,zebra,bgpd,staticd,vtysh}`; libraries under `.../lib`; YANG under `.../share/yang`. No `PATH` entry and no stock FRR path. |
+| Available daemons | `mgmtd`, `zebra`, `bgpd`, `staticd`, `vtysh`. EVPN v1 starts mgmtd, zebra and bgpd; staticd is shipped but not started; `vtysh` is the client. No watchfrr or other daemon is part of the contract. |
+| Instance path convention | `/run/edgeos-frr/<instance>/` for PID/VTY/sockets; consumer state and generated config under `/run/edgeos-evpn/<instance>/`; no `/etc/frr`, `/var/run/frr` or `/var/lib/frr`. One instance per pathspace; consumers do not share an instance path. |
+| Compatibility metadata | A static key=value manifest at `/usr/lib/edgeos-frr/<version>/share/edgeos-frr-runtime.manifest` with version, upstream commit, package version, target profile, ABI/glibc closure, daemon list and payload-manifest hash. The consuming package pins the exact runtime version in v1. |
+| Consumer obligations | Use only the listed paths/daemons; do not write configuration into the runtime's private prefix or create persistent FRR configuration (the consumer generates its own `/run/edgeos-evpn/<instance>/frr/*.conf`); do not start daemons at package-install time; fail closed if the manifest/version does not match; do not treat `current` as a multi-version selector. |
+| Non-goals | No plugin framework, no dynamic daemon discovery, no public plugin ABI, no arbitrary executable injection, no simultaneous multi-version support. A future consumer requires a new dependency/contract decision, not a plugin. |
+
+Proposed manifest shape (IX-B delivers and validates it):
+
+```text
+runtime-format=1
+frr-version=10.7.1
+frr-commit=f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1
+package-version=10.7.1+edgeos3.0.1.e50-1
+target-profile=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel
+abi=mipsel-o32-mips32r2-fpxx
+glibc-max-required=2.19
+daemons=mgmtd,zebra,bgpd,staticd,vtysh
+payload-manifest-sha256=<sha256-of-the-installed-payload-manifest>
+```
+
+The manifest is metadata, not an authorization mechanism. The EVPN package still pins the exact
+package version and verifies the paths it uses.
+
+### 6.4 Daemon identity and privileges
 
 The physically qualified research build used `--enable-user=root --enable-group=root` and
 `--disable-capabilities`. That is the baseline for the first product runtime, because it is the
 configuration that has actually executed on the ER-X with the vendor loader/libc and the vendor
 kernel.
 
+A network namespace isolates **network state** — interfaces, routes, neighbour/FDB state and the
+sockets bound to that namespace — not process credentials or filesystem access. A root process
+inside `evpn0` remains host root unless a separate user/capability or OS confinement model is
+applied. The namespace is a forwarding-state ownership boundary; it is **not** privilege
+separation.
+
 This is a **documented security limitation**, not an endorsement. IX-B must build and evaluate
 off-device a variant with a dedicated `frr` user/group and the minimum capabilities (or an equivalent
 systemd capability set). IX-D confirms it on the target if the variant is carried forward; adoption
 requires that it starts mgmtd, zebra and bgpd inside the namespace, programs FDB state, and survives
 restart. If the variant is not qualified, v1 ships the root-in-namespace model with the compensating
-controls in the lifecycle document and an explicit support-boundary statement. The runtime must not
-silently switch identity models between builds.
+controls in the lifecycle document (private paths, private sockets and systemd hardening where
+supported) but not privilege separation, and states that limitation explicitly. The runtime must
+not silently switch identity models between builds.
 
-### 6.4 Payload and resource envelope
+### 6.5 Payload and resource envelope
 
 The Phase VI corrected minimal deployment is 20,943,293 bytes / 86 entries / 6,368,017 bytes
 compressed (`H` for that research payload, not a product package). The ER-X baseline has roughly
@@ -414,8 +474,10 @@ extends an existing Layer 2 segment; it does not route between EVPN VNIs.
    remote MAC-to-VTEP entry on the VXLAN device and the bridge-master entry.
 5. Withdrawal removes the exact remote entries; a VTEP failure removes its flood destination.
 6. A local tenant MAC move is handled by normal bridge learning and BGP withdrawal/re-advertisement.
-   MAC Mobility sequence-number processing is **not** claimed; the physical research observed
-   relocation and FDB replacement but no sequence increment.
+   Native FRR MAC Mobility behavior is preserved; the product adds no sequence-control knob. Complete
+   sequence-number processing and competing-advertisement resolution are **unqualified**. The
+   physical research observed relocation and FDB replacement but no sequence increment; IX-C and
+   IX-D record competing-advertisement behavior without claiming a complete sequence implementation.
 
 FRR 10.7.1 supports the per-VNI `rd` and repeatable `route-target import/export` commands under
 `address-family l2vpn evpn` (verified against the pinned source, `I`). The generated configuration
@@ -449,6 +511,20 @@ trusted at the switch/EdgeOS boundary, and the operator must not expose BGP/179 
 untrusted networks. This is a v1 security limitation, recorded in the lifecycle document and in the
 support matrix at IX-E. A namespace-local base policy is a candidate for a later milestone, not a
 hidden v1 feature.
+
+The boundary is deliberately narrow:
+
+| Concern | Network namespace | Process/filesystem privilege |
+|---|---|---|
+| Default-namespace interfaces, routes and FDB | Isolated from FRR | Not applicable |
+| UID/GID/capabilities | Shared host credentials | Host root unless a dedicated user/capability model is qualified |
+| Filesystem, signals, IPC | Not isolated | Host-visible |
+| VTY/mgmtd sockets | Private Unix sockets in the host run directory | Access limited by socket owner/mode, not by the network namespace; no TCP VTY |
+| Underlay listeners | BGP/179 and VXLAN/4789 bind inside the namespace and are reachable on the underlay segment via the macvlan | No BGP/VXLAN authentication in v1; external ACL/segmentation is required |
+| EdgeOS firewall/HNAT | Path-dependent: direct on-link/external-router traffic bypasses the EdgeOS IP stack; EdgeOS-owned gateway traffic is forwarded; bridge-forwarded tenant traffic is separate | No namespace firewall in v1; EdgeOS policy is not a complete EVPN policy |
+
+Namespace isolation is a network-state ownership boundary, not a complete security policy. Do not
+describe the product as sandboxed or least-privilege while the root-in-namespace baseline applies.
 
 ## 8. Namespace attachment model
 
@@ -500,7 +576,10 @@ instance name, to preserve headroom for an 8-digit VNI.
 
 * Each VNI has one existing EdgeOS bridge (`interfaces bridge brN`) as its tenant attachment. The
   operator configures that bridge, its physical/VLAN ports and its Layer 3 addresses in normal EdgeOS
-  syntax. The EVPN package does not create or modify the bridge.
+  syntax. The EVPN package does not create or modify the bridge. EdgeOS retains exclusive ownership of
+  the bridge, its ports, addresses, FDB and Layer 3 state; `edgeos-evpn` never creates, deletes or
+  flushes the bridge or reconfigures its EdgeOS-owned ports/VLANs/addresses, and only adds/removes its
+  exact veth host end.
 * The EVPN reconciler creates a veth pair. The default-namespace end is enslaved to the configured
   EdgeOS bridge; the namespace end is enslaved to the VNI bridge. The namespace bridge also contains
   the VXLAN device.
@@ -514,10 +593,12 @@ instance name, to preserve headroom for an 8-digit VNI.
   physically blocked in the Phase VII research (`P03`, 100% loss for physical ingress), while veth
   bridge ports and VXLAN were exercised in the namespace experiments. Moving a physical interface
   into the namespace would take it away from EdgeOS ownership and is not selected.
-* **IX-C gate:** EdgeOS's bridge reconciliation must not remove the unconfigured veth port when it
-  re-applies the bridge configuration. If it does, IX-C must not silently invent a new model; it must
-  return to the maintainer with either a minimal EdgeOS bridge template extension or a dedicated
-  attachment-interface design. This is the highest-risk unvalidated assumption in the architecture.
+* **IX-C implementation gate:** EdgeOS's bridge reconciliation must not remove the unconfigured veth
+  port when it re-applies the bridge configuration, including after adding/removing another bridge
+  member or changing a bridge address. EdgeOS retains exclusive ownership of the bridge and its FDB.
+  If the test fails, IX-C stops and returns to the maintainer with either a minimal EdgeOS bridge
+  template extension or a dedicated attachment-interface design; no silent redesign. This is the
+  highest-risk unvalidated assumption in the architecture.
 
 ### 8.4 Namespace and service plumbing
 
@@ -545,6 +626,16 @@ instance name, to preserve headroom for an 8-digit VNI.
   coordinated product version.
 * A static VXLAN and an EVPN VNI must not extend the same tenant segment. The package does not detect
   this semantic overlap; the support boundary states it.
+
+**Preserved static contracts (no change in IX-A or IX-B):**
+
+| Contract | Preserved behavior |
+|---|---|
+| `edgeos-vxlan` dependency line | `${misc:Depends}`, `edgeos-vxlan-kmod (= ${binary:Version})`, `vyatta-cfg-system`, `vyatta-cfg-firewall (= 1:0.14.14+t5862406.er.3.0.1.5fd48fe)`, `iptables`, `libvyatta-cfg1 (= 1:1.0.18+t5862406.er.3.0.1.ef8cbcb)`; no FRR/EVPN dependency. |
+| Kernel-module package | Same payload paths, vendor `udp_tunnel.ko` divert and module-load behavior; the `.ko` payload is unchanged. If a coordinated release bumps the package version, the `.deb` checksum and `install.sh` pins are updated together. |
+| Static templates/helpers | `interfaces vxlan`, firewall, bridge and address behavior unchanged. |
+| `install.sh` default path | Firmware/kernel check, pinned SHA-256 static assets, kernel + integration packages in one `dpkg` transaction; no runtime/EVPN install unless an explicit additive EVPN profile is added in IX-E. |
+| Static removal gates | Existing `interfaces vxlan`/live-interface removal rules remain; EVPN does not relax them. |
 
 ### 9.2 Configuration schema
 
@@ -574,6 +665,8 @@ versions, and the configuration schema must be compatible with both.
 The platform boundary remains EdgeOS 3.0.1 build 5862409, kernel 4.14.54-UBNT, `mipsel`. The packages
 refuse installation on other firmware/kernels. The FRR runtime's target ABI and glibc symbol closure
 are verified; target-kernel patching, other EdgeOS builds and other MIPS/ARM targets are not claimed.
+The versioned runtime directory is a layout property, not parallel-install support: one
+`edgeos-frr-runtime` version is installed at a time.
 
 ### 9.4 Research-to-product migration
 
@@ -679,7 +772,8 @@ milestones are sequential; IX-D requires explicit hardware authorization.
 ### IX-B — reproducible FRR runtime package
 
 **Goal:** produce `edgeos-frr-runtime` as a reproducible, privately installed, licence-complete
-package that starts nothing on install.
+package that starts nothing on install, and verify the exact EdgeOS 3.0.1 service-management and
+package-manager facilities that IX-C will rely on.
 
 **Deliverables:**
 
@@ -691,6 +785,14 @@ package that starts nothing on install.
   json-c, pcre2, readline, ncurses/tinfo and YANG, with RPATH/ELF verification.
 * A no-daemon install/uninstall test and a package payload test that proves no stock EdgeOS path is
   touched.
+* A firmware capability record for the exact EdgeOS 3.0.1 image: the systemd version and the unit
+  directives actually supported (`After`/`Wants`/`PartOf`, `Restart`/`StartLimit*`, `ExecStartPre`,
+  `RuntimeDirectory`, `WatchdogSec`, `ProtectSystem`/`PrivateTmp`/`NoNewPrivileges`, journald
+  rate-limit features, `journalctl` behaviour); namespace entry (`ip netns exec` and whether
+  `NetworkNamespacePath=` exists); cgroup memory-controller availability; and the dpkg version and
+  behavior for multi-package install/upgrade/remove, `preinst`/`postinst`/`prerm`/`postrm` ordering,
+  exact-dependency removal refusal, `dpkg-divert`, architecture handling, gzip `.deb` compatibility
+  and a failed transaction. This is a verification record, not a new abstraction.
 * A two-build reproducibility comparison and a source-offer artefact.
 * A dedicated-user/capability evaluation report. If it fails, the root-in-namespace limitation is
   recorded in the package README and support boundary.
@@ -701,6 +803,11 @@ package that starts nothing on install.
 * `ldd`/loader closure resolves through the target loader; `vtysh --version`/daemon `-v` execute;
 * no file collision with `/usr/lib/frr`, `/usr/bin/vtysh`, `/etc/frr`, `/var/run/frr` or EdgeOS
   libraries;
+* every service-management directive and package-manager behavior used by the design is verified
+  against the exact EdgeOS 3.0.1 rootfs in emulation (`S`), with target confirmation at IX-D, or a
+  documented fallback is selected before IX-C relies on it;
+* a four-package install/upgrade/remove transaction and at least one failed transaction are exercised
+  in the emulated/target environment, including dependency-removal refusal;
 * a post-start filesystem audit shows no daemon write to `/etc`, `/var/lib/frr`, `/var/run/frr` or
   another persistent path outside the package; runtime state stays under `/run/edgeos-frr/<instance>`;
 * two independent builds match at member level;
@@ -721,10 +828,18 @@ FRR config and service lifecycle, and prove the two-VTEP and route-reflector top
 * `evpn-reconcile` and helpers: namespace/macvlan/veth/VXLAN/bridge creation, ownership inventory,
   generation/lock/deadline authorization, fail-closed partial-failure handling, disable/removal.
 * Generated `mgmtd.conf`, `zebra.conf`, `bgpd.conf` from `config.boot`; no persistent FRR config.
-* systemd units for reconcile, mgmtd, zebra, bgpd, guard and target; install does not enable.
+* systemd units for reconcile, mgmtd, zebra, bgpd, guard and target; install does not enable. The
+  units use only directives verified in IX-B; if a directive or namespace-entry mechanism is
+  unavailable, the documented fallback is used (for example an `ip netns exec` wrapper).
 * Tests: template/unit tests, mock EdgeOS API, namespace tests with the real runtime, failure
   injection (invalid config, partial device creation, daemon crash, namespace loss, underlay loss,
   stale generation).
+* An EdgeOS bridge-reconciliation test: add and remove another bridge member and change a bridge
+  address while EVPN is running; verify the EVPN veth host end remains attached and the VNI path
+  stays up. EdgeOS retains exclusive bridge ownership.
+* A two-VTEP competing-advertisement test: both VTEPs advertise the same MAC/IP concurrently;
+  record native FRR selection/withdrawal behavior. Do not add a product MAC Mobility knob and do not
+  claim complete sequence processing.
 * A two-VTEP namespace topology and an external RR/GoBGP interoperability control. This is `N`/`A`,
   not hardware.
 
@@ -735,8 +850,11 @@ FRR config and service lifecycle, and prove the two-VTEP and route-reflector top
 * FRR programs remote FDB/flood state and tenant traffic crosses the VNI in a namespace test;
 * a disabled instance starts no daemon and creates no namespace;
 * an invalid config or missing prerequisite fails closed before mutation;
-* the EdgeOS-bridge veth-port preservation assumption is resolved (or escalated with a documented
-  fallback);
+* the EdgeOS-bridge test passes across add/remove of another member and a bridge address change; the
+  EVPN veth host end remains attached. If it fails, IX-C is blocked and escalates with a documented
+  fallback; no silent redesign;
+* competing-advertisement behavior is recorded; no complete MAC Mobility sequence claim is made
+  without evidence;
 * a review pass covers namespace isolation, CI security and evidence accuracy.
 
 **Evidence class:** `A`/`N`; `I` for templates/schema.
@@ -753,12 +871,18 @@ session.
 * Two-site and three-site IPv6 EVPN topologies, external RR, multiple remote VTEPs, BGP session loss,
   daemon crash/restart, mgmtd/zebra restart, namespace loss, underlay loss, invalid config, partial
   init, disable/re-enable.
+* A competing-advertisement / MAC Mobility observation with two physical or reference VTEPs
+  advertising the same MAC/IP concurrently; record native FRR behavior and explicitly state whether
+  sequence processing was observed. This is an observation, not a product sequence implementation.
 * Resource measurements (RSS/PSS, `MemAvailable`, NAND, CPU, log growth, boot time) against the
   provisional guard thresholds.
 * Firewall/HNAT interaction record: characterize which EVPN paths are seen by EdgeOS policy,
   conntrack and HNAT and which bypass the EdgeOS IP stack; document the security/performance
   consequence. Do not claim a universal bypass. No EdgeOS firewall change is made without
   authorization.
+* Listener/socket exposure: verify BGP/179 and VXLAN/4789 are absent from the default namespace and
+  bound inside the owned namespace; verify VTY/mgmtd sockets are private Unix sockets with no TCP
+  VTY; verify the op-mode wrapper does not expose a general shell.
 * Packet capture/evidence, cleanup and production restoration verification. No production
   configuration mutation without authorization.
 * An updated support matrix and a new dated qualification record; historical records are not
@@ -772,6 +896,8 @@ session.
 * no unbounded log growth, OOM, kernel error or stale forwarding state after a failed operation;
 * static VXLAN continues to work before/after EVPN install/removal;
 * rollback/restore returns the router to the recorded baseline;
+* competing-advertisement behavior is observed and recorded, or explicitly skipped; no complete
+  sequence-processing claim without evidence;
 * maintainer review of the hardware record.
 
 **Evidence class:** `H` for the tested topology; `—` for anything not executed.
@@ -785,7 +911,9 @@ explicitly, without publishing or changing historical releases.
 
 * Installer profile for EVPN (`install.sh --profile evpn` or a separate pinned installer) that
   verifies firmware/kernel, installs kmod → runtime → static → EVPN in one transaction, and does not
-  enable an unconfigured instance. Static default behaviour is unchanged.
+  enable an unconfigured instance. Static default behaviour is unchanged. The EVPN profile is
+  additive: it does not alter the default static package set, the static SHA-256 pins or the
+  one-transaction static behavior.
 * Canonical build/validation integration for the new packages, with the existing static gates
   preserved. Release candidate manifest, SBOM, source offer, licence review and reproducibility
   record.
@@ -828,13 +956,15 @@ explicitly, without publishing or changing historical releases.
 | External control plane + local FPM/custom agent | The investigated FRR 10.7.1 interfaces do not provide full bidirectional local-MAC/FDB synchronization without a custom agent; the agent would own learning, withdrawal, replay, reconnect and partial-programming recovery. Not a smaller design. |
 | Single VXLAN device (SVD) / collect-metadata | The target kernel contains the metadata path, but SVD is not qualified and would change the FDB/service model. One device per VNI is the physically exercised design. |
 | L3VNI/IRB/type 5 in v1 | Requires VRF (`CONFIG_NET_VRF` is not set in the shipped kernel), a different dataplane and a larger configuration schema. Deferred. |
-| EVPN multihoming / MAC Mobility sequence processing | Not implemented or qualified; the physical research explicitly did not claim sequence processing. Deferred. |
+| EVPN multihoming | Not implemented. |
+| Complete MAC Mobility sequence processing / competing-advertisement resolution | Unqualified, not intentionally disabled; native FRR behavior is preserved and no product knob is added. Deferred to future protocol qualification. |
 | Hardware VXLAN offload / HNAT acceleration | No hardware VXLAN offload was observed; namespace VXLAN traffic was not HNAT-accelerated in the qualified research topology. Software forwarding is the qualified path. |
 | Separate repository or rename | Explicitly out of scope; the product must remain one repository with optional packages. |
 | Extract shared code into a new package now | Small shared surface, required dependency already exists, and a new package would add install/version complexity without a demonstrated second consumer. Deferred. |
 | Merge EVPN into `edgeos-vxlan` | Breaks the static package's independence and hides the FRR runtime's licensing/lifecycle. Rejected. |
 | IPv4 EVPN underlay/BGP in v1 | Not qualified; the product is IPv6-first. The schema can widen later without breaking v1. |
 | Root-in-namespace as a permanent security model | It is the qualified baseline, not the target. IX-B must evaluate a dedicated user/capability model; if not qualified, the limitation is explicit. |
+| Simultaneous FRR runtime versions | Versioned directories do not provide co-installation; v1 installs one runtime version. Future parallel versions require separate binary packages, state paths and an explicit compatibility/ownership design. |
 
 **What would change this decision:** a demonstrated ownership boundary for native FRR in the default
 namespace; a qualified tenant attachment model that does not use a veth to an EdgeOS bridge; a
@@ -845,20 +975,22 @@ maintainer decision to narrow/expand v1 scope. None of these is assumed by the a
 
 | Risk / blocker | Impact | Mitigation / gate |
 |---|---|---|
-| EdgeOS bridge reconciliation removes the unconfigured veth port | Tenant attachment breaks after an unrelated bridge commit. | IX-C must verify on the emulated engine; if it fails, escalate with a fallback model; do not silently switch. |
+| EdgeOS bridge reconciliation removes the unconfigured veth port | Tenant attachment breaks after an unrelated bridge commit, including a member/address change. | IX-C is implementation-blocked until the add/remove-member and bridge-address test passes; on failure, escalate with a documented fallback; do not silently switch. |
 | EdgeOS firewall/HNAT coverage is path-dependent for namespace traffic | Some EVPN paths bypass the EdgeOS IP stack; others are forwarded by EdgeOS. Security and performance expectations differ from static VXLAN. | IX-D characterizes the paths; explicit support-boundary statement; segment/trust the underlay; namespace firewall is a later milestone. |
-| Root-in-namespace FRR | Larger blast radius if a daemon is compromised. | Private namespace/pathspace, private sockets, systemd hardening; IX-B evaluates a dedicated user/capability build; limitation stated if not adopted. |
+| Root-in-namespace FRR | Larger blast radius if a daemon is compromised; the network namespace does not isolate UID/GID, capabilities, filesystem or IPC. | Private namespace/pathspace, private sockets and systemd hardening are defense in depth, not a sandbox; IX-B evaluates a dedicated user/capability build; the limitation is stated if not adopted. |
+| Namespace mistaken for a complete security boundary | Underlay listeners or management sockets may be treated as isolated when they are not. | Document BGP/179 and VXLAN/4789 exposure, private Unix VTY/mgmtd sockets, no TCP VTY, and path-dependent EdgeOS firewall/HNAT coverage; require underlay segmentation or ACLs. |
 | FRR patches not upstream | Maintenance burden on every FRR update. | Two patches are kept with source/provenance; upstream submission plan exists; no permanent fork. |
 | Readline GPLv3 | Licence compliance complexity for `vtysh`. | Accurate composite copyright, GPLv3 text, readline source and corresponding-source offer; legal/package review in IX-B. |
 | No cgroup memory controller | Resource guard is monitoring/termination, not hard containment. | Provisional thresholds, fail-closed stop, IX-D measurement; no claim of hard isolation. |
 | Resource budget not product-qualified | A two-VTEP product topology may differ from the research topology. | IX-D measures PSS/RSS/NAND/CPU/log at idle, convergence, withdrawal and failure; thresholds are adjusted only with evidence. |
 | No physical access in IX-A | All product claims remain proposal/off-device. | IX-D requires explicit authorization; no hardware claim is made here. |
 | EdgeOS config engine is not atomic | Failed commit can leave a partial configuration. | Template validation, pre-mutation checks, owned-resource rollback, "do not save after failure" rule, no global cleanup. |
+| EdgeOS systemd/dpkg behavior differs from the generic Debian 9 baseline | Unit directives, namespace entry or multi-package transactions may fail on the vendor image. | IX-B verifies the exact firmware's systemd/dpkg facilities and transaction ordering before IX-C relies on them; use documented fallbacks; do not infer behavior from a generic Debian 9 system. |
 | Namespace loss / stale state | Remote FDB may be stale or forwarding may blackhole. | Guard takes owned VXLAN ports down on control-plane failure; reconcile recreates the namespace/devices; FRR reprograms FDB. No broad flush. |
 | NAND/payload pressure | Two runtime copies or unbounded logs could exhaust flash. | One runtime version, volatile journal, no persistent per-daemon log, NAND guard. |
 | IPv6-only management/acquisition not solved | EVPN install/management still needs the existing IPv4-capable path. | State the limitation; Level C/D are not claimed; do not make IPv4 a dataplane prerequisite. |
 | Existing `ip -d` display defect | Human-readable VXLAN attribute diagnostics can mislead; not every JSON field has independent EVPN evidence. | EVPN uses its ownership record, `ip -j link show` for existence/kind, and FRR/bridge views; it does not parse human `ip -d` output. The exact EVPN JSON field set and `bridge` views are an IX-C gate; do not generalize the static VXLAN `ip -j -d` result to every EVPN attribute. |
-| MAC Mobility sequence processing absent | Convergence during a move is best-effort, not a protocol guarantee. | State the limitation; IX-D may observe relocation but must not claim sequence processing. |
+| MAC Mobility sequence processing unqualified | Complete sequence-number processing and competing-advertisement resolution are not qualified; native FRR behavior is preserved. | No product knob disables it; add competing-advertisement qualification to IX-C and IX-D; state the limitation; do not claim sequence processing without evidence. |
 
 ## 14. Review checklist and open items
 
@@ -867,11 +999,19 @@ Before implementation is approved, the maintainer should confirm:
 1. The four-package boundary and the no-shared-package decision (§3).
 2. The dedicated-namespace ownership model and the tenant veth-to-EdgeOS-bridge assumption (§7, §8).
 3. The IPv6-underlay-only v1 scope and the explicit non-claims (§1, §9).
-4. The root-in-namespace baseline and whether IX-B must block on a dedicated-user model (§6.3).
+4. The root-in-namespace baseline and whether IX-B must block on a dedicated-user model (§6.4).
 5. The proposed versioning and exact-pin policy (§9.3).
 6. The reproducible-build and GPL/readline licensing plan (§10).
 7. The IX-B..IX-E gates and the hardware authorization boundary (§11).
 8. The documentation status: these are architecture decisions, not product support claims.
+9. That MAC Mobility remains native FRR behavior, with complete sequence processing and
+   competing-advertisement resolution explicitly unqualified and assigned to IX-C/IX-D.
+10. That EdgeOS retains exclusive tenant-bridge ownership and the veth-port preservation test is an
+    IX-C implementation gate across member and address changes.
+11. That the runtime-consumer contract is a static manifest/exact pin, not a plugin framework, and
+    that versioned installation paths are not represented as simultaneous multi-version support.
+12. That the existing `edgeos-vxlan` → `edgeos-vxlan-kmod` dependency line and the static
+    `install.sh` semantics are unchanged.
 
 Open items that are deliberately not decided here:
 

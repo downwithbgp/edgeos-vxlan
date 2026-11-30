@@ -483,7 +483,7 @@ Local health is deliberately separate from BGP convergence:
 | Boundary | What crosses it | Control | Residual risk |
 |---|---|---|---|
 | EdgeOS config → EVPN reconciler | Desired state | Template/reconciler validation; API reads; no shell interpolation of leaf values | A malformed value must be rejected, not executed. |
-| EVPN namespace ↔ default namespace | Owned macvlan/veth devices only | Namespace isolation; exact device names; no default-ns routes | FRR runs as root in the namespace and can access host filesystem; the namespace is not a container. |
+| EVPN namespace ↔ default namespace | Owned macvlan/veth devices only | Network-state isolation; exact device names; no default-ns routes | Network namespace does not isolate UID/GID, capabilities, filesystem, signals or IPC; root-in-namespace is not privilege separation. |
 | EVPN → EdgeOS bridge | One veth host port | Exact name/peer ownership check; no bridge deletion/flush | EdgeOS bridge reconciliation may remove the port (IX-C gate). |
 | Underlay/tenant network → FRR | BGP/VXLAN/tenant frames | Underlay/tenant segmentation; no v1 namespace firewall or BGP authentication | Spoofing and DoS are possible on a shared segment. |
 | Package → runtime | Binaries/libraries/config | Checksums, pinned source, private paths, no stock-path overwrite | Supply-chain and licensing obligations. |
@@ -495,9 +495,11 @@ The physically qualified research build uses `--enable-user=root --enable-group=
 `--disable-capabilities`. v1 starts from that baseline because it is the configuration that actually
 executed on the target with the vendor loader/libc and kernel.
 
-**The namespace is a network-state ownership boundary, not a security sandbox.** A root process in
-the namespace can still access the host filesystem, signals and other namespaces unless further
-isolated. The product therefore adds:
+**Network namespace isolation is not process or filesystem privilege isolation.** The namespace
+prevents FRR from seeing or modifying the default namespace's interfaces, routes, FDB and netfilter
+state. It does not change the process UID/GID, capabilities, filesystem view, signals or IPC; a root
+FRR process remains host root unless the dedicated-user/capability variant is adopted. The product
+therefore adds defense-in-depth controls, not privilege separation:
 
 * a private runtime prefix and private filesystem paths;
 * a private FRR pathspace/run directory;
@@ -507,7 +509,8 @@ isolated. The product therefore adds:
 * a dedicated `frr` user/capability variant as an IX-B off-device evaluation and IX-D target gate.
 
 If the dedicated-user variant is not qualified, the root-in-namespace limitation is stated in the
-package README/support boundary. It must not be described as privilege separation.
+package README/support boundary. It must not be described as privilege separation. The namespace
+remains a network-state ownership boundary, not a complete security policy.
 
 ### 8.3 Secure management sockets and files
 
@@ -517,13 +520,27 @@ package README/support boundary. It must not be described as privilege separatio
 | FRR run directory | `0750 root:vyattacfg`, `/run/edgeos-frr/<instance>` | Private PID/VTY/socket directory. |
 | Generated FRR config | `0440 root:vyattacfg`, `/run/edgeos-evpn/<instance>/frr` | Read-only to daemons and operators; regenerated. |
 | VTY sockets | Unix domain sockets, `0660 root:vyattacfg` (target value confirmed in IX-C) | No TCP VTY; `vtysh` only. |
-| `vtysh` wrapper | `/opt/edgeos-evpn/sbin/evpn-vtysh` | Fixed commands/paths; no arbitrary shell; least privilege. |
+| `vtysh` wrapper | `/opt/edgeos-evpn/sbin/evpn-vtysh` | Fixed command set; no arbitrary shell. |
 | Operation authorization/state | `0600 root` or `0640 root:vyattacfg` | No secrets; integrity-critical. |
 | Logs | systemd journal, volatile by default | No unbounded private log file. |
 
 BGP/179 and VXLAN/4789 listen only inside the namespace. There is no NAT/proxy from the default
 namespace. The operator reaches FRR through the wrapper or root namespace entry, not through a TCP
 VTY.
+
+Listener and management access:
+
+| Access path | Bound where | Exposure / control |
+|---|---|---|
+| BGP TCP/179 | Inside `evpn0` | Reachable from the underlay via the macvlan; no default-namespace NAT/proxy; no BGP MD5/TCP-AO in v1; the underlay must restrict peers. |
+| VXLAN UDP/4789 | Inside `evpn0` | Reachable from the underlay via the macvlan; no VXLAN authentication; the underlay must restrict senders. |
+| FRR VTY | Unix domain sockets under `/run/edgeos-frr/<instance>` | No TCP VTY; root/`vyattacfg`; the `vtysh` wrapper exposes fixed commands, not a general shell. |
+| mgmtd frontend/backend | Private Unix sockets under `/run/edgeos-frr/<instance>` | Reachable from the default namespace via the shared filesystem; access limited by socket owner/mode, not by the namespace. |
+| EdgeOS `show evpn` | Op-mode wrapper | Reads through the private VTY path; opens no listener. |
+
+`edgeos-evpn` does not intentionally bind a listener in the default namespace; BGP/VXLAN sockets
+belong to the owned namespace. The underlay segment still sees them through the macvlan. A root
+operator can enter the namespace directly; that is outside the supported op-mode path.
 
 ### 8.4 Network exposure and EdgeOS firewall/HNAT
 
@@ -540,6 +557,9 @@ VTY.
 * A namespace-local base policy is a candidate for a later milestone. It is not hidden in v1.
 * This is a deliberate support-boundary difference from static VXLAN, where native EdgeOS firewall
   attachments are available on routed interfaces.
+* Namespace isolation is a network-state ownership boundary, not a complete security policy. The
+  underlay and tenant segments must be trusted or externally filtered; EdgeOS firewall coverage is
+  path-dependent and is not a substitute for a namespace-local policy.
 
 ### 8.5 Resource budget and guard
 
@@ -608,8 +628,14 @@ configuration or authority.
 If the config load or end handler fails, EVPN remains stopped; static VXLAN is unaffected. Boot
 ordering between the EdgeOS config loader and systemd units is an IX-C gate. The design does not
 depend on a systemd `NetworkNamespacePath=` feature; `ip netns exec` is the baseline mechanism.
+IX-B records which systemd unit directives, namespace-entry mechanisms, journald features and dpkg
+transaction behaviors actually exist on the exact firmware; IX-C uses only those verified mechanisms
+or a documented fallback.
 
 ### 9.2 Upgrade
+
+The package-manager sequence below is conditional on IX-B verifying the target dpkg behavior; it is
+the intended sequence, not an assumption that every Debian facility exists.
 
 1. `preinst upgrade` records whether the target was active and stops it before files are replaced.
    It does not remove the namespace or configuration; it may leave owned VXLAN ports down.
@@ -623,7 +649,9 @@ depend on a systemd `NetworkNamespacePath=` feature; `ip netns exec` is the base
    the previous package, removes the failed generation and re-commits.
 
 The upgrade is compensating, not atomic. The product does not auto-downgrade packages and does not
-touch the default namespace. Static VXLAN upgrades remain independent.
+touch the default namespace. Static VXLAN upgrades remain independent. The versioned runtime
+directory and `current` symlink identify the installed version; they do not mean two versions are
+installed. A rollback is a package downgrade, not a switch to a retained older runtime.
 
 ### 9.3 Upgrade failure
 
@@ -656,6 +684,8 @@ the owned state.
    and the default namespace are untouched.
 4. `edgeos-frr-runtime` remains installed until no package depends on it; then it can be removed.
 5. `edgeos-vxlan` removal remains gated by the static VXLAN rules; EVPN does not weaken them.
+6. The existing exact `edgeos-vxlan` → `edgeos-vxlan-kmod` dependency and `install.sh` static
+   semantics are unchanged.
 
 ## 10. Test and evidence plan
 
@@ -667,9 +697,10 @@ the owned state.
 | Mock EdgeOS API tests | Working-vs-effective reads, partial configuration, commit failure, API diagnostics, bridge port handling | `A` |
 | Authorization tests | Missing/expired/revoked generation, stale heartbeat, dead watchdog, lock contention, post-restore mutation rejection | `A` |
 | State-machine tests | Every transition, compensation order, last-known-good restore, disable/uninstall gates | `A` |
-| Namespace tests with the real runtime | Two/three VTEPs, external RR, multiple remote VTEPs, withdrawal, daemon crash, namespace loss, underlay loss, BGP session loss | `N`/`N6` |
+| Namespace tests with the real runtime | Two/three VTEPs, external RR, multiple remote VTEPs, withdrawal, competing advertisement, daemon crash, namespace loss, underlay loss, BGP session loss | `N`/`N6` |
 | Emulated EdgeOS tests | Template commit ordering, `end:` handler, bridge port preservation, first-commit/rollback | `S` |
 | Physical IX-D | Install/upgrade/downgrade/reboot/disable/uninstall, resource, firewall/HNAT interaction, capture, cleanup | `H` |
+| Listener/socket/firewall-path checks | Default namespace has no EVPN BGP/179 or VXLAN/4789 listener; the owned namespace binds them; VTY/mgmtd sockets are private Unix sockets; no TCP VTY; EdgeOS policy/HNAT path characterization | `A`/`N`/`H` |
 
 ### 10.2 Negative controls
 
@@ -684,8 +715,15 @@ the owned state.
 * A tenant bridge effective MTU greater than the VNI MTU is rejected; a 1430 VNI with a 1500 tenant
   bridge must not silently pass.
 * Static VXLAN lifecycle and firewall tests must remain green.
-* EdgeOS bridge port preservation: commit an unrelated bridge change while EVPN is running and
-  verify the veth host end remains (or fail the gate and return to the maintainer).
+* EdgeOS bridge port preservation: add and remove another bridge member and change a bridge address
+  while EVPN is running; verify the veth host end remains attached and the VNI path stays up. If it
+  fails, IX-C is blocked and returns to the maintainer; no silent redesign.
+* Competing advertisement: two VTEPs advertise the same MAC/IP concurrently; record native FRR
+  selection/withdrawal behavior. Do not add a product MAC Mobility knob or claim complete sequence
+  processing.
+* Listener/socket exposure: BGP/179 and VXLAN/4789 are absent from the default namespace and bound
+  inside the owned namespace; no TCP VTY; VTY/mgmtd socket owner/mode is as specified; the op-mode
+  wrapper does not expose a general shell.
 
 ### 10.3 Evidence rules
 
@@ -701,10 +739,10 @@ the owned state.
 
 | Gate | Why it matters | Milestone |
 |---|---|---|
-| EdgeOS bridge reconciliation preserves the unconfigured veth port | Tenant attachment depends on it; if it fails, a fallback design is required. | IX-C |
-| `ip netns exec` + systemd unit ordering on EdgeOS 3.0.1 | Service lifecycle and boot. | IX-B/IX-C |
+| EdgeOS bridge reconciliation preserves the unconfigured veth port across member/address changes | Tenant attachment depends on it; IX-C implementation is blocked until the test passes. If it fails, escalate with a fallback; no silent redesign. | IX-C |
+| EdgeOS service-management and package-manager behavior | systemd unit directives, namespace entry, journald, dpkg transaction ordering, exact-dependency removal, divert/upgrade behavior | IX-B (verify), IX-C (use only verified mechanisms) |
 | Dedicated `frr` user/capability variant | Security model; root-in-namespace is the fallback. | IX-B/IX-D |
-| Namespace firewall policy | EdgeOS firewall/HNAT coverage is path-dependent; no namespace firewall in v1. | Later milestone |
+| Namespace firewall policy and underlay listener exposure | EdgeOS firewall/HNAT coverage is path-dependent; BGP/179 and VXLAN/4789 are exposed on the underlay segment; no namespace firewall in v1. | Later milestone |
 | Log-growth measurement source | Guard threshold enforcement. | IX-C/IX-D |
 | FRR reload vs restart for per-VNI/neighbor changes | Downtime and route churn. | IX-C |
 | MTU consistency across tenant bridge/SVI, veth, namespace bridge and VXLAN | Tenant traffic and PMTUD. | IX-C/IX-D |
@@ -744,3 +782,9 @@ The implementation is not acceptable unless all of these hold:
     explicit until a dedicated-user model is qualified.
 15. Every product claim states its evidence class, and a missing test/privilege/capture is not a
     pass.
+16. Network namespace isolation is not process/filesystem privilege isolation; root-in-namespace is
+    not described as sandboxing or least privilege.
+17. BGP/179 and VXLAN/4789 are exposed only inside the owned namespace and to the underlay segment;
+    management uses private Unix sockets and no TCP VTY.
+18. Native FRR MAC Mobility behavior is preserved; no product knob disables or reimplements it;
+    complete sequence processing and competing-advertisement resolution remain unqualified.

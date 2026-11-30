@@ -22,8 +22,10 @@ operational commands and four complete examples. Package and lifecycle decisions
 4. **Explicit policy, no hidden auto-derivation.** The RD and import/export RTs are configured per
    VNI. v1 does not rely on FRR's ASN:VNI auto-derived RD/RT.
 5. **No inactive knobs.** Every leaf below is used by the v1 reconciler or the generated FRR
-   configuration. L3VNI, IRB, type 5, multihoming, SVD, MAC Mobility sequence control, IPv4 EVPN and
-   hardware offload are not represented by placeholder leaves.
+   configuration. L3VNI, IRB, type 5, multihoming, SVD, IPv4 EVPN and hardware offload are not
+   represented by placeholder leaves. MAC Mobility is native FRR behavior: v1 adds no
+   sequence-control knob, and complete sequence processing/competing-advertisement resolution is
+   unqualified.
 6. **The schema can grow without breaking v1.** Future features add child nodes or widen address
    leaf types; existing v1 keys remain valid.
 7. **The EdgeOS bridge is the tenant boundary.** The EVPN tree names an existing tenant bridge; it
@@ -167,7 +169,7 @@ ambiguous prerequisite aborts the operation without modifying live state.
 | Neighbor addresses | Global IPv6, unique, not the local VTEP, not multicast/loopback/unspecified. |
 | Tenant bridge exists | `interfaces bridge <brN>` exists in the working configuration and the bridge is not the underlay parent. |
 | Tenant bridge MTU | The tenant bridge's effective MTU is not greater than the VNI MTU; tenant access ports/SVIs are sized accordingly. |
-| Tenant bridge port preservation | The EVPN veth host end can be added without EdgeOS removing it on the next bridge commit. This is an IX-C gate; an unverified result is not a pass. |
+| Tenant bridge port preservation | The EVPN veth host end remains attached across EdgeOS bridge reconciliation, including adding/removing another member and changing a bridge address. This is an IX-C implementation gate; an unverified result is not a pass and blocks IX-C. |
 | VNI uniqueness | VNIs are unique; RDs are unique; the VXLAN/bridge names do not collide with an owned object of a different generation. |
 | MTU | `mtu <= ubnt-hal getMtu`; the underlay path can carry the outer packet size. |
 | Ownership inventory | Within the EVPN namespace, any existing object with a derived name is either owned by this instance/generation or the operation aborts. The EdgeOS tenant bridge in the default namespace is a different object and is not an ownership candidate. The reconciler never adopts an unknown device. |
@@ -259,6 +261,8 @@ The generated configuration is read-only; the operator does not edit it.
   are not hidden defaults; they are unsupported. The operator must use a directly reachable peer or
   the configured default gateway.
 * No L3VNI, VRF, SVI, anycast-gateway, type 5, multihoming or SVD configuration.
+* No MAC Mobility sequence-control command. FRR's native behavior is preserved; complete sequence
+  processing and competing-advertisement resolution are unqualified.
 
 ## 5. Operational status commands
 
@@ -727,7 +731,7 @@ show evpn mac vni 5001
 | L3VNI, symmetric IRB, type 5 | Not implemented | No schema node |
 | EVPN multihoming / Ethernet Segment | Not implemented | No schema node |
 | Single VXLAN device (SVD) / collect-metadata | Not implemented | One device per VNI |
-| MAC Mobility sequence processing | Not claimed | FRR may relocate; sequence not qualified |
+| MAC Mobility sequence processing | Native FRR behavior preserved; complete sequence processing and competing-advertisement resolution unqualified | No product knob; add competing-advertisement qualification to IX-C/IX-D |
 | Hardware VXLAN offload / HNAT acceleration | Not implemented | Software forwarding; no hardware VXLAN/HNAT acceleration for the namespace path in the qualified research topology |
 | Namespace-local firewall | Not in v1 | EdgeOS firewall coverage is path-dependent; no namespace firewall is provided |
 | VLAN-to-VNI mapping | Not in v1 | One L2 segment per VNI |
@@ -754,7 +758,8 @@ evidence exist; a rejected or ignored leaf would be an inactive knob.
 
 1. Validate the exact `protocols evpn` template grammar and commit ordering on the emulated EdgeOS
    3.0.1 engine, especially the interaction between `interfaces bridge` and the EVPN end handler.
-2. Confirm whether EdgeOS bridge reconciliation preserves the unconfigured veth host port.
+2. Confirm that EdgeOS bridge reconciliation preserves the unconfigured veth host port across
+   add/remove of another member and a bridge address change; this blocks IX-C if it fails.
 3. Confirm the `neighbor ... update-source <address>` form and the per-VNI `rd`/`route-target`
    configuration with the actual runtime, not only the pinned source.
 4. Confirm the op-mode wrapper's permissions and output formatting under the EdgeOS CLI.
@@ -764,3 +769,5 @@ evidence exist; a rejected or ignored leaf would be an inactive knob.
    no stale remote FDB entries and no default-namespace mutation.
 7. Confirm whether the runtime exposes a bare `show evpn` summary; if not, keep `show evpn status`
    as a composite of `show evpn vni` and the BGP summary.
+8. Record native FRR competing-advertisement behavior; do not add a MAC Mobility sequence-control
+   leaf or claim complete sequence processing without evidence.
