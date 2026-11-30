@@ -4,8 +4,8 @@
 **Date:** 2026-11-30 UTC
 **Branch:** `research/mt7621-forwarding-performance`
 **Base:** `main` `179df585167baddafaa2bfaae075fc6012b9fbad`; Phase VII-A `1baf4a2`;
-B0 evidence correction `aa91a0e`; B1 `c18e81c`; B2 `bbf7888`; this B3 P03
-record is the next local commit.
+B0 evidence correction `aa91a0e`; B1 `c18e81c`; B2 `bbf7888`; this B3 record
+is the current local commit.
 **Target:** Ubiquiti EdgeRouter X (`ER-e50`), MediaTek MT7621, EdgeOS 3.0.1,
 Linux `4.14.54-UBNT`.
 
@@ -20,11 +20,9 @@ optimization. This record covers:
   route/firewall negative tests and a bounded small-packet offered-load ramp;
 * **B2** - an IP-option UDP generator, the matched HNAT control, the software
   path ceiling and the generator/receiver capacity;
-* **B3 (P03)** - the P03 bridge disposition: the bridge membership/VLAN/FDB are
-  correct, the `mv7` macvlan bridge port blocks the external p7a ingress, and
-  the veth bridge baseline is valid.
+* **B3** - the P03 bridge disposition, the veth bridge baseline, the matched
+  native/VXLAN/veth-bridge comparisons and the per-CPU distribution.
 
-B3's veth bridge baseline, matched comparisons and per-CPU distribution, and
 B4-B5 (EVPN/multipoint/latency/route generation, profiling and the final
 optimization ranking) remain pending. No production configuration, route,
 firewall, Route64, offload, affinity, sysctl or kernel module was changed. The
@@ -317,16 +315,63 @@ recorded.
 The test restored the `mv7` 198.51.100.1/32 and the route; the p7a -> p7b
 `203.0.113.2` path is 0% (3/3). No production configuration changed.
 
-### 5.3 Remaining B3
+### 5.3 Veth bridge baseline
 
-The veth-only bridge baseline (two veths, the ER-X bridge/CPU throughput at
-64/1400 B), the matched native/VXLAN/veth-bridge comparisons and the per-CPU
-distribution remain B3; then B4/B5.
+The veth-only bridge (two veth pairs, `br7`, `vxres7b`/`vxres7c`) is the valid
+software-bridge baseline after the `mv7` macvlan-port blocker. With the ER-X
+endpoints (`vxres7b` 198.51.100.50, `vxres7c` 198.51.100.51), `br7` `stp 0`/
+`vlan 0`, and the 1 Hz sampler:
+
+| Case | Sent / received | Loss | Host / remote CPU | ER-X CPU |
+|---|---|---|---|---|
+| TCP 1 flow | 614.6 / 613.0 Mbps | — | 94.5 / 66.9% | 53.0% |
+| UDP 1400 B, 50 Mbps | 50.0 / 50.0 Mbps | 0% | 69.1 / 32.6% | 53.0% |
+| UDP 64 B, 50 Mbps | 3.84 / 3.84 Mbps | 0% | 99.3 / 48.0% | 53.0% |
+
+The bridge ping is 0% (3/3); the veth ports carry the traffic. The ER-X CPU is
+53.0% aggregate (CPU0 49.4, CPU1 54.3, CPU2 47.9, CPU3 60.2); `NET_RX` delta
+162,852; softnet dropped 0, time_squeeze 1,424. The veth bridge is
+namespace-local; the physical p7a ingress via `mv7` remains blocked (5.2).
+
+### 5.4 Matched comparisons and per-CPU
+
+* Native software IPv4 (B2 IP-option): 64 B ~27k pps, 1400 B 20k pps; the
+  `itf0` page-pool ceiling; CPU0/CPU3.
+* Native HNAT (B2 no-option): 58,244 pps at the ER-X, zero `itf0` drops;
+  CPU 8-17%.
+* Veth bridge: TCP 614/613 Mbps, UDP 1400 50 Mbps, UDP 64 3.84 Mbps; CPU 53%
+  aggregate (CPU0/1/2/3 49/54/48/60); the ER-X endpoints.
+* Static VXLAN (Phase VII-A): TCP 183/214 Mbps, UDP 50 Mbps, 64 B
+  endpoint-limited; the ER-X userspace endpoint; CPU 16-66%.
+* Per-CPU: the software path is CPU0/CPU3-heavy; the HNAT is low; the veth
+  bridge spreads across the four logical CPUs; the aggregate hides the
+  per-logical distribution. The paths are not exchangeable: the native
+  software/HNAT are physical p7a-p7b transit with the host receiver; the veth
+  bridge is namespace-local with ER-X endpoints; the VXLAN uses the ER-X
+  userspace endpoint. No isolated incremental cost is claimed.
+
+### 5.5 B3 conclusions and limitations
+
+1. P03 is a macvlan bridge-port limitation, not a VLAN/FDB/bridge-membership
+   error: the veth side forwards (0% to `br7`), the p7a ARP resolves, but the
+   p7a research MAC never reaches the `mv7` FDB and the external ICMP path
+   fails. The veth-only bridge is the valid software-bridge baseline.
+2. The veth bridge forwards TCP 614/613 Mbps, UDP 1400 50 Mbps and UDP 64
+   3.84 Mbps at the ER-X endpoints; the CPU is 53% aggregate with the four
+   logical CPUs at 49/54/48/60% and softnet dropped 0/time_squeeze 1,424.
+3. The matched comparison set is the B2 native software/HNAT, the veth bridge
+   and the Phase VII-A static VXLAN; the paths differ in endpoint and physical
+   transit, so the record states the comparisons without claiming isolated
+   incremental costs.
+4. The per-CPU evidence separates the software path (CPU0/CPU3-heavy), the
+   HNAT (low) and the bridge (spread across the logical CPUs); the aggregate
+   device percentage understates individual logical CPU load.
+5. Limitations: one host link; the veth bridge is namespace-local; the VXLAN
+   uses the ER-X userspace endpoint; the P03 physical ingress is blocked;
+   single runs; the ER-X endpoints are CPU-bound. B4/B5 remain.
 
 ## 6. Next phases
 
-* **B3** - the veth bridge baseline, matched native/VXLAN/veth-bridge
-  comparisons and per-CPU distribution.
 * **B4** - qualified Phase VI EVPN runtime, E01-E05, multipoint, latency and
   batched route generation.
 * **B5** - profiling/optimization ranking, the separate global HNAT comparison
@@ -345,10 +390,12 @@ maintainer authorization; no global change has been executed.
   - generator/probe, `b2-summary.csv`, generator outputs, notes and checksums;
   the detailed B2 README is in that directory.
 * [`test/research/mt7621-performance/evidence/phase7b/b3/`](../../test/research/mt7621-performance/evidence/phase7b/b3/)
-  - P03 controlled test state/diag/neigh/pings/counters, README and checksums;
-  the detailed P03 record is in that directory.
+  - P03 and veth bridge state/diag/JSON/summary, README and checksums; the
+  detailed B3 record is in that directory.
 * [`test/research/mt7621-performance/p03-bridge.sh`](../../test/research/mt7621-performance/p03-bridge.sh)
   - the reproducible P03 test/restore script.
+* [`test/research/mt7621-performance/b3-veth-bridge.sh`](../../test/research/mt7621-performance/b3-veth-bridge.sh)
+  - the reproducible veth bridge baseline script.
 * [`test/research/mt7621-performance/udpgen.c`](../../test/research/mt7621-performance/udpgen.c)
   - the C `sendmmsg` IP-option generator used for the B2 software path.
 * [`test/research/mt7621-performance/evidence/corrections/`](../../test/research/mt7621-performance/evidence/corrections/)

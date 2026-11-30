@@ -74,11 +74,50 @@ configuration was changed. `p03-before.txt` records the pre-test state;
 * `p03-vb-ping.txt` - `vxres7b` -> `br7` 0%.
 * `p03-counters.txt` - bridge/veth counters.
 * `p03-p7b-ping.txt` - restored p7b path 0%.
-* `SHA256SUMS` covers this README, the evidence and the script.
+* `b3-veth-summary.csv`, `veth-*.json`, `veth-*-before/after.txt` and
+  `veth-ping.txt` - the veth bridge baseline.
+* [`../../../b3-veth-bridge.sh`](../../../b3-veth-bridge.sh) - the reproducible
+  veth bridge script.
+* `SHA256SUMS` covers this README, the evidence, the P03 and veth scripts.
 
-## 5. Remaining B3
+## 5. Veth bridge baseline
 
-The veth-only bridge baseline (two veths, the ER-X bridge/CPU throughput at
-64/1400 B), the matched native/VXLAN/veth-bridge comparisons and the per-CPU
-distribution remain B3; then B4 (EVPN/multipoint/latency/route generation) and
-B5 (profiling/ranking/global HNAT procedure/cleanup/final).
+The veth-only bridge (two veth pairs, `br7`, `vxres7b`/`vxres7c`) is the valid
+software-bridge baseline after the `mv7` macvlan-port blocker. It was run with
+the ER-X endpoints (`vxres7b` 198.51.100.50, `vxres7c` 198.51.100.51), `br7`
+with `stp 0`/`vlan 0`, and the 1 Hz sampler:
+
+| Case | Sent / received | Loss | Host / remote CPU | ER-X CPU |
+|---|---|---|---|---|
+| TCP 1 flow | 614.6 / 613.0 Mbps | — | 94.5 / 66.9% | 53.0% |
+| UDP 1400 B, 50 Mbps | 50.0 / 50.0 Mbps | 0% | 69.1 / 32.6% | 53.0% |
+| UDP 64 B, 50 Mbps | 3.84 / 3.84 Mbps | 0% | 99.3 / 48.0% | 53.0% |
+
+The bridge ping is 0% (3/3); the veth ports carry the traffic (`br7` local
+counters 15/10; `vethA`/`vethC`/`vethB`/`vethD` deltas in
+`b3-veth-summary.csv`). The ER-X CPU is 53.0% aggregate (CPU0 49.4, CPU1 54.3,
+CPU2 47.9, CPU3 60.2); `NET_RX` delta 162,852; softnet dropped 0, time_squeeze
+1,424. The veth bridge is namespace-local; the physical p7a ingress via `mv7`
+remains blocked (5.2).
+
+## 6. Matched comparisons and per-CPU
+
+* Native software IPv4 (B2 IP-option): 64 B ~27k pps, 1400 B 20k pps; the
+  `itf0` page-pool ceiling; CPU0/CPU3.
+* Native HNAT (B2 no-option): 58,244 pps at the ER-X, zero `itf0` drops;
+  CPU 8-17%.
+* Veth bridge: TCP 614/613 Mbps, UDP 1400 50 Mbps, UDP 64 3.84 Mbps; CPU 53%
+  aggregate (CPU0/1/2/3 49/54/48/60); the ER-X endpoints.
+* Static VXLAN (Phase VII-A): TCP 183/214 Mbps, UDP 50 Mbps, 64 B
+  endpoint-limited; the ER-X userspace endpoint; CPU 16-66%.
+* Per-CPU: the software path is CPU0/CPU3-heavy; the HNAT is low; the veth
+  bridge spreads across the four logical CPUs; the aggregate hides the
+  per-logical distribution. The paths are not exchangeable: the native
+  software/HNAT are physical p7a-p7b transit with the host receiver; the veth
+  bridge is namespace-local with ER-X endpoints; the VXLAN uses the ER-X
+  userspace endpoint. No isolated incremental cost is claimed.
+
+## 7. Remaining
+
+B4 (EVPN/multipoint/latency/route generation) and B5
+(profiling/ranking/global HNAT procedure/cleanup/final).
