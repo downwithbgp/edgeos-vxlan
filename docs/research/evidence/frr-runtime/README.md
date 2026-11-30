@@ -8,11 +8,10 @@ binaries are outside Git.
 | File | Scope |
 |---|---|
 | `package-identity.txt` | Final package and manifest identities. |
-| `target-lifecycle-summary.txt` | Target-compatible dpkg 1.18.25 lifecycle suite (`S`/`A`), 52/52 checks. |
-| `runtime-qualification-mgmtd.txt` | Package-installed MIPS control plane with mgmtd running; the EVPN peer is GoBGP 3.37.0. |
-| `runtime-qualification-no-mgmtd.txt` | qemu workaround phase used to keep zebra alive for BGP/EVPN route exchange; not a supported runtime mode. |
+| `target-lifecycle-summary.txt` | Target-compatible dpkg 1.18.25 lifecycle suite (`S`/`A`), 55/55 checks. |
+| `runtime-qualification.txt` | Package-installed MIPS control plane: coherent mgmtd phase, the qemu-user netlink overrun that terminates zebra, and the documented no-mgmtd diagnostic baseline used to keep BGP/EVPN route exchange observable.  The EVPN peer is GoBGP 3.37.0. |
 | `alignment-regression.txt` | `test_mgmt_msg` against the packaged `libfrr`. |
-| `reproducibility.txt` | Two independent clean builds. |
+| `reproducibility.txt` | Three independent clean builds, including one from the final branch head. |
 | `SHA256SUMS` | Digests of the files in this directory. |
 
 ## Interpretation
@@ -24,17 +23,22 @@ binaries are outside Git.
 * The runtime qualification uses the actual package-installed MIPS
   executables and libraries.  It does not stage separately built research
   binaries.
-* The `runtime-qualification-mgmtd.txt` run shows two failures caused by
-  the test's command choice (`show bgp l2vpn evpn neighbors` is not a valid
-  FRR 10.7.1 command, and `show interface lo description` is not a valid
-  command).  The protocol evidence in the same run (session, type 3, type 2
-  MAC/IP, withdrawal, recovery) is valid; the test commands were corrected
-  afterwards.  It also records the qemu-user netlink overrun that stops
-  zebra after mgmtd registration.
-* The `runtime-qualification-no-mgmtd.txt` run is a workaround to keep
-  zebra alive for route exchange.  Stopping mgmtd produces the known
-  BE-client/NB_OP_CHANGE retry behavior; it is not a supported configuration
-  and is not presented as one.
+* `runtime-qualification.txt` records a single run with two distinct
+  phases.  The coherent mgmtd phase passes: mgmtd initializes, opens its
+  VTY/frontend/backend sockets, vtysh reads it, zebra creates
+  `zserv.api` and registers with mgmtd.  Zebra then terminates on the
+  known qemu-user `netlink-dp-in recvmsg overrun: Invalid argument`,
+  which FRR treats as unrecoverable; this is a qemu-user limitation, not
+  an ER-X kernel finding, and the run skips the checks that require a
+  live zebra.
+* After that overrun the run continues on the no-mgmtd diagnostic
+  baseline to keep BGP/EVPN route exchange observable.  Stopping mgmtd
+  produces the known BE-client/NB_OP_CHANGE retry behavior, recorded as
+  the `management transaction is not visible`, `NB_OP_CHANGE` and
+  `backend-client error loop` failures.  That baseline is a diagnostic
+  workaround, not a supported configuration, and it is not presented as
+  one.  The two phases are not combined into a claim of complete
+  coherent packaged-runtime qualification.
 * EVPN type 2 MAC-only was not originated by the GoBGP CLI (it requires a
   MAC and an IP).  The retained native-FRR research record covers MAC-only
   origination; this phase does not claim a fresh package-installed MAC-only

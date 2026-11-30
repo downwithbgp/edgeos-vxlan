@@ -1,4 +1,4 @@
-INFO  package=edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb sha256=26259afacbd27bb7cce60efc5fe740e20c2d0f2d1be1ab0cf3f0aa881da81ffd
+INFO  package=edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb sha256=a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
 INFO  gobgp=gobgpd version 3.37.0
 INFO  copying the retained rootfs to /work/runtime-root
 PASS  target dpkg installs the package
@@ -10,11 +10,12 @@ PASS  mgmtd backend socket exists
 PASS  vtysh connects to the packaged mgmtd
 PASS  zebra initialized and created zserv.api
 PASS  zebra registered with the packaged mgmtd
-PASS  vtysh reads zebra through the private instance
-PASS  zebra reports EVPN state
+PASS  zebra is stable in the no-mgmtd baseline
+SKIP  vtysh could not read zebra after the qemu-user netlink overrun
+SKIP  zebra EVPN state is not observable after the qemu-user netlink overrun
 PASS  bgpd initialized and created its VTY socket
 PASS  IPv6 BGP session established with the independent GoBGP peer
-FAIL  bgpd does not report an Established EVPN session
+PASS  bgpd reports the EVPN session Established
 PASS  management configuration transaction accepted
 FAIL  management transaction is not visible
 PASS  GoBGP originated type 3, type 2 MAC/IP and type 2 MAC-only routes
@@ -25,15 +26,15 @@ PASS  EVPN withdrawal removed the remote routes
 PASS  EVPN routes recovered after re-advertisement
 PASS  alignment regression passed on the packaged libfrr
 PASS  zebra restart recreated its ZAPI socket
-PASS  zebra restart re-registered with mgmtd
+SKIP  zebra restart runs on the no-mgmtd baseline; re-registration is not applicable
 PASS  mgmtd restart recreated its VTY socket
-PASS  zebra re-registered after the mgmtd restart
+SKIP  zebra runs on the no-mgmtd baseline; re-registration after the mgmtd restart is not applicable
 PASS  no alignment-induced SIGBUS in the runtime logs
-PASS  no NB_OP_CHANGE notification storm
-PASS  backend-client errors are bounded (intentional disconnect only)
-PASS  runtime logs are bounded (5419 bytes)
+FAIL  NB_OP_CHANGE observed 244 times
+FAIL  backend-client error loop observed 122 times
+PASS  runtime logs are bounded (62854 bytes)
 PASS  clean shutdown left no runtime process
 
 RESULT=FAIL
-PASS=29 FAIL=2 SKIP=1
-INFO  pass=29 fail=2 skip=1
+PASS=25 FAIL=3 SKIP=5
+INFO  pass=25 fail=3 skip=5

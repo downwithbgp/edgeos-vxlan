@@ -761,11 +761,11 @@ with the consumer contract in
 [`architecture/frr-runtime-consumer-contract.md`](architecture/frr-runtime-consumer-contract.md)
 and the emulated target userspace record in
 [`architecture/frr-runtime-target-capabilities.md`](architecture/frr-runtime-target-capabilities.md).
-An actual `mipsel` Debian package (5,049,398 bytes, SHA-256
-`565fb7d6…`) was built from pinned inputs, installed with the target
+An actual `mipsel` Debian package (5,051,256 bytes, SHA-256
+`a88bc351…`) was built from pinned inputs, installed with the target
 dpkg 1.18.25 in a retained-rootfs fixture, and exercised through the
 package-installed mgmtd/zebra/bgpd/vtysh under qemu.  The target
-lifecycle suite passed 52/52 checks, the MGMTd alignment regression
+lifecycle suite passed 55/55 checks, the MGMTd alignment regression
 passed against the packaged `libfrr`, and two independent clean builds
 are recorded.  The runtime includes the two retained alignment patches
 and starts nothing on install.  Remaining limitations are explicit:

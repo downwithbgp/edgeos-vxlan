@@ -1,4 +1,4 @@
-INFO  package=edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb sha256=565fb7d664495d9558e81cd27b48dec05b4d909219d0fb70ceb72edcc10ac8bf
+INFO  package=edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb sha256=a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
 INFO  version=10.7.1+edgeos3.0.1.e50-1
 INFO  copying the retained rootfs to /work/target-root
 PASS  retained rootfs has no stock FRR path
@@ -25,6 +25,7 @@ PASS  successful install released the lifecycle marker
 PASS  consumer refused a stale package marker
 PASS  explicit stale-marker recovery succeeds
 PASS  reinstallation succeeds
+PASS  corrupt installed payload is rejected
 PASS  consumer activation acquires the lifecycle lock
 PASS  removal was refused while a consumer was active
 PASS  package remains present after refused removal (deinstall ok installed)
@@ -37,6 +38,7 @@ PASS  dependent test package installs
 PASS  runtime removal refused by the exact package dependency
 PASS  runtime remains present after dependent refusal (deinstall ok installed)
 PASS  dependent refusal left the runtime payload in place
+PASS  reinstallation restores the installed state after the dependent refusal
 PASS  upgrade was refused while a consumer was active
 PASS  refused upgrade left the original version installed
 PASS  inactive-runtime upgrade succeeds
@@ -46,7 +48,8 @@ PASS  removal deleted the runtime payload
 PASS  stock vtysh remains after runtime removal
 PASS  stock files unchanged after removal
 PASS  purge succeeds
-PASS  purge removed the empty runtime directory
+PASS  purge retained the stable lifecycle lock
+PASS  purge removed empty instance directories
 PASS  interrupted installation: unpack stage succeeds
 PASS  unpack-only installation leaves the lifecycle marker
 PASS  consumer refused an unpacked but unconfigured package
@@ -55,5 +58,5 @@ PASS  completed configuration releases the marker
 PASS  consumer starts after the interrupted installation is repaired
 
 RESULT=PASS
-PASS=52 FAIL=0
-INFO  pass=52 fail=0
+PASS=55 FAIL=0
+INFO  pass=55 fail=0
