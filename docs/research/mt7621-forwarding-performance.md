@@ -262,7 +262,12 @@ aggregate, and `mv7` sees only tens-to-hundreds of packets, so the loss is not i
 Linux namespace stack. The transit monitor logs show zero `itf0`, `eth1` and
 `switch0.65` drop deltas for every row in this matrix; the original `itf0` attribution
 was the pre-matrix endpoint diagnostic (§1.1, §12). The point of the HNAT small-packet
-loss is therefore not established. Offered/received PPS examples: `P01h-udp64-50m`
+loss is therefore not established in Phase VII-A. Phase VII-B B1 localized it to the
+host/virtio receive path: at 64 B/40M the ER-X `eth1` RX/TX counters tracked the offered
+~700k packets while the host `enp1s0`/`mvb7` received ~149k; the guest UDP socket errors
+were ~2.7k and the ER-X drop/overflow/qdisc counters were zero. The "hardware-path
+queue/port limitation" in §13/§14 is withdrawn; see `mt7621-forwarding-performance-b.md`.
+Offered/received PPS examples: `P01h-udp64-50m`
 51.2/15.0 kpps (69.7% loss); `P01h-udp512-50m` 12.2/10.0 kpps (17.8%); `P01h-udp1400-400m`
 35.7/35.7 kpps (0%). The table's Mbps are UDP payload rates (§6).
 
@@ -431,8 +436,8 @@ further evidence. The derived per-case table is
   the hardware/switch/queue path and the host link/receiver.
 * **HNAT-eligible small packets:** 64–512 B UDP loses 44–80% at the actual offered rates
   while `mv7` sees only tens-to-hundreds of packets; the ER-X CPU is low. The transit
-  matrix shows no `itf0`/`eth1`/`switch0.65` drops, so this is not a Linux-stack limit and
-  the exact hardware/queue point is not established.
+  matrix shows no `itf0`/`eth1`/`switch0.65` drops; Phase VII-B B1 localized the loss to
+  the host/virtio receive path, not the ER-X HNAT/switch.
 * **Software path:** ~1.4–7.1 kpps at 10–51% CPU in the ICMP tests; the `ping` generator
   is the limiter. The software path is not the production HNAT path; no cycles/packet is
   claimed.
@@ -478,6 +483,12 @@ runs per cell; no cycles/packet measurement.
    high complexity and high risk.
 8. **MTU/PMTUD** — keep the documented static sizing (1430 IPv6 underlay, 1450 IPv4
    underlay) and the PMTUD findings; no dynamic-PMTUD dependency.
+
+Phase VII-B B1 changes the priority for the current measurement rig: the ER-X forwards
+the offered 64 B/40M load (`eth1` counters) while the host `enp1s0`/`mvb7` receives
+~149k of 719k and the ER-X drop/overflow/qdisc counters are zero. The first optimization
+target is the host receive/virtio path, not an ER-X HNAT queue change; the Phase VII-B
+record will carry the final ranking.
 
 ## 15. Proposed Phase VIII experiments
 
@@ -579,6 +590,9 @@ this is recorded in `evidence/corrections/README.md` §6.
   containment.
 * The exact runtime firewall byte identity is a retained limitation; the normalized
   hashes and counts match.
+* The small-packet loss is host/virtio-receiver-side (Phase VII-B B1); the Phase VII-A
+  "hardware-path queue/port" framing is withdrawn. The host's hypervisor counters are
+  unavailable; B2 must measure the receiver capacity.
 * MAC Mobility sequence processing and PMTUD remain outside this performance record;
   the Phase VI/PMTUD limitations are unchanged.
 

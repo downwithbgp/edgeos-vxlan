@@ -1,0 +1,2 @@
+u512-320m: iperf3 client error 'unable to receive results'; 9 intervals; server log shows 410 MB/344 Mbps, 49798/357120 lost (14%).
+u64-80m-w4m: iperf3 client error 'socket buffer size not set correctly'; the requested 4M receive buffer exceeds the namespace rmem_max.
