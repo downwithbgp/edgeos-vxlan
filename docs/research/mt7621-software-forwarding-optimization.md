@@ -67,9 +67,13 @@ snapshot is the pre-mutation reference and the final verify matched it.
   `f` yields effective `1` again (validated).
 * One Ethernet NAPI instance, one RX queue and one TX queue per interface.
   `ethtool -l`/`-c` are unsupported; `ethtool -g itf0` reports RX 4096 / TX
-  4096 (the vendor build reports a pre-set maximum of 4095); the itf0 qdisc is
-  `pfifo_fast`. The current 4096 RX descriptor setting differs from the 1024
-  figure in the Phase VII record; 4096 is the Phase VIII-B baseline.
+  4096 and a pre-set maximum of 4095, an internally inconsistent max/current
+  pair. The Phase VII driver-source record reports a 1024-descriptor DMA ring
+  (`NUM_DMA_DESC = BIT(10)`). No `ethtool -G` or ring-control change was made
+  in Phase VIII-B. The retained evidence does not establish whether this is a
+  runtime change, a different ring identity or a vendor `ethtool` reporting
+  discrepancy; the 4096 figure is a live-probe observation, not a qualified
+  tuning baseline.
 * `/proc/softnet_stat` shows cumulative drops and `time_squeeze` on CPUs 1-3
   against CPU0; workload-correlated deltas are in the results below.
 
@@ -163,6 +167,11 @@ because there is one TX queue.
 W1 TCP 1-flow received: **median 184.1 Mbps, range 175.0-212.7 Mbps, n=9**
 (three A1 runs plus the six A1/A2 runs of the interleaved A/B/A). The
 run-to-run variability is approximately 20%; a single maximum is not a result.
+Sample counts: RPS screening n=1 and RPS `4` confirmation n=3; budget/backlog
+n=2; IRQ n=2; combined W1 n=3 and W3 n=1. Overlapping ranges are not evidence
+of statistical equivalence; they only fail to establish a separable
+improvement. The decision rests on the absence of a reproducible improvement,
+not on proving equality.
 
 | Workload | Received | Loss | CPU aggregate | Notes |
 |---|---:|---:|---:|---|
@@ -199,15 +208,19 @@ recommended beyond the existing `e`.
 | `netdev_budget_usecs=4000` | 2 | 196.8 | 181.3-212.3 | 4.55 |
 | `netdev_max_backlog=2000` | 2 | 190.8 | 177.5-204.1 | 4.65 |
 
-All candidates overlap the baseline range. The 64 B changes are single
-endpoint-limited runs and are not a PPS or capacity result. The 64 B runs
-expose the real receive-path limit: the ER-X softnet counters show large drops
-on the RPS target CPU (baseline 546,513 on CPU1; budget 600 424,157 on CPU3;
-`usecs` 4000 445,928 on CPU2; backlog 2000 406,324 on CPU3) while the userspace
-iperf3 endpoint reports 0% loss. The candidates moved the drop location;
-delivered 64 B rate moved only 4.51 to 4.55-5.54 Mbps in single runs. This is
-not a demonstrated capacity improvement and is consistent with the per-CPU
-softnet/NAPI limit, not a queue-size problem. `time_squeeze` remained present
+All candidates overlap the baseline range; this is not a claim of statistical
+equivalence. The 64 B changes are single endpoint-limited runs and are not a
+PPS or capacity result. The 64 B baseline is a receive-path loss observation,
+but the retained evidence does not apportion the loss to a single mechanism:
+the ER-X softnet counter shows 546,513 drops on CPU1 (budget 600 424,157 on
+CPU3; `usecs` 4000 445,928 on CPU2; backlog 2000 406,324 on CPU3), while the
+userspace iperf3 endpoint's reported 0% loss is an endpoint-accounting
+artifact. The candidates moved the drop location; delivered 64 B rate moved
+only 4.51 to 4.55-5.54 Mbps in single runs. The aggregate counters cannot
+separate softnet backlog drops, endpoint receive drops, production background
+traffic and sampling-window effects, and cannot distinguish NAPI/driver cost
+from protocol-processing cost. No single bottleneck is established, and the
+result does not exclude a queue-size component. `time_squeeze` remained present
 on the RPS/softirq target CPU (roughly 2,400-2,550 per 10 s run; CPU2 in some
 runs, CPU1/CPU3 in others) and no candidate reduced it in a way that
 corresponded to a delivered-traffic improvement. No budget or backlog change is
@@ -247,13 +260,16 @@ The combined profile was RPS `4` on `itf0`+`switch0`, `netdev_budget=600` and
 | Workload | Combined | Baseline | Disposition |
 |---|---:|---:|---|
 | W1 TCP 1 flow | median 201.7 Mbps (197.7-206.8, n=3) | 184.1 (175.0-212.7) | +9.5% median, but inside the baseline range; not reproducible |
-| W3 TCP 4 flows | 178.5 Mbps (n=1) | 308.3 / 269.3 | clear regression, correlated with CPU2 saturation and 203 softnet drops |
+| W3 TCP 4 flows | 178.5 Mbps (n=1) | 308.3 / 269.3 | large regression signal (single combined run), coinciding with CPU2 at 90.6% and 203 softnet drops; not a statistical proof |
 | W4 UDP 64 B | 5.54 Mbps (n=1) | 4.51 | single endpoint-limited run; not established |
 | W5 UDP 1382 B | 49.70 Mbps (n=1) | 49.79 | unchanged |
 
-The combined profile is not adopted. The four-flow regression is the decisive
-interaction: the single-CPU RPS `4` placement and the larger queue did not
-sustain multi-flow forwarding.
+The combined profile is not adopted. The single-flow +9.5% is a point estimate
+from one three-run block without interleaved A/B/A and remains inside the
+baseline range; it is not separable from drift. The four-flow result is a large
+regression signal from a single combined run. The decision does not depend on
+proving a precise effect size, and the single-CPU RPS `4` placement plus the
+larger queue did not sustain multi-flow forwarding.
 
 ### 5.7 Per-CPU and receive-processing correlation
 
@@ -267,10 +283,20 @@ a clean single-CPU placement (the baseline run still shows CPU0 and CPU2
 activity); the combined four-flow run shows CPU2 at 90.6% with 203 softnet
 drops. `time_squeeze` is a softnet budget signal, not by itself a NAPI
 bottleneck proof. The 64 B baseline and candidate runs also show softnet drops
-on the RPS target CPU (up to ~546k in the 10 s baseline) while `vxe7` receives
-far fewer frames than `eth1`; the ER-X userspace endpoint's 0% loss is not the
-delivery figure. NET_TX softirq deltas were not sampled by the established
-1 Hz monitor; this is a limitation, not a claimed absence.
+on the RPS target CPU (up to ~546k in the 10 s baseline). For the baseline
+64 B run, `eth1` RX 645,695 matches the offered 644,975 packets; `vxe7` RX
+244,559 and `tn7` TX 98,662 show the delivery chain; the endpoint's received
+bytes correspond to ~88,861 packets, while its JSON "received packets" is
+644,773 and `lost_percent=0`. That packet counter is inconsistent with its own
+byte counter, so the 0% endpoint loss is an accounting artifact, not a
+delivery statement. The CPU1 softnet processed count (1,322,043) is about twice
+the offered outer-frame count, consistent with outer and inner softirq passes
+on the same CPU; the drop counter is real but cannot be apportioned to a
+specific NAPI, driver or queue cause from the retained aggregates. RPS is
+per-flow; the single 64 B flow is hashed to one CPU, so the concentration is an
+architectural observation, not proof that NAPI is the dominant bottleneck.
+NET_TX softirq deltas were not sampled by the established 1 Hz monitor; this
+is a limitation, not a claimed absence.
 
 ### 5.8 Physical EVPN confirmation
 
@@ -281,7 +307,7 @@ is retained (233-248 Mbps single-flow TCP, VNI 5001, two remote forwarding
 VTEPs, dynamic FDB, withdrawal). No EVPN correctness regression was introduced
 because the runtime configuration was not changed.
 
-## 6. Safety, rollback and the watchdog deviation
+## 6. Safety, rollback and the watchdog termination
 
 The device-local rollback was installed at `/root.dev/p8b-rollback` (mode 700)
 with an exact pre-mutation snapshot. It restores every RPS/RFS/XPS value,
@@ -297,17 +323,79 @@ mutation-hard-stop watchdog triggered at 12:09:03 and restored by 12:09:10;
 `config.boot` stayed
 `92aaf640…`; `hw_nat=1`; HWNAT/IPsec loaded.
 
-**Watchdog deviation.** The main watchdog was armed at 12:09:52 with the
-approved hard stop and deadline. It triggered at 12:10:58 on a 63-second
-stale heartbeat during the setup/topology-staging interval, restored the
-baseline, and exited at 12:11:04, before any candidate run. It was not re-armed
-for the candidate blocks. The stale and hard-stop triggers had been
-validated immediately before. Per-candidate explicit restoration and the final
-`VERIFY_OK` were the actual protection during the candidate blocks. The final
-state was fully restored and verified, but the independent watchdog was not
-active for the candidate measurements. This is a process failure: the
-controller must heartbeat during topology staging and re-arm the watchdog after
-any setup gap. It does not change the measured result or the restoration state.
+**Watchdog termination and non-compliance.** The compressed validation
+succeeded before execution: the stale-heartbeat trigger fired at 12:08:34 and
+restored by 12:08:40; the mutation-hard-stop trigger fired at 12:09:03 and
+restored by 12:09:10. The main watchdog was armed at 12:09:52. It triggered at
+12:10:58 on a 63-second stale heartbeat during the setup/topology-staging
+interval, restored the baseline by 12:11:04, and exited. No candidate had run
+yet; the first candidate mutation was applied at 12:13:20. The watchdog was
+not re-armed. The candidate mutations and benchmarks from 12:13:20 to 12:29:44
+therefore ran without the required independent rollback protection. The
+controller performed explicit restores after each candidate and completed the
+final restore at 12:29:44; the final production verification at 12:31:28
+returned `VERIFY_OK`. Successful restoration does not retroactively satisfy the
+independent-rollback requirement. The execution was not fully compliant with
+the approved safety procedure.
+
+Root cause: mutation authorization was implicit in process and file state and
+was not enforced at the mutation entry point. `p8b-apply.sh` checked the
+snapshot but not an active watchdog, generation, deadline or heartbeat;
+`p8b-ctl.sh arm` checked only the `armed` marker; and the controller did not
+re-check the watchdog after the setup delay. When the watchdog correctly
+declared the heartbeat stale, it removed `armed` and exited, but the
+orchestration did not surface that as a hard failure or re-arm; the
+snapshot-based explicit restores masked the missing independent protection.
+The correction below binds every mutation to a generation, absolute deadline
+and live watchdog state and fails closed when any is missing or expired.
+
+### 6.1 Authorization correction and off-device regression
+
+The mutation path was corrected off-device; the production router was not
+accessed. `p8b-auth.sh` adds a generation-bound authorization that fixes the
+generation, mutation hard stop, absolute deadline and stale interval. A
+`watchdog.state` file records the live watchdog PID and the same bound values;
+the heartbeat content records the generation, and its mtime is only the
+freshness signal. `p8b_auth_require` fails closed on a missing, expired,
+revoked, stale or generation-mismatched authorization, a missing or dead
+watchdog, or a heartbeat generation mismatch.
+
+`p8b-apply.sh` is now the only mutation entry point and requires
+`P8B_GENERATION`; it checks authorization before taking the shared rollback
+lock, re-checks it after acquiring the lock, and re-checks it before every
+write. The rollback and mutation paths share `rollback.lock`, so they cannot
+run concurrently. A successful restore always revokes the active generation
+(status=restored plus the `restored` marker); the same generation cannot
+mutate again. Restoration never requires authorization, so it remains
+available after expiry. A partial mutation failure releases the lock, restores
+the snapshot and revokes the generation. The watchdog refuses to start without
+valid authorization and writes generation-bound state; heartbeat renewal cannot
+move the authorization's restore_at, deadline or stale values.
+
+`p8b-ctl.sh arm` now takes an explicit generation, writes the authorization and
+starts the watchdog; `apply` requires `P8B_GENERATION`; `heartbeat` is bound to
+the generation; `disarm` restores and revokes first and refuses to remove the
+watchdog if restoration fails; `snapshot` and `uninstall` are refused while
+armed.
+
+Off-device regression suite `test/unit-p8b-auth.sh`: **36 passed, 0 failed**,
+with no root, network, real `/sys` or router access. It uses a temporary fake
+root and exercises the actual snapshot/apply/rollback/watchdog scripts. The
+cases cover: mutation without authorization; stale-heartbeat expiry; absolute-
+deadline expiry; post-rollback mutation; stale generation; partial failure with
+restoration and revocation; a valid authorization permitting the expected
+mutation; restoration after authorization expiry; mutation/rollback lock
+serialization; and the actual setup-delay sequence (a live watchdog permits the
+first mutation, the stale heartbeat restores and revokes, and the old
+generation is then rejected). This is off-device validation, not physical
+target qualification. The physical `validate-rollback.sh` was updated for the
+generation-bound arm but was not re-run against the router.
+
+The suite is intentionally not wired into the mandatory CI: the Phase VIII-B
+scope did not authorize a workflow or governance change, and the existing
+376-check off-device suite remains separate. The executed output is committed
+as `safety-correction-regression.txt`; the PR's required checks remain the
+existing three.
 
 The controller restored the baseline after every candidate and completed the
 final restore at 12:29:44. The physical window's mutation hard stop
@@ -338,22 +426,26 @@ Final controller check at 12:31:28 UTC: **`VERIFY_OK`** against the snapshot.
 
 ## 8. Final engineering decision and Phase IX readiness
 
-**Decision B: retain the existing runtime configuration.** The RPS, receive
-budget, backlog and IRQ-affinity candidates did not produce a reproducible
-improvement beyond the ~20% baseline variability; the combined profile improved
-the single-flow median by 9.5% but remained inside the baseline range and
-regressed four-flow forwarding from 269-308 Mbps to 178 Mbps. The
-well-supported negative result is preferred to adopting a marginal profile.
+**Decision B: retain the existing runtime configuration.** The supported
+conclusion is that no candidate demonstrated a sufficiently reproducible
+overall improvement to justify adoption. The RPS, receive budget, backlog and
+IRQ-affinity candidates did not produce a reproducible improvement beyond the
+~20% baseline variability; the combined profile's single-flow point estimate
+was +9.5% but remained inside the baseline range, and the combined four-flow
+run was 178 Mbps against 269-308 Mbps baseline. The well-supported negative
+result is preferred to adopting a marginal profile; overlapping ranges are not
+a claim of statistical equivalence.
 
 **Phase IX readiness: proceed.** The measurements do not establish a runtime
 tuning prerequisite for native EdgeOS EVPN product integration. The existing
 RPS `e`/IRQ-CPU0/300/2000/1000 configuration is retained. The remaining
-concrete bottleneck is the software receive path: one Ethernet NAPI/IRQ on
-CPU0, one RX queue, RPS redistributing protocol processing without
-parallelising the NAPI poll, persistent `time_squeeze`, and the previously
-identified `itf0` page-pool/allocation behaviour. That driver work is a
-separate, non-reversible option C; it is not a prerequisite for product
-integration. Open-ended performance research must not block Phase IX.
+architectural limiting factor is the software receive path: one Ethernet
+NAPI/IRQ on CPU0, one RX queue, RPS redistributing protocol processing without
+parallelising the NAPI poll, and persistent `time_squeeze`. The retained
+evidence does not establish which component dominates. The previously
+identified `itf0` page-pool/allocation behaviour is a separate, non-reversible
+option C; it is not a prerequisite for product integration. Open-ended
+performance research must not block Phase IX.
 
 ## 9. Limitations
 
@@ -367,9 +459,20 @@ integration. Open-ended performance research must not block Phase IX.
 * NET_TX softirq deltas were not sampled; conntrack and packet captures were
   not collected during the candidate runs.
 * No EVPN re-stage; the prior EVPN evidence remains the reference.
-* The main watchdog stale-exit deviation described in §6.
-* The current RX ring is 4096 descriptors, not the Phase VII 1024 figure; the
-  current baseline is recorded.
+* The watchdog termination and the subsequent non-compliant mutations are
+  described in §6; the execution is not claimed to be fully compliant with the
+  independent-rollback requirement.
+* The live `ethtool -g itf0` probe reports RX 4096/TX 4096 with a pre-set
+  maximum of 4095, while the Phase VII driver-source record reports a
+  1024-descriptor DMA ring (`NUM_DMA_DESC = BIT(10)`). No `ethtool -G` or ring
+  change was made in Phase VIII-B. The retained evidence does not establish a
+  runtime change, a different ring identity or a measurement discrepancy; the
+  discrepancy is unresolved and neither figure is treated as a qualified
+  tuning baseline.
+
+* The corrected authorization gate is off-device validated (32/32) and has
+  not been physically qualified; no further physical experiment is authorized
+  by this record.
 
 ## 10. Evidence and privacy
 
@@ -377,9 +480,11 @@ Sanitized evidence is under
 `test/research/mt7621-software-forwarding-optimization/evidence/`:
 `results.csv`, `receive-path-summary.csv`, `ping-under-load.txt`,
 `endpoint-veth-baseline.csv`, `discovery.txt`, `original-values.txt`,
-`rollback-validation.txt`, the `rollback-device/` logs and `SHA256SUMS`.
-Reusable helpers are under the same research directory
-(`measure-vxlan.sh`, `summarize-softnet.py`, and `rollback/`).
+`rollback-validation.txt`, `safety-correction-regression.txt`, the
+`rollback-device/` logs and `SHA256SUMS`. Reusable helpers are under the same
+research directory (`measure-vxlan.sh`, `summarize-softnet.py`, and
+`rollback/`); the off-device authorization regression is
+`test/unit-p8b-auth.sh`.
 
 Raw production state, the full production baseline capture, production
 addresses/prefixes, MACs, BGP peer/ASN identities, keys and packet captures
@@ -391,10 +496,12 @@ modified.
 ## 11. Final local state
 
 * Branch: `research/mt7621-software-forwarding-optimization`; base
-  `origin/main` `46b9fa2`; preparation commit `0bf1e2e`; the final record
-  commit is the branch tip containing this document.
+  `origin/main` `46b9fa2`; preparation commit `0bf1e2e`; physical record
+  commit `b2ec9f9`; the correction/integration commit is the branch tip
+  containing this document.
 * Off-device suite: `bash test/run.sh` — 376 checks (11 build + 64 helper +
   122 firewall + 93 templates + 70 mock + 16 IPv6 qualification evidence), all
-  pass. shellcheck on the new research scripts, `perl -c
-  src/vyatta-vxlan-addr` and `git diff --check` pass.
-* No push, merge, tag or release. The branch is local.
+  pass; `test/unit-p8b-auth.sh` — 36/36; shellcheck, `perl -c
+  src/vyatta-vxlan-addr`, `git diff --check` and evidence `SHA256SUMS` pass.
+* The branch is published and a pull request is open; no merge, tag or release.
+  The PR URL, exact final HEAD and CI results are recorded in the pull request.

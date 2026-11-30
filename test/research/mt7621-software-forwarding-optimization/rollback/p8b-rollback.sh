@@ -5,16 +5,17 @@
 #   --verify   compare every recorded value with the live value; no writes
 #   --restore  write every mutable value back to the snapshot and verify
 #   --status   print the last result, watchdog state and runtime identities
+#   --get      print one live value (type key)
 #
 # Restoration uses only sysfs/procfs. It never enters the EdgeOS configuration
 # system, never calls `commit` or `save`, never reloads a module and never
 # reboots. The snapshot is written by p8b-snapshot.sh before any mutation.
 #
-# The script is installed under /root.dev/p8b-rollback (mode 700). It is
-# independent of the controller SSH connection; the watchdog invokes it when
-# the controller heartbeat is stale or at the mutation hard stop. The absolute
-# deadline is the verified-restoration backstop, not a heartbeat-renewable
-# trigger.
+# Restoration is always permitted, including after the mutation authorization
+# has expired. A successful restore revokes the active experiment generation
+# (status=restored plus the `restored` marker), so the same generation cannot
+# authorize another mutation. The watchdog invokes this script when the
+# controller heartbeat is stale or at the mutation hard stop.
 
 set -u
 umask 077
@@ -42,6 +43,15 @@ log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >>"$LOG"; }
 # shellcheck disable=SC1091
 # shellcheck source=p8b-lib.sh
 . "$DIR/p8b-lib.sh"
+
+[ -r "$DIR/p8b-auth.sh" ] || {
+    log "missing $DIR/p8b-auth.sh"
+    printf 'AUTH_LIB_MISSING\n' >"$RESULT"
+    exit 1
+}
+# shellcheck disable=SC1091
+# shellcheck source=p8b-auth.sh
+. "$DIR/p8b-auth.sh"
 
 [ -r "$SNAP" ] || {
     log "snapshot missing: $SNAP"
@@ -74,8 +84,12 @@ verify_loop() {
 }
 
 verify_core() {
-    local type key expected current rc=0
-    for type in config_sha256 hw_nat offload_hwnat offload_ipsec; do
+    local type key expected current rc=0 types
+    types="config_sha256 hw_nat"
+    if [ "$P8B_TEST_MODE" != "1" ]; then
+        types="$types offload_hwnat offload_ipsec"
+    fi
+    for type in $types; do
         case "$type" in
             config_sha256) key=/config/config.boot ;;
             hw_nat) key=/proc/mt7621/hw_nat ;;
@@ -123,6 +137,18 @@ restore_irq_effective() {
     sleep 1
     cur_eff=$(p8b_current irq_effective "$irq")
     [ "$cur_eff" = "$orig_eff" ]
+}
+
+revoke_generation() {
+    local gen=${P8B_GENERATION:-}
+    [ -n "$gen" ] || gen=$(p8b_auth_kv "$P8B_AUTH_FILE" generation)
+    [ -n "$gen" ] || gen=unknown
+    if ! p8b_auth_revoke "$gen" restore; then
+        log "restore wrote values but authorization revoke failed generation=$gen"
+        return 1
+    fi
+    log "authorization revoked generation=$gen"
+    return 0
 }
 
 do_restore() {
@@ -173,13 +199,18 @@ do_restore() {
 
     config_orig=$(snapshot_value config_sha256 /config/config.boot)
     config_now=$(p8b_current config_sha256 /config/config.boot)
+    if ! revoke_generation; then
+        log "restore attempted but authorization revoke failed"
+        printf 'AUTH_REVOKE_FAILED\n' >"$RESULT"
+        return 1
+    fi
     if [ "$mutable_fail" -ne 0 ] || [ "$verify_rc" -ne 0 ]; then
-        log "restore FAILED"
+        log "restore FAILED; generation revoked"
         printf 'FAIL\n' >"$RESULT"
         return 1
     fi
     if [ "$core_fail" -ne 0 ] || [ "$config_now" != "$config_orig" ]; then
-        log "restore wrote values but core state changed config=$config_now/$config_orig"
+        log "restore wrote values but core state changed config=$config_now/$config_orig; generation revoked"
         printf 'CORE_STATE_CHANGED\n' >"$RESULT"
         return 2
     fi
@@ -188,18 +219,22 @@ do_restore() {
         printf 'OK_PRODUCTION_DRIFT\n' >"$RESULT"
         return 0
     fi
-    log "restore ok; all values verified"
+    log "restore ok; all values verified; generation revoked"
     printf 'OK\n' >"$RESULT"
     return 0
 }
 
 do_status() {
-    local age=missing
+    local age=missing auth=disabled
     [ -f "$DIR/heartbeat" ] && age=$(( $(date +%s) - $(stat -c %Y "$DIR/heartbeat") ))
+    if [ -n "${P8B_GENERATION:-}" ]; then
+        auth=$(p8b_auth_status "$P8B_GENERATION" 2>&1 | head -1)
+    fi
     printf 'result=%s\n' "$(cat "$RESULT" 2>/dev/null || printf unknown)"
     printf 'armed=%s\n' "$([ -f "$DIR/armed" ] && printf yes || printf no)"
     printf 'heartbeat_age_s=%s\n' "$age"
     printf 'watchdog_pid=%s\n' "$(cat "$DIR/watchdog.pid" 2>/dev/null || printf none)"
+    printf 'auth=%s\n' "$auth"
     printf 'config_boot=%s\n' "$(p8b_current config_sha256 /config/config.boot)"
     printf 'hw_nat=%s\n' "$(p8b_current hw_nat /proc/mt7621/hw_nat)"
     printf 'hwnat_loaded=%s\n' "$(p8b_current offload_hwnat module)"

@@ -9,15 +9,18 @@
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh restore
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh status
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh get <type> <key>
-#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh apply <spec-file> <label>
-#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh arm <restore-at-epoch> <deadline-epoch> [stale]
-#   ERX_HOST=ubnt@<router> ./p8b-ctl.sh heartbeat
+#   P8B_GENERATION=<gen> ERX_HOST=... ./p8b-ctl.sh apply <spec-file> <label>
+#   ERX_HOST=... ./p8b-ctl.sh arm <generation> <restore-at-epoch> <deadline-epoch> [stale]
+#   ERX_HOST=... ./p8b-ctl.sh heartbeat <generation>
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh disarm
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh copy-logs <dir>
 #   ERX_HOST=ubnt@<router> ./p8b-ctl.sh uninstall
 #
-# The device scripts live in /root.dev/p8b-rollback (mode 700). They write only
-# sysfs/procfs values from the snapshot; they never call `commit` or `save`.
+# The device scripts live in /root.dev/p8b-rollback (mode 700). Mutations
+# require a generation-bound authorization; `arm` writes it and starts the
+# watchdog, and `apply` requires P8B_GENERATION in the controller environment.
+# `disarm` restores first and refuses to remove the watchdog if restoration
+# fails. The device scripts never call `commit` or `save`.
 
 set -u
 
@@ -45,16 +48,20 @@ install_scripts() {
     local f
     "${SSH[@]}" "$ERX_HOST" "sudo -n mkdir -p $RDIR && sudo -n chmod 700 $RDIR" \
         || die "cannot create $RDIR"
-    for f in p8b-lib.sh p8b-snapshot.sh p8b-rollback.sh p8b-watchdog.sh p8b-apply.sh; do
+    for f in p8b-lib.sh p8b-auth.sh p8b-snapshot.sh p8b-rollback.sh \
+             p8b-watchdog.sh p8b-apply.sh; do
         "${SSH[@]}" "$ERX_HOST" \
             "sudo -n bash -c 'cat > $RDIR/$f && chmod 700 $RDIR/$f'" <"$HERE/$f" \
             || die "cannot install $f"
     done
-    printf '%s\n' "installed $RDIR (p8b-lib, snapshot, rollback, watchdog, apply; mode 700)"
+    printf '%s\n' "installed $RDIR (lib, auth, snapshot, rollback, watchdog, apply; mode 700)"
 }
 
 remote_snapshot() {
     need_host
+    if ssh_run "test -f $RDIR/armed"; then
+        die "snapshot refused: experiment is armed; restore and disarm first"
+    fi
     "${SSH[@]}" "$ERX_HOST" \
         "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-snapshot.sh"
 }
@@ -68,22 +75,37 @@ fetch_snapshot() {
     printf '%s\n' "wrote $out"
 }
 
+remote_env() {
+    local gen=${P8B_GENERATION:-}
+    local envs="P8B_ROLLBACK_DIR=$RDIR"
+    if [ -n "$gen" ]; then
+        envs="$envs P8B_GENERATION=$gen"
+    fi
+    printf '%s' "$envs"
+}
+
 remote_verify() {
     need_host
+    local gen=${P8B_GENERATION:-}
+    [ -z "$gen" ] || safe_token "$gen"
     "${SSH[@]}" "$ERX_HOST" \
-        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-rollback.sh --verify"
+        "sudo -n env $(remote_env) $RDIR/p8b-rollback.sh --verify"
 }
 
 remote_restore() {
     need_host
+    local gen=${P8B_GENERATION:-}
+    [ -z "$gen" ] || safe_token "$gen"
     "${SSH[@]}" "$ERX_HOST" \
-        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-rollback.sh --restore"
+        "sudo -n env $(remote_env) $RDIR/p8b-rollback.sh --restore"
 }
 
 remote_status() {
     need_host
+    local gen=${P8B_GENERATION:-}
+    [ -z "$gen" ] || safe_token "$gen"
     "${SSH[@]}" "$ERX_HOST" \
-        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-rollback.sh --status"
+        "sudo -n env $(remote_env) $RDIR/p8b-rollback.sh --status"
     ssh_run "ps w | grep -v grep | grep p8b-watchdog || true"
 }
 
@@ -98,13 +120,18 @@ remote_get() {
 
 remote_apply() {
     need_host
-    local spec=$1 label=$2 remote=/tmp/p8b-spec.$$
+    local spec=$1 label=$2 remote
+    local gen=${P8B_GENERATION:-}
+    [ -n "$gen" ] || die "P8B_GENERATION is required for a mutation"
+    safe_token "$gen"
     safe_token "$label"
     [ -r "$spec" ] || die "spec file is not readable: $spec"
+    remote=$("${SSH[@]}" "$ERX_HOST" 'sudo -n mktemp /tmp/p8b-spec.XXXXXX' 2>/dev/null)
+    [ -n "$remote" ] || die "cannot allocate a remote spec file"
     "${SSH[@]}" "$ERX_HOST" "sudo -n bash -c 'cat > $remote && chmod 600 $remote'" <"$spec" \
         || die "cannot upload spec"
     "${SSH[@]}" "$ERX_HOST" \
-        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-apply.sh $remote $label"
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR P8B_GENERATION=$gen $RDIR/p8b-apply.sh $remote $label"
     local rc=$?
     "${SSH[@]}" "$ERX_HOST" "sudo -n rm -f $remote" 2>/dev/null || true
     return "$rc"
@@ -112,40 +139,85 @@ remote_apply() {
 
 arm() {
     need_host
-    if ssh_run "test -f $RDIR/armed"; then
-        die "already armed; disarm before arming a second watchdog"
-    fi
-    local restore_at=${1:-} deadline=${2:-} stale=${3:-60} now
+    local gen=${1:-} restore_at=${2:-} deadline=${3:-} stale=${4:-60} now oldpid n
+    safe_token "$gen"
     case "$restore_at" in ''|*[!0-9]*) die "restore-at epoch is required" ;; esac
     case "$deadline" in ''|*[!0-9]*) die "deadline epoch is required" ;; esac
     case "$stale" in ''|*[!0-9]*) die "stale must be numeric" ;; esac
     now=$(date +%s)
     [ "$restore_at" -gt "$now" ] || die "restore-at must be in the future"
     [ "$deadline" -gt "$restore_at" ] || die "deadline must be later than restore-at"
-    "${SSH[@]}" "$ERX_HOST" \
-        "sudo -n bash -c 'touch $RDIR/heartbeat; touch $RDIR/armed; rm -f $RDIR/watchdog.pid; cd $RDIR; P8B_RESTORE_AT=$restore_at P8B_DEADLINE=$deadline P8B_WATCHDOG_STALE=$stale setsid nohup ./p8b-watchdog.sh >> watchdog.log 2>&1 < /dev/null & echo armed'" \
-        || die "arm failed"
-    sleep 1
-    if ! "${SSH[@]}" "$ERX_HOST" "sudo -n test -f $RDIR/watchdog.pid"; then
-        ssh_run "rm -f $RDIR/armed"
-        die "watchdog pid file missing after arm"
+    [ "$stale" -gt 0 ] || die "stale must be positive"
+    if ssh_run "test -f $RDIR/armed"; then
+        die "already armed; restore and disarm before arming a second watchdog"
     fi
-    printf 'armed restore_at=%s deadline=%s stale=%ss\n' "$restore_at" "$deadline" "$stale"
+    if ! ssh_run "test -s $RDIR/original-values.txt"; then
+        die "snapshot missing; run snapshot before arm"
+    fi
+    oldpid=$("${SSH[@]}" "$ERX_HOST" 'sudo -n bash -s' <<EOF
+sed -n 's/^pid=//p' $RDIR/watchdog.state 2>/dev/null | tail -1
+EOF
+)
+    case "$oldpid" in ''|*[!0-9]*) oldpid= ;; esac
+    if [ -n "$oldpid" ]; then
+        if "${SSH[@]}" "$ERX_HOST" "sudo -n kill -0 $oldpid" 2>/dev/null; then
+            die "old watchdog pid $oldpid is still alive"
+        fi
+        ssh_run "rm -f $RDIR/watchdog.state"
+    fi
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-auth.sh init $gen $restore_at $deadline $stale" \
+        || die "authorization init failed"
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-auth.sh mark-armed $gen" \
+        || die "armed marker failed"
+    if ! "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n bash -c 'cd $RDIR; rm -f watchdog.pid; P8B_GENERATION=$gen P8B_RESTORE_AT=$restore_at P8B_DEADLINE=$deadline P8B_WATCHDOG_STALE=$stale setsid nohup ./p8b-watchdog.sh >> watchdog.log 2>&1 < /dev/null & echo armed'"; then
+        ssh_run "rm -f $RDIR/armed"
+        die "arm failed"
+    fi
+    n=0
+    while [ "$n" -lt 5 ]; do
+        ssh_run "test -f $RDIR/watchdog.state" && break
+        sleep 1
+        n=$((n + 1))
+    done
+    if ! ssh_run "test -f $RDIR/watchdog.state"; then
+        ssh_run "rm -f $RDIR/armed"
+        die "watchdog state missing after arm"
+    fi
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-auth.sh heartbeat $gen" \
+        || { ssh_run "rm -f $RDIR/armed"; die "heartbeat failed after arm"; }
+    if ! "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-auth.sh status $gen"; then
+        ssh_run "rm -f $RDIR/armed"
+        die "authorization invalid after arm"
+    fi
+    printf 'armed generation=%s restore_at=%s deadline=%s stale=%ss\n' \
+        "$gen" "$restore_at" "$deadline" "$stale"
 }
 
 heartbeat() {
     need_host
-    ssh_run "touch $RDIR/heartbeat"
+    local gen=${1:-${P8B_GENERATION:-}}
+    [ -n "$gen" ] || die "generation is required"
+    safe_token "$gen"
+    "${SSH[@]}" "$ERX_HOST" \
+        "sudo -n env P8B_ROLLBACK_DIR=$RDIR $RDIR/p8b-auth.sh heartbeat $gen"
 }
 
 disarm() {
     need_host
+    if ! remote_restore; then
+        die "restore failed; refusing to disarm the watchdog"
+    fi
     ssh_run "rm -f $RDIR/armed"
     local n=0
     while [ "$n" -lt 20 ]; do
         if ! ssh_run "test -f $RDIR/watchdog.pid"; then
             ssh_run "rm -f $RDIR/watchdog.pid"
-            printf '%s\n' "disarmed"
+            printf '%s\n' "disarmed; authorization revoked and snapshot restored"
             return 0
         fi
         sleep 1
@@ -160,8 +232,9 @@ copy_logs() {
     local out=${1:-./p8b-evidence}
     mkdir -p "$out"
     local f
-    for f in rollback.log watchdog.log apply.log result verify-all.log \
-             verify-mutable.log original-values.txt; do
+    for f in rollback.log watchdog.log apply.log result apply-result verify-all.log \
+             verify-mutable.log original-values.txt authorization watchdog.state \
+             restored; do
         "${SSH[@]}" "$ERX_HOST" "sudo -n cat $RDIR/$f" >"$out/$f" 2>/dev/null || true
     done
     printf '%s\n' "copied logs to $out"
@@ -169,6 +242,9 @@ copy_logs() {
 
 uninstall() {
     need_host
+    if ssh_run "test -f $RDIR/armed"; then
+        die "refusing to uninstall while armed; restore and disarm first"
+    fi
     ssh_run "rm -rf $RDIR"
     printf '%s\n' "removed $RDIR"
 }
@@ -186,7 +262,7 @@ main() {
         get) remote_get "$@" ;;
         apply) remote_apply "$@" ;;
         arm) arm "$@" ;;
-        heartbeat) heartbeat ;;
+        heartbeat) heartbeat "$@" ;;
         disarm) disarm ;;
         copy-logs) copy_logs "$@" ;;
         uninstall) uninstall ;;

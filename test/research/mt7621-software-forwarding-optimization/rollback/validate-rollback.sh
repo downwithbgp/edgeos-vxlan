@@ -28,6 +28,8 @@ REPORT=$OUTDIR/rollback-validation.txt
 PASS=0
 FAIL=0
 INITIAL_HASH=
+GEN_SEQ=0
+GEN=
 
 # shellcheck disable=SC1091
 # shellcheck source=p8b-ctl.sh
@@ -40,6 +42,15 @@ record() { printf '%s\n' "$*" | tee -a "$REPORT"; }
 ok() { PASS=$((PASS + 1)); record "PASS  $*"; }
 bad() { FAIL=$((FAIL + 1)); record "FAIL  $*"; }
 info() { record "INFO  $*"; }
+new_gen() {
+    GEN_SEQ=$((GEN_SEQ + 1))
+    GEN="phase8b-validate-$GEN_SEQ-$$"
+    export P8B_GENERATION="$GEN"
+}
+arm_guard() {
+    new_gen
+    arm "$GEN" "$GUARD_RESTORE" "$GUARD_DEADLINE" 90
+}
 
 remote_result() {
     ssh -o BatchMode=yes -o ConnectTimeout=8 -o LogLevel=ERROR "$ERX_HOST" \
@@ -134,7 +145,8 @@ disarm >/dev/null 2>&1 || true
 GUARD_NOW=$(date +%s)
 GUARD_RESTORE=$(( GUARD_NOW + 840 ))
 GUARD_DEADLINE=$(( GUARD_NOW + 900 ))
-if arm "$GUARD_RESTORE" "$GUARD_DEADLINE" 90 >/dev/null 2>&1; then
+new_gen
+if arm "$GEN" "$GUARD_RESTORE" "$GUARD_DEADLINE" 90 >/dev/null 2>&1; then
     ok "guard watchdog armed (stale=90s, restore_at=$GUARD_RESTORE deadline=$GUARD_DEADLINE)"
 else
     bad "guard watchdog arm failed"
@@ -164,6 +176,11 @@ fi
 [ "$(get_value sysctl net.core.netdev_max_backlog)" = "$ORIG_BACKLOG" ] \
     && ok "net.core.netdev_max_backlog restored to $ORIG_BACKLOG" \
     || bad "net.core.netdev_max_backlog not restored"
+disarm >/dev/null 2>&1 || true
+if ! arm_guard >/dev/null 2>&1; then
+    bad "guard arm failed before the RPS test"
+    exit 1
+fi
 
 record ""
 record "== 4. RPS restore =="
@@ -192,6 +209,11 @@ fi
     && [ "$(get_value rps switch0)" = "$ORIG_SW_RPS" ] \
     && ok "itf0 and switch0 RPS masks restored exactly" \
     || bad "RPS masks not restored exactly"
+disarm >/dev/null 2>&1 || true
+if ! arm_guard >/dev/null 2>&1; then
+    bad "guard arm failed before the partial-failure test"
+    exit 1
+fi
 
 record ""
 record "== 5. partial-failure handling =="
@@ -214,6 +236,11 @@ if printf '%s\n' "$APPLY_LOG" | grep -q 'apply rejected: type=sysctl key=net.cor
 else
     bad "partial-failure apply.log does not record the rejected key"
 fi
+disarm >/dev/null 2>&1 || true
+if ! arm_guard >/dev/null 2>&1; then
+    bad "guard arm failed before the IRQ test"
+    exit 1
+fi
 
 record ""
 record "== 6. Ethernet IRQ affinity support (conditional) =="
@@ -235,7 +262,12 @@ if apply_one irq_smp 18 2 irq-test >/dev/null 2>&1; then
         info "IRQ18 smp_affinity did not read back as requested"
     fi
 else
-    info "IRQ18 smp_affinity write rejected by the vendor kernel"
+    irq_apply_rc=$?
+    if [ "$irq_apply_rc" -eq 3 ]; then
+        info "IRQ18 write not attempted: authorization invalid (apply rc=$irq_apply_rc)"
+    else
+        info "IRQ18 smp_affinity write rejected by the vendor kernel (apply rc=$irq_apply_rc)"
+    fi
 fi
 heartbeat >/dev/null 2>&1 || true
 remote_restore >/dev/null 2>&1 || true
@@ -253,6 +285,7 @@ else
     IRQ_SUPPORTED=0
 fi
 record "IRQ18_MIGRATION_SUPPORTED=$IRQ_SUPPORTED"
+disarm >/dev/null 2>&1 || true
 
 record ""
 record "== 7. stale-heartbeat watchdog =="
@@ -262,7 +295,8 @@ STALE_NOW=$(date +%s)
 STALE_RESTORE=$(( STALE_NOW + 120 ))
 STALE_DEADLINE=$(( STALE_NOW + 180 ))
 STALE_LOG_START=$(remote_watchdog_log | wc -l)
-if arm "$STALE_RESTORE" "$STALE_DEADLINE" 15 >/dev/null 2>&1; then
+new_gen
+if arm "$GEN" "$STALE_RESTORE" "$STALE_DEADLINE" 15 >/dev/null 2>&1; then
     ok "watchdog armed for the stale-heartbeat test (stale=15s)"
 else
     bad "watchdog arm failed for the stale-heartbeat test"
@@ -286,10 +320,11 @@ record ""
 record "== 8. mutation-hard-stop watchdog =="
 ssh_run "rm -f $RDIR/result" >/dev/null 2>&1 || true
 DEADLINE_NOW=$(date +%s)
-DEADLINE_RESTORE=$(( DEADLINE_NOW + 15 ))
-DEADLINE_DEADLINE=$(( DEADLINE_NOW + 35 ))
+DEADLINE_RESTORE=$(( DEADLINE_NOW + 60 ))
+DEADLINE_DEADLINE=$(( DEADLINE_NOW + 90 ))
 HARD_LOG_START=$(remote_watchdog_log | wc -l)
-if arm "$DEADLINE_RESTORE" "$DEADLINE_DEADLINE" 300 >/dev/null 2>&1; then
+new_gen
+if arm "$GEN" "$DEADLINE_RESTORE" "$DEADLINE_DEADLINE" 300 >/dev/null 2>&1; then
     ok "watchdog armed for the mutation-hard-stop test (restore_at=$DEADLINE_RESTORE deadline=$DEADLINE_DEADLINE)"
 else
     bad "watchdog arm failed for the mutation-hard-stop test"

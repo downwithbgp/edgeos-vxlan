@@ -9,14 +9,16 @@
 # while retrying and logged if it passes. The heartbeat cannot extend either
 # P8B_RESTORE_AT or P8B_DEADLINE.
 #
+# The watchdog writes a generation-bound `watchdog.state` before it starts
+# protecting the experiment. If the authorization is missing, stale, revoked or
+# mismatched, it exits without pretending to provide independent protection.
+#
 # Environment:
+#   P8B_GENERATION          experiment generation (required)
 #   P8B_RESTORE_AT          mutation hard stop; restoration starts here (required)
 #   P8B_DEADLINE            absolute restoration deadline (required; backstop)
 #   P8B_WATCHDOG_STALE      heartbeat age in seconds before rollback (default 60)
 #   P8B_WATCHDOG_INTERVAL   polling interval in seconds (default 5)
-#
-# The heartbeat only prevents a stale-controller restore. It cannot move
-# P8B_RESTORE_AT or P8B_DEADLINE; those are fixed at arm time.
 
 set -u
 umask 077
@@ -26,6 +28,7 @@ LOG=$DIR/watchdog.log
 PIDFILE=$DIR/watchdog.pid
 HEARTBEAT=$DIR/heartbeat
 ARMED=$DIR/armed
+GEN=${P8B_GENERATION:-}
 STALE=${P8B_WATCHDOG_STALE:-60}
 RESTORE_AT=${P8B_RESTORE_AT:-0}
 DEADLINE=${P8B_DEADLINE:-0}
@@ -36,6 +39,20 @@ chmod 700 "$DIR" 2>/dev/null || true
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >>"$LOG"; }
 
+[ -r "$DIR/p8b-auth.sh" ] || {
+    log "missing $DIR/p8b-auth.sh; refusing to run"
+    exit 2
+}
+# shellcheck disable=SC1091
+# shellcheck source=p8b-auth.sh
+. "$DIR/p8b-auth.sh"
+
+case "$GEN" in
+    ''|*[!A-Za-z0-9_.:-]*)
+        log "invalid or missing P8B_GENERATION=$GEN; refusing to run"
+        exit 2
+        ;;
+esac
 case "$RESTORE_AT" in
     ''|*[!0-9]*)
         log "invalid or missing P8B_RESTORE_AT=$RESTORE_AT; refusing to run"
@@ -70,13 +87,18 @@ case "$INTERVAL" in
 esac
 
 printf '%s\n' "$$" >"$PIDFILE"
-log "watchdog start pid=$$ stale=${STALE}s restore_at=${RESTORE_AT} deadline=${DEADLINE} interval=${INTERVAL}s"
+if ! p8b_auth_watchdog_start "$GEN" "$RESTORE_AT" "$DEADLINE" "$STALE"; then
+    log "authorization invalid generation=$GEN; refusing to pretend to protect"
+    rm -f "$PIDFILE"
+    exit 2
+fi
+log "watchdog start pid=$$ generation=$GEN stale=${STALE}s restore_at=${RESTORE_AT} deadline=${DEADLINE} interval=${INTERVAL}s"
 
 restore_and_exit() {
     local reason=$1 deadline_logged=0 now
     log "$reason; invoking rollback"
     while [ -f "$ARMED" ]; do
-        if "$DIR/p8b-rollback.sh" --restore; then
+        if P8B_GENERATION="$GEN" "$DIR/p8b-rollback.sh" --restore; then
             rm -f "$ARMED"
             log "rollback ok"
             break
@@ -114,5 +136,6 @@ while [ -f "$ARMED" ]; do
     sleep "$INTERVAL"
 done
 
+p8b_auth_watchdog_stop "$$"
 log "watchdog exit"
 rm -f "$PIDFILE"

@@ -17,6 +17,7 @@ cleanup) completed well before the deadline.
 | `discovery.txt` | Sanitized read-only discovery: CPU/IRQ topology, RPS/RFS/XPS, net.core controls, queue/ring support, production identities and endpoint calibration. |
 | `original-values.txt` | Device-local snapshot of every mutable runtime value and the production verification identities, taken at 12:06:39 UTC before any mutation. |
 | `rollback-validation.txt` | Compressed manual validation summary from the 60-minute window, including the partial-failure check and the observed completion after the foreground call returned. The reusable, re-runnable validator is `../rollback/validate-rollback.sh`; the SSH target is omitted from the committed summary. |
+| `safety-correction-regression.txt` | Off-device authorization regression output: 36 passed, 0 failed, using a temporary fake root/state and the actual device scripts. No router access; off-device validation, not physical target qualification. |
 | `rollback-device/` | Device-local `rollback.log`, `watchdog.log`, `apply.log`, `result`, `verify-all.log`, `verify-mutable.log`, `original-values.txt`, copied before the tooling was removed. |
 
 ## Privacy boundary
