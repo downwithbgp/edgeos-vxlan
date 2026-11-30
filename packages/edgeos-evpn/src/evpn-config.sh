@@ -44,7 +44,7 @@ evpn_config_reset() {
 
 evpn_config_instance_count() {
     local list count
-    list=$(evpn_cfg_values protocols evpn) || return 1
+    list=$(evpn_cfg_values protocols evpn) || return $?
     count=$(printf '%s\n' "$list" | awk 'NF { n++ } END { print n + 0 }')
     printf '%s\n' "$count"
 }
@@ -80,7 +80,7 @@ evpn_config_validate_text() {
 }
 
 evpn_config_read() {
-    local instance=$1 value list item n vni br mtu imports exports
+    local instance=$1 value list item n raw vni br mtu imports exports
     evpn_config_reset
     if ! evpn_cfg_exists protocols evpn "$instance"; then
         return 1
@@ -142,12 +142,13 @@ evpn_config_read() {
         VNI_BRIDGE["$vni"]=$(evpn_cfg_optional protocols evpn "$instance" vni "$vni" tenant bridge)
     done <<<"$list"
 
-    if evpn_config_instance_count >/dev/null; then
-        local count
-        count=$(evpn_config_instance_count)
-        if [ "$count" -ne 1 ]; then
-            evpn_config_error "v1 supports exactly one protocols evpn instance (found $count)"
-        fi
+    local count rc=0
+    count=$(evpn_config_instance_count) || rc=$?
+    if [ "$rc" -eq 2 ]; then
+        evpn_die "configuration API failure reading protocols evpn"
+    fi
+    if [ "$rc" -eq 0 ] && [ "$count" -ne 1 ]; then
+        evpn_config_error "v1 supports exactly one protocols evpn instance (found $count)"
     fi
 
     if [ "$DESIRED_DISABLED" = 1 ]; then
@@ -180,7 +181,7 @@ evpn_config_read() {
         }
         DESIRED_VTEP_ADDR=$EVPN_PREFIX_ADDR
         DESIRED_VTEP_LEN=$EVPN_PREFIX_LEN
-        if [ "$DESIRED_VTEP_LEN" -eq 128 ]; then
+        if [ -n "$DESIRED_VTEP_LEN" ] && [ "$DESIRED_VTEP_LEN" -eq 128 ]; then
             evpn_config_error "vtep local-address /128 requires an on-link route, which v1 does not configure"
         fi
     else
@@ -209,10 +210,11 @@ evpn_config_read() {
     fi
     local -A seen_neighbors=()
     for n in "${NEIGHBORS[@]}"; do
-        if value=$(evpn_validate_neighbor "$n" 2>/dev/null); then
+        raw=$n
+        if value=$(evpn_validate_neighbor "$raw" 2>/dev/null); then
             n=$value
         else
-            evpn_config_error "bgp neighbor '$n' must be a global IPv6 address"
+            evpn_config_error "bgp neighbor '$raw' must be a global IPv6 address"
             continue
         fi
         if [ -n "${seen_neighbors[$n]:-}" ]; then
@@ -223,7 +225,7 @@ evpn_config_read() {
         if [ -n "$DESIRED_VTEP_ADDR" ] && [ "$n" = "$DESIRED_VTEP_ADDR" ]; then
             evpn_config_error "bgp neighbor $n is the local VTEP address"
         fi
-        if ! evpn_valid_asn "${NEIGHBOR_REMOTE_AS[$n]:-}"; then
+        if ! evpn_valid_asn "${NEIGHBOR_REMOTE_AS[$raw]:-}"; then
             evpn_config_error "bgp neighbor $n remote-as must be 1-4294967294"
         fi
     done

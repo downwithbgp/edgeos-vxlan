@@ -1,4 +1,5 @@
-src/evpn-common.sh opt/edgeos-evpn/lib/
+src/evpn-common.sh opt/edgeos-evpn/libexec/
+src/evpn-config.sh opt/edgeos-evpn/libexec/
 src/evpn-addr opt/edgeos-evpn/libexec/
 src/evpn-reconcile opt/edgeos-evpn/libexec/
 src/evpn-watchdog opt/edgeos-evpn/libexec/

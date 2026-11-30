@@ -4,7 +4,7 @@ type: txt
 help: EVPN instance
 val_help: <evpnN>; EVPN instance name
 
-syntax:expression: pattern $VAR(@) "^evpn[0-9]+$" \
+syntax:expression: pattern $VAR(@) "^evpn[0-9]{1,9}$" \
     ; "EVPN instance must be named evpnN"
 
 commit:expression: $VAR(./vtep/underlay-interface/) != "" \

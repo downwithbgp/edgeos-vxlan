@@ -40,6 +40,8 @@ expect_ok "package declares the stock EdgeOS config dependency" \
 
 contents=$(dpkg-deb -c "$DEB")
 for path in \
+    opt/edgeos-evpn/libexec/evpn-common.sh \
+    opt/edgeos-evpn/libexec/evpn-config.sh \
     opt/edgeos-evpn/libexec/evpn-reconcile \
     opt/edgeos-evpn/libexec/evpn-instance-run \
     opt/edgeos-evpn/libexec/evpn-guard \

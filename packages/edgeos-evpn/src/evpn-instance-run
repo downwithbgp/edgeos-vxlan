@@ -37,6 +37,7 @@ BGPD_PID=
 STOPPING=0
 BGPD_RELOAD=0
 REFRESH=0
+SUPERVISOR_FAILED=0
 RESTART_COUNT=0
 WINDOW_START=$(date +%s)
 
@@ -163,7 +164,11 @@ generation=$EVPN_GENERATION
 }
 
 write_ready() {
-    local observed=vnis peers established supervisor_start
+    local observed=vnis peers established supervisor_start generation
+    generation=$(tr -d '\n' <"$EVPN_GENERATION_FILE" 2>/dev/null || true)
+    if [ -n "$generation" ]; then
+        EVPN_GENERATION=$generation
+    fi
     supervisor_start=$(evpn_proc_identity $$ 2>/dev/null || true)
     read -r peers established < <(bgp_counts | awk '
         { for (i = 1; i <= NF; i++) { split($i, a, "="); v[a[1]] = a[2] } }
@@ -227,7 +232,7 @@ bgpd_config_check() {
         return 0
     fi
     case "$out" in
-        *bgp_keepalives_off* | *assertion* | *Aborted* | *aborting*)
+        *bgp_keepalives_off*)
             reduced=$(mktemp "${TMPDIR:-/tmp}/evpn-bgpd-check.XXXXXX")
             grep -vE '^[[:space:]]*neighbor [0-9A-Fa-f:]+ (activate|route-reflector-client)$' \
                 "$cfg" >"$reduced"
@@ -363,13 +368,13 @@ while [ "$STOPPING" = 0 ]; do
     fi
     if [ "$BGPD_RELOAD" = 1 ]; then
         BGPD_RELOAD=0
-        reload_bgpd || { diag "bgpd reload failed"; STOPPING=1; break; }
+        reload_bgpd || { diag "bgpd reload failed"; SUPERVISOR_FAILED=1; STOPPING=1; break; }
         continue
     fi
     if [ "$REFRESH" = 1 ]; then
         REFRESH=0
         EVPN_GENERATION=$(tr -d '\n' <"$EVPN_GENERATION_FILE" 2>/dev/null)
-        wait_full_readiness || { diag "readiness refresh failed"; STOPPING=1; break; }
+        wait_full_readiness || { diag "readiness refresh failed"; SUPERVISOR_FAILED=1; STOPPING=1; break; }
         write_ready
         continue
     fi
@@ -386,6 +391,7 @@ while [ "$STOPPING" = 0 ]; do
         continue
     fi
     if ! restart_daemon "$dead"; then
+        SUPERVISOR_FAILED=1
         STOPPING=1
         break
     fi
@@ -393,5 +399,10 @@ done
 
 if [ "$STOPPING" = 1 ]; then
     stop_all
+    if [ "$SUPERVISOR_FAILED" = 1 ]; then
+        evpn_kv_set "$EVPN_STATE_FILE" observed failed 0640 2>/dev/null || true
+        evpn_kv_set "$EVPN_STATE_FILE" failure "supervisor stopped after a daemon/readiness failure" 0640 2>/dev/null || true
+        exit 1
+    fi
     exit 0
 fi

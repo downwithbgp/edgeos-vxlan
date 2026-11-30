@@ -619,7 +619,7 @@ evpn_frr_validate() {
     # the generated file, and let the supervised start be the final activation
     # gate.  Any other parse failure remains fatal.
     case "$out" in
-        *bgp_keepalives_off* | *assertion* | *Aborted* | *aborting*)
+        *bgp_keepalives_off*)
             reduced=$(mktemp "${TMPDIR:-/tmp}/evpn-bgpd-check.XXXXXX")
             grep -vE '^[[:space:]]*neighbor [0-9A-Fa-f:]+ (activate|route-reflector-client)$' \
                 "$EVPN_FRR_DIR/bgpd.conf.tmp" >"$reduced"
@@ -786,7 +786,7 @@ evpn_desired_load_file() {
 }
 
 evpn_desired_validate_loaded() {
-    local vni br bridge_mtu n
+    local vni br bridge_mtu n item
     CONFIG_ERRORS=()
     [ "$DESIRED_DISABLED" = 1 ] && evpn_config_error "last-good instance is disabled"
     evpn_valid_asn "$DESIRED_LOCAL_AS" || evpn_config_error "last-good local-as is invalid"
@@ -816,8 +816,16 @@ evpn_desired_validate_loaded() {
             evpn_config_error "last-good VNI $vni RD is invalid"
         [ -n "${VNI_RT_IMPORT[$vni]:-}" ] ||
             evpn_config_error "last-good VNI $vni has no import RT"
+        for item in ${VNI_RT_IMPORT[$vni]:-}; do
+            evpn_valid_rd_rt "$item" ||
+                evpn_config_error "last-good VNI $vni import RT '$item' is invalid"
+        done
         [ -n "${VNI_RT_EXPORT[$vni]:-}" ] ||
             evpn_config_error "last-good VNI $vni has no export RT"
+        for item in ${VNI_RT_EXPORT[$vni]:-}; do
+            evpn_valid_rd_rt "$item" ||
+                evpn_config_error "last-good VNI $vni export RT '$item' is invalid"
+        done
         br=${VNI_BRIDGE[$vni]:-}
         evpn_valid_bridge "$br" || evpn_config_error "last-good VNI $vni bridge is invalid"
         evpn_cfg_exists interfaces bridge "$br" ||

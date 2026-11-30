@@ -7,10 +7,10 @@
 
 set -u
 
-SELF_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-$SELF_DIR}
+EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-/opt/edgeos-evpn/libexec}
+EVPN_SBIN_DIR=${EVPN_SBIN_DIR:-/opt/edgeos-evpn/sbin}
 # shellcheck source=evpn-common.sh
-. "$SELF_DIR/evpn-common.sh"
+. "$EVPN_LIBEXEC_DIR/evpn-common.sh"
 
 mode=${1:-status}
 shift || true
@@ -71,7 +71,7 @@ show_state() {
 query() {
     local mode=$1
     shift
-    "$EVPN_LIBEXEC_DIR/evpn-vtysh" "$mode" "$@"
+    "$EVPN_SBIN_DIR/evpn-vtysh" "$mode" "$@"
 }
 
 case "$mode" in

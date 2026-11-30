@@ -16,7 +16,7 @@ expect_ok "instance template has the single end hook" grep -qx \
     'end: /opt/edgeos-evpn/libexec/evpn-reconcile end "$COMMIT_ACTION" "$VAR(@)"' "$TPL/node.def"
 expect_ok "no child template declares another end hook" bash -c \
     "! grep -R -l '^end:' '$TPL/node.tag' 2>/dev/null"
-expect_ok "instance tag is constrained to evpnN" grep -q 'pattern \$VAR(@) "\^evpn\[0-9\]+\$"' "$TPL/node.def"
+expect_ok "instance tag is constrained to evpnN" grep -q 'pattern \$VAR(@) "\^evpn\[0-9\]{1,9}\$"' "$TPL/node.def"
 
 for node in \
     node.tag/vtep/underlay-interface \
@@ -59,6 +59,7 @@ expect_ok "instance unit pins the target profile" grep -q \
     'er-x-edgeos3.0.1-4.14.54-UBNT-mipsel' "$PKG/units/edgeos-evpn@.service"
 expect_ok "instance unit does not use NetworkNamespacePath" bash -c \
     "! grep -q NetworkNamespacePath '$PKG/units/edgeos-evpn@.service'"
+expect_ok "watchdog spawn closes the inherited instance lock" grep -q '9>&-' "$PKG/src/evpn-common.sh"
 expect_ok "guard unit is PartOf the instance" grep -q \
     'PartOf=edgeos-evpn@%i.service' "$PKG/units/edgeos-evpn-guard@.service"
 expect_ok "all packaged scripts are executable" bash -c \

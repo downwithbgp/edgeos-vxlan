@@ -577,12 +577,12 @@ evpn_watchdog_start() {
         setsid "$EVPN_LIBEXEC_DIR/evpn-watchdog" \
             --instance "$EVPN_INSTANCE" --operation "$op" --generation "$generation" \
             --deadline "$deadline" --hard-stop "$hard_stop" \
-            >/dev/null 2>&1 </dev/null &
+            >/dev/null 2>&1 </dev/null 9>&- &
     else
         setsid sudo -n -- "$EVPN_LIBEXEC_DIR/evpn-watchdog" \
             --instance "$EVPN_INSTANCE" --operation "$op" --generation "$generation" \
             --deadline "$deadline" --hard-stop "$hard_stop" \
-            >/dev/null 2>&1 </dev/null &
+            >/dev/null 2>&1 </dev/null 9>&- &
     fi
     for i in $(seq 1 50); do
         if [ -r "$EVPN_WATCHDOG_FILE" ]; then

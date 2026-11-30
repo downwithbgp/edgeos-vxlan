@@ -148,6 +148,7 @@ evpn_test_env() {
     export EVPN_IP="$dir/ip"
     export EVPN_ADDR="$EVPN_TEST_SRC/evpn-addr"
     export EVPN_LIBEXEC_DIR="$EVPN_TEST_SRC"
+    export EVPN_SBIN_DIR="$EVPN_TEST_SRC"
     export EVPN_STATE_ROOT="$dir/state"
     export EVPN_NETNS_DIR="$dir/netns"
     export EVPN_RUNTIME_CURRENT="$dir/runtime/current"
