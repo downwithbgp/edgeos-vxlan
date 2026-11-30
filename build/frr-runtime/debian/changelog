@@ -1,0 +1,18 @@
+edgeos-frr-runtime (10.7.1+edgeos3.0.1.e50-1) unstable; urgency=medium
+
+  * Initial private FRRouting 10.7.1 runtime package for EdgeOS 3.0.1 on
+    the EdgeRouter X (ER-e50).
+  * Payload: mgmtd, zebra, bgpd, staticd, vtysh, libfrr, libmgmt_be_nb,
+    libyang, json-c, PCRE2, readline, ncurses/tinfo and the FRR YANG
+    modules under /usr/lib/edgeos-frr/10.7.1.
+  * Includes the two retained MGMTd send-side alignment patches:
+    0001-lib-mgmt_msg-avoid-unaligned-send-side-header-store.patch and
+    0002-tests-lib-add-mgmt_msg-send-path-serialization-test.patch.
+  * Installs no service unit, starts no daemon, creates no network
+    namespace and does not touch EdgeOS configuration or stock routing
+    paths.
+  * Provides a static runtime-consumer contract and a shared lifecycle lock
+    that refuses package upgrade or removal while a consumer instance is
+    active.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Mon, 30 Nov 2026 00:00:00 +0000

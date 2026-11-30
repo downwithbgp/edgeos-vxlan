@@ -1,0 +1,10 @@
+case "${1:-}" in
+    remove|abort-install|abort-upgrade|disappear)
+        frr_lifecycle_end "$1"
+        ;;
+    purge)
+        frr_lifecycle_purge "$1"
+        ;;
+esac
+
+exit 0

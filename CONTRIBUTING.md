@@ -44,13 +44,13 @@ Off-device suite (no root, no network, no real `/sys`):
 bash test/run.sh
 ```
 
-Expected current result: **376 checks** — 11 build + 64 helper + 122 firewall + 93 templates +
-70 mock + 16 qualification-evidence contract — all passing.
+Expected current result: **447 checks** — 11 build + 64 helper + 122 firewall + 93 templates +
+70 mock + 16 qualification-evidence contract + 71 FRR runtime contract — all passing.
 
 Static validation:
 
 ```bash
-shellcheck install.sh scripts/*.sh test/*.sh test/lib/*.sh \
+shellcheck install.sh scripts/*.sh build/frr-runtime/*.sh test/*.sh test/lib/*.sh \
   debian/*.preinst debian/*.postinst debian/*.prerm debian/*.postrm \
   src/vyatta-vxlan src/vyatta-vxlan-bridge src/vyatta-vxlan-firewall
 perl -c src/vyatta-vxlan-addr

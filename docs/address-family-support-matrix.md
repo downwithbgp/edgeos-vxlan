@@ -12,7 +12,7 @@ what has actually been exercised.
 |---|---|---|
 | **I** | Implementation | Code, templates, or configuration grammar supports the combination. |
 | **L** | Inferred from Linux VXLAN | Expected from the Linux VXLAN dataplane where no direct hardware dataplane result exists. It is not a substitute for **H**; use it only with the corresponding note. |
-| **A** | Automated off-device | Unit, template, or mocked-reconciler tests in `test/` (376 checks on the current suite: 11 build + 64 helper + 122 firewall + 93 templates + 70 mock + 16 qualification-evidence contract). |
+| **A** | Automated off-device | Unit, template, or mocked-reconciler tests in `test/` (447 checks on the current suite: 11 build + 64 helper + 122 firewall + 93 templates + 70 mock + 16 qualification-evidence contract + 71 FRR runtime contract). |
 | **S** | Simulated EdgeOS | The vendor EdgeOS 3.0.1 configuration engine under qemu, or the documented emulated-engine scenarios. Not hardware. |
 | **N** | Linux network namespace | General-Linux dataplane semantics in `test/integration-netns.sh`. Not EdgeOS. |
 | **N6** | Isolated IPv6-only Linux network namespace | The Level B topology in `test/ipv6-only-netns.sh`: no usable external IPv4 connectivity in the workload namespaces. General Linux, not EdgeOS. |
@@ -154,9 +154,9 @@ namespaces is Level B, not Level D.
 | `test/unit-release-ipv6-gate.sh` | 28 | Release-candidate and promotion gates: build identity, retained evidence, workflow provenance, artifact replacement, evidence substitution, permitted exceptions |
 | `test/integration-netns.sh` | separate | General-Linux dual-stack IPv4 and IPv6 VXLAN dataplanes, firewall directions, NDP, multiple interfaces, recreation under traffic; root/CAP_NET_ADMIN required |
 | `test/ipv6-only-netns.sh` | separate | Level B isolated IPv6-only topology: routed underlay, two VTEPs, host-to-host ICMPv6/TCP/UDP, NDP, MTU, recreation, bridge feasibility, isolation assertions and negative controls; optional candidate-package mode (N6-R-P); root/CAP_NET_ADMIN required |
-| CI workflow | — | Runs the 376-check suite, ShellCheck, package build, release validation, the dual-stack namespace test, and the IPv6-only qualification job |
+| CI workflow | — | Runs the 447-check suite, ShellCheck, package build, release validation, the dual-stack namespace test, and the IPv6-only qualification job |
 
-The 376-check suite is the current off-device baseline. It is not a hardware substitute. Both
+The 447-check suite is the current off-device baseline. It is not a hardware substitute. Both
 namespace suites are general-Linux evidence and are labelled as such; neither is EdgeOS
 validation. The N6 suite is additionally labelled N6/N6-R, not H.
 

@@ -1,0 +1,12 @@
+case "${1:-}" in
+    remove|deconfigure|upgrade)
+        frr_lifecycle_begin "$1" "${2:-}"
+        ;;
+    failed-upgrade)
+        # Keep any marker created by the failed new preinst.  The next
+        # lifecycle operation replaces a stale marker; consumers stay blocked
+        # until the package state is repaired.
+        ;;
+esac
+
+exit 0

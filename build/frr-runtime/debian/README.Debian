@@ -1,0 +1,85 @@
+edgeos-frr-runtime for EdgeOS 3.0.1 on the EdgeRouter X
+========================================================
+
+This package installs a private, versioned FRRouting 10.7.1 runtime:
+
+  /usr/lib/edgeos-frr/10.7.1/bin/{mgmtd,zebra,bgpd,staticd,vtysh}
+  /usr/lib/edgeos-frr/10.7.1/bin/edgeos-frr-runtime-hold
+  /usr/lib/edgeos-frr/10.7.1/lib/...
+  /usr/lib/edgeos-frr/10.7.1/share/yang/...
+  /usr/lib/edgeos-frr/10.7.1/share/licenses/...
+  /usr/lib/edgeos-frr/current -> 10.7.1
+
+It deliberately does not install or replace /usr/lib/frr, /usr/bin/vtysh,
+/etc/frr, /var/run/frr, any EdgeOS routing daemon, any system library, any
+service unit or any configuration.  Installing the package alone changes
+only the filesystem; it starts no daemon, creates no network namespace and
+opens no socket.
+
+Consumer contract
+-----------------
+
+The static contract is
+/usr/lib/edgeos-frr/10.7.1/share/edgeos-frr-runtime.manifest.  It is a
+key=value file and must be parsed as data; do not source it.  A consumer
+must:
+
+  * resolve /usr/lib/edgeos-frr/current and verify runtime-format=1 and the
+    expected package version or target profile;
+  * use only the paths listed in the manifest;
+  * give each instance its own FRR pathspace (`-N <instance>`); the runtime
+    state lives under /run/edgeos-frr/frr/<instance>/;
+  * generate configuration under its own /run directory and pass explicit
+    config files; the runtime prefix is read-only;
+  * hold the consumer lifecycle lock through
+    edgeos-frr-runtime-hold while any daemon of the instance is active.
+
+Minimal example:
+
+  /usr/lib/edgeos-frr/current/bin/edgeos-frr-runtime-hold \
+      --instance evpn0 \
+      --expect-version 10.7.1+edgeos3.0.1.e50-1 \
+      -- /opt/edgeos-evpn/libexec/evpn-instance-run
+
+The helper exports EDGEOS_FRR_RUNTIME_PREFIX, EDGEOS_FRR_BIN_DIR,
+EDGEOS_FRR_LIB_DIR, EDGEOS_FRR_YANG_DIR, EDGEOS_FRR_CONFIG_DIR,
+EDGEOS_FRR_INSTANCE, EDGEOS_FRR_RUN_DIR, EDGEOS_FRR_LIBSTATE_DIR and
+EDGEOS_FRR_MANIFEST.  Binaries carry a private RUNPATH; do not construct
+LD_LIBRARY_PATH by hand.
+
+Lifecycle guard
+---------------
+
+A consumer holds a shared lock on /run/edgeos-frr/.lifecycle.lock for the
+lifetime of its instance.  Package preinst/prerm take the exclusive lock and
+leave /run/edgeos-frr/.lifecycle.package present for the whole package
+transaction.  Consumer activation refuses to start while the marker exists,
+and package upgrade/removal is refused while a consumer holds the lock.
+v1 explicitly refuses an active-runtime upgrade or removal; it does not
+implement live daemon replacement.
+
+If a package operation is interrupted, the marker can remain.  A consumer
+then refuses to start.  After establishing that no package operation or
+consumer is running, an operator may clear a stale marker with:
+
+  /usr/lib/edgeos-frr/current/bin/edgeos-frr-runtime-hold --recover
+
+Recovery itself takes the exclusive lock and verifies that the marker's
+owner PID is gone.  It is not automatic.
+
+Privileges
+----------
+
+The qualified baseline runs the daemons as root inside the consumer's
+network namespace.  A dedicated `frr` user/capability variant was evaluated
+off-device but is not qualified on the ER-X.  The network namespace is a
+forwarding-state ownership boundary, not a process or filesystem sandbox.
+
+Support boundary
+----------------
+
+Target: EdgeRouter X (ER-e50), EdgeOS 3.0.1 build 5862409, MIPS32r2 o32
+FPXX, glibc 2.24.  The package is mipsel-only.  Physical installation,
+hardware forwarding, boot behavior and the production privilege model are
+IX-D qualification gates.  See docs/architecture/frr-runtime-implementation.md
+in the source repository for the full evidence record.

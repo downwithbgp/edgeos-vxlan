@@ -1,0 +1,21 @@
+case "${1:-}" in
+    install|upgrade)
+        # The runtime is built and qualified for one fixed firmware image.
+        # This is a userspace package; it does not load kernel modules and
+        # therefore does not check the running kernel.
+        version=$(cat /etc/version 2>/dev/null || true)
+        case "$version" in
+            EdgeRouter.ER-e50.v3.0.1.5862409.*)
+                ;;
+            *)
+                printf 'ERROR: Unsupported EdgeOS firmware.\n' >&2
+                printf 'Detected: %s\n' "${version:-unknown}" >&2
+                printf 'Supported: EdgeRouter ER-e50, EdgeOS v3.0.1 build 5862409\n' >&2
+                exit 1
+                ;;
+        esac
+        frr_lifecycle_begin "$1" "${2:-}"
+        ;;
+esac
+
+exit 0

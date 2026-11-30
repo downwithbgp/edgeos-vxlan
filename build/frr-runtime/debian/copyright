@@ -1,0 +1,183 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: FRRouting
+Upstream-Contact: FRRouting maintainers <https://frrouting.org/>
+Source: https://github.com/FRRouting/frr
+Comment: This package is a composite distribution.  The component-level
+ licenses below are the ones that apply to the distributed binaries and
+ runtime files.  Full license texts are installed under
+ /usr/lib/edgeos-frr/10.7.1/share/licenses/ and are referenced from this
+ file by their package-relative paths.
+ Disclaimer: This is not legal advice.  The release process must review the
+ component inventory and source distribution before publication.
+
+Files: usr/lib/edgeos-frr/10.7.1/bin/*
+ usr/lib/edgeos-frr/10.7.1/lib/libfrr.so.0.0.0
+ usr/lib/edgeos-frr/10.7.1/lib/libmgmt_be_nb.so.0.0.0
+ usr/lib/edgeos-frr/10.7.1/share/yang/*
+Copyright: 1996-2026 FRRouting contributors
+License: GPL-2.0-or-later
+ FRRouting is distributed under the GNU General Public License, version 2
+ or (at your option) any later version, as a composite work.  Individual
+ source files carry their own SPDX identifiers; the upstream tree includes
+ GPL-2.0-or-later, ISC, BSD-2-Clause and BSD-3-Clause files.
+ .
+ On Debian systems the complete GPL-2.0 text is installed at
+ /usr/lib/edgeos-frr/10.7.1/share/licenses/frr/GPL-2.0.
+ .
+ The two local portability patches are part of the corresponding source and
+ carry the same license as the files they modify.
+
+Files: usr/lib/edgeos-frr/10.7.1/bin/vtysh
+Copyright: 1996-2026 FRRouting contributors
+Copyright: 1989-2022 Free Software Foundation, Inc.
+License: GPL-3.0-or-later
+ vtysh is linked with GNU Readline.  Readline is GPL-3.0-or-later and FRR is
+ GPL-2.0-or-later; the combined vtysh binary is therefore distributed under
+ GPL-3.0-or-later.  This does not relicense the rest of the FRR runtime.
+ .
+ On Debian systems the complete GPL-3.0 text is installed at
+ /usr/lib/edgeos-frr/10.7.1/share/licenses/readline-COPYING.
+
+Files: usr/lib/edgeos-frr/10.7.1/lib/libyang.so.3*
+Copyright: 2015-2025 CESNET a.l.e.
+License: BSD-3-Clause
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions are met:
+ .
+ 1. Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+ 2. Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+ 3. Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+ .
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+ LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ POSSIBILITY OF SUCH DAMAGE.
+ .
+ The complete upstream license text is installed at
+ /usr/lib/edgeos-frr/10.7.1/share/licenses/libyang-LICENSE.
+
+Files: usr/lib/edgeos-frr/10.7.1/lib/libjson-c.so.2*
+Copyright: 2004-2016 Metaparadigm Sciences Inc. and json-c contributors
+License: MIT
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to
+ deal in the Software without restriction, including without limitation the
+ rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+ sell copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.
+ .
+ The complete upstream license text is installed at
+ /usr/lib/edgeos-frr/10.7.1/share/licenses/json-c-COPYING.
+
+Files: usr/lib/edgeos-frr/10.7.1/lib/libpcre2-8.so.0*
+Copyright: 1997-2022 University of Cambridge
+Copyright: 2009-2022 Zoltan Herczeg
+License: BSD-3-Clause
+ The complete upstream license text is installed at
+ /usr/lib/edgeos-frr/10.7.1/share/licenses/pcre2-LICENCE.  It is the
+ three-clause BSD license with the PCRE2 copyright holders named above.
+
+Files: usr/lib/edgeos-frr/10.7.1/lib/libncursesw.so.6* usr/lib/edgeos-frr/10.7.1/lib/libtinfow.so.6*
+Copyright: 1998-2022 Free Software Foundation, Inc.
+License: MIT-style
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of this software and associated documentation files (the
+ "Software"), to deal in the Software without restriction, including
+ without limitation the rights to use, copy, modify, merge, publish,
+ distribute, distribute with modifications, sublicense, and/or sell copies
+ of the Software, and to permit persons to whom the Software is furnished
+ to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+ THE ABOVE COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.
+ .
+ The complete upstream license text is installed at
+ /usr/lib/edgeos-frr/10.7.1/share/licenses/ncurses-COPYING.
+
+Files: usr/lib/edgeos-frr/10.7.1/lib/libreadline.so.8*
+Copyright: 1989-2022 Free Software Foundation, Inc.
+License: GPL-3.0-or-later
+ The complete GPL-3.0 text is installed at
+ /usr/lib/edgeos-frr/10.7.1/share/licenses/readline-COPYING.
+
+Files: usr/lib/edgeos-frr/10.7.1/bin/edgeos-frr-runtime-hold
+ usr/lib/edgeos-frr/10.7.1/share/edgeos-frr-runtime.manifest
+ usr/lib/edgeos-frr/10.7.1/share/payload.manifest
+ usr/lib/edgeos-frr/10.7.1/share/package-files.manifest
+ usr/lib/edgeos-frr/10.7.1/share/build-inputs.conf
+ usr/lib/edgeos-frr/10.7.1/share/build-sources.sha256
+ usr/lib/edgeos-frr/10.7.1/share/licenses/LICENSE-INVENTORY.txt
+ usr/share/doc/edgeos-frr-runtime/*
+Copyright: 2026 Vadim Petrov
+License: GPL-2.0-only
+ This packaging, the lifecycle helper and the runtime-consumer contract are
+ part of the edgeos-vxlan repository and are distributed under the GNU
+ General Public License, version 2 only.
+ .
+ On Debian systems the complete GPL-2.0 text is installed at
+ /usr/lib/edgeos-frr/10.7.1/share/licenses/frr/GPL-2.0.
+
+Files: *
+Copyright: 2026 Vadim Petrov
+License: GPL-2.0-only
+ The remaining package metadata and documentation are part of the
+ edgeos-vxlan repository.
+
+License: GPL-2.0-only
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation; version 2 of the License.
+ .
+ This program is distributed in the hope that it will be useful, but
+ WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+ for more details.
+ .
+ The complete text is installed under the runtime license directory.
+
+License: GPL-2.0-or-later
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation; either version 2 of the License, or (at your option)
+ any later version.
+ .
+ The complete GPL-2.0 text is installed under the runtime license directory.
+
+License: GPL-3.0-or-later
+ This program is free software: you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation, either version 3 of the License, or (at your option)
+ any later version.
+ .
+ The complete GPL-3.0 text is installed under the runtime license directory.

@@ -31,4 +31,7 @@ fi
 echo "== unit: IPv6 qualification evidence =="
 bash "$ROOT/test/unit-ipv6-evidence.sh"
 
+echo "== unit: FRR runtime contract =="
+bash "$ROOT/test/unit-frr-runtime.sh"
+
 echo "ALL TESTS PASSED"

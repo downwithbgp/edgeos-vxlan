@@ -1,0 +1,14 @@
+case "${1:-}" in
+    configure)
+        # Release the lifecycle guard only after the runtime payload is
+        # present.  A missing manifest leaves the marker in place, so a
+        # consumer cannot start against a half-configured package.
+        [ -f "${EDGEOS_FRR_ROOT:-}/usr/lib/edgeos-frr/current/share/edgeos-frr-runtime.manifest" ] || {
+            printf 'ERROR: installed runtime manifest is missing; package left guarded.\n' >&2
+            exit 1
+        }
+        frr_lifecycle_end "$1"
+        ;;
+esac
+
+exit 0
