@@ -785,7 +785,9 @@ attribution errors are corrected in the record §1.1/§12 and
 corrected direct IPv4 endpoint baseline is 510.6 Mbps TCP; the `vxlan-static.sh` baseline
 family bug is fixed. The B0 fresh baseline matched H0. B0–B5 are complete; the B4
 EVPN/static/HER/latency/API results and the B5 profiling/ranking/HNAT
-procedure/cleanup are in the B-phase record.
+procedure/cleanup are in the B-phase record. A final-review record consolidates Phase VII
+and corrects the B4/B5 final-summary readings; see
+[`mt7621-forwarding-performance-final-review.md`](research/mt7621-forwarding-performance-final-review.md).
 
 **Dependencies.** A maintenance window and explicit authorization for the global
 HNAT-disabled comparison; a second host/port for a two-port switch comparison; target

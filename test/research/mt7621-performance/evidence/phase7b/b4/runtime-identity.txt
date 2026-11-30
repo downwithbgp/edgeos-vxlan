@@ -1,0 +1,52 @@
+Phase VII-B B4 runtime identity reconciliation (2026-11-30; reviewed HEAD ad287d9)
+
+Build provenance
+- FRR 10.7.1 source f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1
+- patches d9f798d7f1a683e5e74f499659c53a47006e00fa, cf43a6285b598451e86edf0079807c5993da29b6
+- configure --enable-vtysh --enable-mgmtd, user/group root, capabilities disabled
+- compiler mipsel-linux-gnu-gcc 6.3.0, -march=mips32r2 -mfpxx -O2 -g
+
+Build/install artifacts (unstripped; provenance only)
+- zebra 7,659,880 sha256 2648f6cc63d3d66edcb9d6ff40ed6d22a3f58f6854b2cf0ea746b386ce74fc3d
+- bgpd 14,129,868 sha256 27d87a56823313e36028e0c8a78ea1937455a66e8b6e1fcc29fbb122cad97fc3
+- mgmtd 1,080,208 sha256 eb1772f68044a8257f767a8a73aaa138d9a928117e5d25da7460b8043454841a
+- staticd 978,232 sha256 2bdd4a2743f2760e7a9f4f3865fa1cdd35f2dd46a7a43606b0612b79675c5c36
+- vtysh 13,736,276 sha256 afde8580c5f32e726007e93e23f1426f2f7ffb997f16be9cef0e9b05429666cb
+- libfrr.so.0.0.0 7,756,416 sha256 c86f4fdf3afe3973dbd007b6d24b13ee2eac31865a9911d2a3cc71f863b197e8
+- libmgmt_be_nb.so.0.0.0 712,988 sha256 06f5a2a71581b49abf8736c5f4c0e1c7421d5d14dfa402203762aa0d3b47116a
+
+Deployed payload (stripped; this is the actual B4 runtime)
+- minimal-mgmt-stabilized-stripped.tar.gz size 6,368,017 sha256 128fb825cd06a861795cb66806dca400a6c118abd8c16fe96da0f550ee037e32
+- 102 tar entries = 69 regular files + 17 symlinks + 16 directories
+- the 69-line SHA256SUMS covers the regular files; symlinks are not separately hashed
+- deployed stripped files:
+  zebra 2,194,804 sha256 67bc536ead7b1bd5d61f2b0b305650ae79cf39dfaab9f8d751a65a0852039811
+  bgpd 4,159,780 sha256 ee57cd50ab025bf6b4328ed0eacf92b23b04c44f32e5d86eda246b791a3d9ed0
+  mgmtd 396,764 sha256 8a0b61cdea101b61613374d77e9926e349cb030eaa6bfaab08038f3ffbdd66be
+  staticd 266,564 sha256 d572a0d4e6c47dbedf0dc7384ea1e19616a20152e6b787a99bd84ba4b25976ae
+  vtysh 5,304,740 sha256 bd8e16bdac35e6b2375b51d1df2e594dd7032e391da65497e78ac4ed791ab94f
+  libfrr.so.0.0.0 2,317,688 sha256 2a7a98d6e59f4f6d1c48aff6d5654fef95388de9e5988ac07ccf3a95f4426572
+  libmgmt_be_nb.so.0.0.0 231,792 sha256 a5670f16a775783c17aaff1a518e50393b4fa12a0ccf69ee137f6ecf92b970c1
+- staging /root.dev/vxres-20261130/root; the 69 regular files were SHA-verified on the ER-X
+- the Phase VI record's 86 "files" are 69 regular files + 17 symlinks; the B4 69-file
+  manifest is a regular-file subset, not a reduced deployment
+
+Daemon inventory
+- mgmtd, zebra, staticd, bgpd; vtysh is a client, not a running daemon
+
+RSS measurement basis
+- B4 quiescent sample (21 s): mgmtd 4,208 + zebra 4,468 + staticd 1,524 + bgpd 7,908 =
+  18,108 kB; this is the sum of four daemons' VmRSS, not PSS
+- Phase VI 2-hour max aggregate RSS 33,680 KiB: phase7-2h-samples.raw.txt pids 31722,
+  31738, 31777 with VmRSS 9,196 + 10,544 + 13,940 = 33,680 (three sampled PIDs)
+- Phase VI max PSS 24,314 KiB is a separate aggregate PSS metric
+- the Phase VI record describes four daemons but the retained three-PID sample does not
+  identify the daemon set or the fourth daemon; the Phase VI and B4 samples are not
+  equivalent and the B4 18.1 MB is not evidence of a smaller footprint
+
+EVPN peers and forwarding VTEPs
+- three BGP EVPN peers: A (2001:db8:7a::2), B (2001:db8:7b::2), GoBGP (2001:db8:7a::14)
+- A and B are the two remote forwarding VTEPs
+- GoBGP is a control-plane route source represented as a remote VTEP with "flood: -"
+  (type-3 IMET); it has no dataplane and is not a third forwarding VTEP
+- E01-E05 and the static control used A/B; the route-generation experiment added GoBGP

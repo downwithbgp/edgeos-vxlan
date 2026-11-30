@@ -1,17 +1,3 @@
-  _____    _            
- | ____|__| | __ _  ___          (c) 2010-2023
- |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
- | |__| (_| | (_| |  __/         
- |_____\__._|\__. |\___|         https://www.ui.com
-             |___/
-
-Welcome to EdgeOS
-
-By logging in, accessing, or using the Ubiquiti product, you
-acknowledge that you have read and understood the Ubiquiti
-License Agreement (available in the Web UI at, by default,
-http://192.168.1.1) and agree to be bound by its terms.
-
 === platform ===
 Linux EdgeRouter-X-5-Port 4.14.54-UBNT #1 SMP Wed Sep 24 14:13:28 UTC 2025 mips GNU/Linux
 EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407

@@ -1,0 +1,33 @@
+Phase VII-B B4 replication evidence reconciliation (2026-11-30; reviewed HEAD ad287d9)
+
+Retained captures (committed under multipoint/)
+- her-2vtep-a.pcap: 20 frames; 20 ICMPv6 echo-request frames; outer source
+  2001:db8:7a::1, inner/destination 2001:db8:7a::2 and ff02::1; VNI 5001.
+- her-2vtep-b.pcap: 21 frames; 20 ICMPv6 echo-request frames; outer source
+  2001:db8:7a::1, destination 2001:db8:7b::2 and ff02::1; VNI 5001.
+- her-1vtep-a.pcap: 21 frames (B withdrawn); B capture is a 24-byte empty pcap.
+- The 20-request run therefore shows 20 outer request frames at A and 21 at B;
+  the single-VTEP run shows 21 at A and 0 at B.
+
+Earlier derived counts
+- The B4 summary earlier reported A=40/B=42 for the two-VTEP run and A=42/B=0 for
+  the one-VTEP run. Those came from a `tcpdump -r ... | wc -l` count, not from
+  the retained pcap frame counts. They are not reproducible from the retained
+  captures and are treated as a counting/capture discrepancy, not as a
+  one-copy-per-request or forwarding-loss measurement.
+
+Interpretation
+- The retained evidence does not establish actual forwarding loss: A received all
+  20 BUM request frames; B received 20 plus one unresolved extra frame. No
+  capture-loss or counter-timing cause for the B +1 is established.
+- The bridge multicast flood plus VXLAN all-zero representation is a hypothesis,
+  not proven by these captures; no causality is claimed.
+- The 40/42 count must not be used as a per-request replication metric.
+
+Forwarding-preservation result (separate)
+- Under controlled load (ER-X->A and ER-X->B UDP 20M/1400 B, 20 s; B bgpd
+  stopped at t=10 s), the A receiver log records 20.0 Mbps for 20 s,
+  0/35,711 lost (0%, 47.7 MB). The B receiver falls to 0.00 bits/sec and its
+  client control connection ends with "select failed". The ER-X VNI during the
+  event shows A and the GoBGP route-source VTEP only. This preserves the
+  forwarding-through-the-surviving-path result.

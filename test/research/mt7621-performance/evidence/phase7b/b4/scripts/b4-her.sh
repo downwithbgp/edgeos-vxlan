@@ -1,6 +1,7 @@
 #!/bin/bash
 set -u
-ERX=ubnt@10.0.3.1
+ERX=${ERX_HOST:-}
+[ -n "$ERX" ] || { echo "ERX_HOST is required" >&2; exit 1; }
 D=$(cat /tmp/b4-frr-dir)
 OUT=/tmp/reasonix-session-tmp-2361372741/b4/multipoint; mkdir -p "$OUT"
 SSH="ssh -o BatchMode=yes -o ConnectTimeout=8 $ERX"

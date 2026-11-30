@@ -3,13 +3,36 @@
 **Date:** 2026-11-30 UTC
 **Branch:** `research/mt7621-forwarding-performance`
 **Base:** `main` `179df585167baddafaa2bfaae075fc6012b9fbad`; B0 `aa91a0e`;
-B1 `c18e81c`; B2 `bbf7888`; B3 `3ee8359`/`b6e5a9c`; this B4 record is the
-current local commit.
+B1 `c18e81c`; B2 `bbf7888`; B3 `3ee8359`/`b6e5a9c`; B4 `39b46f2`; the later
+B5 and final-review records follow.
 **Target:** Ubiquiti EdgeRouter X (`ER-e50`), EdgeOS 3.0.1, Linux
 `4.14.54-UBNT`, MT7621.
 **Research-only.** Documentation addressing only. No production
 configuration, route, firewall, Route64, offload, affinity, sysctl or kernel
 module was changed. The global HNAT comparison was not executed.
+
+> **Final-review correction (2026-11-30, after `ad287d9`).** This B4 record is
+> historical. The deployed payload is the stripped
+> `minimal-mgmt-stabilized-stripped` archive (69 regular files + 17 symlinks =
+> 86 files; 16 dirs; 102 tar entries; archive `128fb825…`), not the unstripped
+> build artifacts listed in §1. The deployed stripped hashes and the
+> build-vs-deployed reconciliation are in `runtime-identity.txt`; the
+> 18,108 kB is four-daemon `VmRSS` at quiescence, not PSS, and is not
+> comparable to the Phase VI 33,680 KiB three-PID sample or PSS 24,314 KiB.
+> A/B are the two forwarding VTEPs; GoBGP is a control-plane route source
+> (`flood: -`). The static/EVPN difference is single-run, not statistical or
+> an intrinsic EVPN benefit; no precise absence of dataplane overhead is
+> claimed. The 64/1400 B figures are UDP payloads; offered/received pps and
+> target-side softnet/time_squeeze are in the final review; sender pacing and
+> target pressure are both present, and no clean PPS ceiling is claimed. The
+> retained HER pcaps have 20/21 outer frames; the earlier 40/42 was a
+> derived-count discrepancy, not forwarding loss; the under-load A
+> 0/35,711 result stands (`replication-analysis.txt`). The 8/75/702 ms are API
+> prep+submit, not ER-X convergence; the route-target/first-poll/FDB method
+> corrections are in the final review. The target has
+> `tcpdump`/`tc`/`ethtool` but no function-level profiler. The original
+> measurement files are unchanged.
+> [Full final review](../../../../../../docs/research/mt7621-forwarding-performance-final-review.md).
 
 ## 1. Qualified runtime and topology
 
@@ -163,9 +186,10 @@ connection; the 10-route capture uses `tcp port 179 or 1179`.
   API/VNI/FDB timings are the stage evidence. The synthetic routes have no
   real endpoints; the FDB/VNI completion is control-plane/kernel state and
   the real tenant ping is the forwarding-readiness check.
-* The target has no `perf`, `oprofile`, `gdb`, `strace`, `tcpdump`, `tc` or
-  `ethtool`; no function-level profiling. No kernel, driver, global HNAT,
-  IRQ, RPS or sysctl change was made.
+* The target has no `perf`, `oprofile`, `gdb`, `strace` or `valgrind`; it
+  **does** have `/usr/sbin/tcpdump`, `/sbin/tc` and `/sbin/ethtool`; there is
+  no function-level profiler. No kernel, driver, global HNAT, IRQ, RPS or
+  sysctl change was made.
 * The qualified runtime is research-only; the Phase VI containment caveat
   (no cgroup memory controller; monitoring plus watchdog) still applies.
 * Privacy: all addresses are documentation prefixes; the evidence contains
@@ -182,6 +206,14 @@ connection; the 10-route capture uses `tcp port 179 or 1179`.
 * `latency/` – ping transcripts and `latency.csv`.
 * `routes/` – 10/100/1,000 summaries, 1,000-route tenant ping, BGP capture
   and `wire-capture.txt`.
-* `scripts/`, `routegen/` – the reproducible helpers and API generator.
+* `scripts/`, `routegen/` – session helpers (they require `ERX_HOST`; the
+  hard-coded management address was removed) and the API generator; the
+  vendor EdgeOS login banner was stripped from the text evidence.
+* `runtime-identity.txt` – build versus deployed stripped hashes, file
+  counts, daemon inventory, RSS basis and peer/VTEP relationship.
+* `replication-analysis.txt` – retained HER capture counts and the 40/42
+  derived-count discrepancy.
+* [Phase VII final review](../../../../../../docs/research/mt7621-forwarding-performance-final-review.md)
+  – consolidated findings and corrections.
 
 `SHA256SUMS` covers every committed file in this directory.

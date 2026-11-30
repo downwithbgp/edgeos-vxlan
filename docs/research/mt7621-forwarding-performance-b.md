@@ -5,7 +5,7 @@
 **Branch:** `research/mt7621-forwarding-performance`
 **Base:** `main` `179df585167baddafaa2bfaae075fc6012b9fbad`; Phase VII-A `1baf4a2`;
 B0 evidence correction `aa91a0e`; B1 `c18e81c`; B2 `bbf7888`; B3 `b6e5a9c`;
-B4 `39b46f2`; this B5 record is the current local commit.
+B4 `39b46f2`; B5 `ad287d9`; the final-review commit follows.
 **Target:** Ubiquiti EdgeRouter X (`ER-e50`), MediaTek MT7621, EdgeOS 3.0.1,
 Linux `4.14.54-UBNT`.
 
@@ -28,10 +28,13 @@ optimization. This record covers:
 * **B5** - profiling/optimization readiness, the separate global HNAT
   comparison procedure, cleanup and the final report.
 
-Phase VII-B is complete. No production configuration, route, firewall,
-Route64, offload, affinity, sysctl or kernel module was changed. The global
-HNAT comparison procedure is prepared separately and has **not** been
-executed; it requires maintainer authorization.
+Phase VII-B is complete. A final-review record consolidates Phase VII and
+corrects the B4/B5 final-summary readings; see
+[the final review](mt7621-forwarding-performance-final-review.md). No
+production configuration, route, firewall, Route64, offload, affinity, sysctl
+or kernel module was changed. The global HNAT comparison procedure is
+prepared separately and has **not** been executed; it requires maintainer
+authorization.
 
 ## 2. B0 evidence corrections
 
@@ -275,12 +278,14 @@ path forwards 58,244 pps at the ER-X without `itf0` drops.
 
 ### 4.4 Conclusions and limitations
 
-1. The 64 B software forwarding ceiling is ~27k pps, limited by the `itf0` RX
-   page pool/softnet backlog; the 1400 B path handles 20k pps clean; the HNAT
-   path handles 58k pps at the ER-X with zero `itf0` drops.
-2. The measurement host receiver is ~32k pps at 64 B; the 64 B software ceiling
-   (27k) is below it, so the 64 B ceiling is established. The 1400 B software
-   ceiling is at least 20k pps and is receiver/generator-limited in this run.
+1. The 64 B software path plateaued at ~27k pps on this receiver/path,
+   limited by the `itf0` RX page pool/softnet backlog; this is a path-specific
+   plateau, not a clean device-independent PPS ceiling. The 1400 B path
+   handles 20k pps clean; the HNAT path handles 58k pps with zero `itf0`
+   drops.
+2. The measurement host receiver is ~32k pps at 64 B; the 64 B plateau is
+   below it but remains path-specific. The 1400 B software path is at least
+   20k pps and is receiver/generator-limited in this run.
 3. The Phase VII-B optimization target for the software path is the `itf0` RX
    page pool/NAPI/backlog, not the HNAT path. Matched static/VXLAN/EVPN
    comparisons and P03 remain B3.
@@ -339,8 +344,8 @@ namespace-local; the physical p7a ingress via `mv7` remains blocked (5.2).
 
 ### 5.4 Matched comparisons and per-CPU
 
-* Native software IPv4 (B2 IP-option): 64 B ~27k pps, 1400 B 20k pps; the
-  `itf0` page-pool ceiling; CPU0/CPU3.
+* Native software IPv4 (B2 IP-option): 64 B ~27k pps path-specific plateau,
+  1400 B 20k pps; the `itf0` page-pool/softnet limit; CPU0/CPU3.
 * Native HNAT (B2 no-option): 58,244 pps at the ER-X, zero `itf0` drops;
   CPU 8-17%.
 * Veth bridge: TCP 614/613 Mbps, UDP 1400 50 Mbps, UDP 64 3.84 Mbps; CPU 53%
@@ -375,6 +380,26 @@ namespace-local; the physical p7a ingress via `mv7` remains blocked (5.2).
    single runs; the ER-X endpoints are CPU-bound. B5 remains.
 
 ## 6. B4 qualified EVPN runtime and matched forwarding
+
+> **Final-review correction (2026-11-30).** The deployed payload is the
+> stripped `minimal-mgmt-stabilized-stripped` archive (69 regular files + 17
+> symlinks = 86 files; 16 dirs; 102 tar entries; archive `128fb825…`); the
+> unstripped hashes in §6.1 are build provenance, not the deployed payload.
+> The 18,108 kB is four-daemon `VmRSS` at quiescence, not PSS; the Phase VI
+> 33,680 KiB is a three-PID sample; the sets are not equivalent. A/B are the
+> two forwarding VTEPs; GoBGP is a control-plane route source (`flood: -`).
+> The static/EVPN difference is single-run, not statistical or an intrinsic
+> benefit; no precise absence of dataplane overhead is claimed. The 64/1400 B
+> figures are UDP payloads; offered/received pps and target-side softnet/
+> time_squeeze are in the final review; sender pacing and target pressure are
+> both present; no clean PPS ceiling is claimed. The retained HER pcaps have
+> 20/21 outer frames; the earlier 40/42 was a derived-count discrepancy, not
+> forwarding loss; the under-load A 0/35,711 result stands. The 8/75/702 ms
+> are API prep+submit, not ER-X convergence. The target has
+> `tcpdump`/`tc`/`ethtool`; no function-level profiler. See the
+> [final review](mt7621-forwarding-performance-final-review.md), the B4
+> `runtime-identity.txt` and `replication-analysis.txt`; the original
+> measurements are unchanged.
 
 ### 6.1 Runtime, topology and verification
 
@@ -498,9 +523,11 @@ the 10-route capture uses `tcp port 179 or 1179`.
 2. EVPN TCP is 232-248 Mbps single-flow and 294 Mbps 4-flow; E03/E05 aggregate
    ~316/291 Mbps. The ER-X software path is the bottleneck; the aggregate CPU
    hides the endpoint's single-core saturation and the per-logical spread.
-3. Static versus EVPN shows no detectable control-plane forwarding cost; the
-   static control is not faster. The UDP loss is pacing/endpoint limited; the
-   64 B EVPN result is not a clean small-packet ceiling.
+3. No obvious steady-state FRR forwarding penalty was observed in the tested
+   static/EVPN configurations; the single-run point estimates do not establish
+   a statistical difference, an intrinsic EVPN benefit, or a precise absence
+   of dataplane overhead. UDP has both sender pacing and target-side softnet/
+   time_squeeze; the 64 B EVPN result is not a clean PPS ceiling.
 4. HER reaches both VTEPs; a one-VTEP withdrawal stops the withdrawn
    destination and preserves the remaining A path (20 Mbps, 0/35,711 lost
    under load). The B-side per-flow loss is inferred, not measured from a
@@ -589,7 +616,13 @@ management; the 15 unrelated `sadr-*` host namespaces; the pre-existing host
 preserved Phase VI build. The host `/tmp` reference-FRR library subdirectory
 remains root-owned (the host's recursive-deletion sandbox refused it); it is
 not running and not a production resource. The raw cleanup is
-`evidence/phase7b/b5/cleanup-raw.txt`.
+`evidence/phase7b/b5/cleanup-raw.txt`. The committed B5 production
+verification is sanitized (addresses/prefixes/BGP peers/host and other-service
+addresses are placeholders; the raw self-matching process line is removed);
+the config/firewall/hw_nat/memory/NAND measurements are retained. The host
+ownership/residue table and the no-complete-host-restoration qualification
+are in the [final review](mt7621-forwarding-performance-final-review.md) §9
+and the B5 README.
 
 | Check | Result |
 |---|---|
@@ -616,7 +649,8 @@ not running and not a production resource. The raw cleanup is
    requires maintainer authorization.
 4. Cleanup restored the production to H0 and removed the B4-owned research
    resources; the `sadr-*` namespaces and the pre-existing host lab links/
-   processes were preserved.
+   processes were preserved. The host pre-existing/residual resources are
+   documented; complete host restoration is not claimed.
 5. Remaining limitations: no function-level profiling; the host residual
    library subdirectory and pre-existing lab resources; the B4 measurement
    limits (single runs, two VTEPs, UDP pacing/endpoint, host virtio/1 GbE).
@@ -645,6 +679,8 @@ not running and not a production resource. The raw cleanup is
   production verification, README and checksums.
 * [`hnat-global-comparison-procedure.md`](hnat-global-comparison-procedure.md)
   - the separate global HNAT comparison procedure; prepared, not executed.
+* [`mt7621-forwarding-performance-final-review.md`](mt7621-forwarding-performance-final-review.md)
+  - the Phase VII final review, consolidated findings and corrections.
 * [`test/research/mt7621-performance/p03-bridge.sh`](../../test/research/mt7621-performance/p03-bridge.sh)
   - the reproducible P03 test/restore script.
 * [`test/research/mt7621-performance/b3-veth-bridge.sh`](../../test/research/mt7621-performance/b3-veth-bridge.sh)

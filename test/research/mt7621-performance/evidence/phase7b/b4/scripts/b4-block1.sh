@@ -1,6 +1,7 @@
 #!/bin/bash
 set -u
-ERX=ubnt@10.0.3.1
+ERX=${ERX_HOST:-}
+[ -n "$ERX" ] || { echo "ERX_HOST is required" >&2; exit 1; }
 DIR=/tmp/reasonix-session-tmp-2361372741/b4
 OUT=$DIR/block1
 mkdir -p "$OUT"

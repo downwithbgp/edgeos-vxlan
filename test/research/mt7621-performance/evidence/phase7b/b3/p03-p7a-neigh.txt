@@ -1,3 +1,3 @@
 198.51.100.1 dev mva7 lladdr f2:69:d9:f3:44:cb STALE 
 198.51.100.50 dev mva7 lladdr ae:ba:7c:85:bd:0d REACHABLE 
-fe80::f29f:c2ff:fedf:78db dev mva7 lladdr f0:9f:c2:df:78:db router STALE 
+<prod-router-link-local> dev mva7 lladdr <prod-mac> router STALE 

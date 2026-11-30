@@ -3,13 +3,28 @@
 **Date:** 2026-11-30 UTC
 **Branch:** `research/mt7621-forwarding-performance`
 **Base:** `main` `179df585167baddafaa2bfaae075fc6012b9fbad`; B0 `aa91a0e`;
-B1 `c18e81c`; B2 `bbf7888`; B3 `b6e5a9c`; B4 `39b46f2`; this B5 record is the
-current local commit.
+B1 `c18e81c`; B2 `bbf7888`; B3 `b6e5a9c`; B4 `39b46f2`; B5 `ad287d9`; the
+final-review commit follows.
 **Target:** Ubiquiti EdgeRouter X (`ER-e50`), EdgeOS 3.0.1, Linux
 `4.14.54-UBNT`.
 **Research-only.** No production configuration, route, firewall, Route64,
 offload, affinity, sysctl or kernel module was changed. The global HNAT
 comparison was **not executed**.
+
+> **Final-review correction (2026-11-30).** The committed production
+> verification is sanitized: production addresses/prefixes, BGP peers,
+> host/WAN/tailscale/other-service addresses and the self-matching process
+> line are placeholders; the config/firewall/hw_nat/memory/NAND measurements
+> are retained. The host ownership/residue table is in the final review §9.
+> B4-owned resources are removed, but complete host restoration is not
+> claimed: the current `/tmp` reference-FRR library subtrees remain (not
+> running; recursive deletion blocked by the host sandbox), and the
+> pre-existing `vxlan903`/`vxlan900c`, `frr-mips-lab`/`zt` and unrelated
+> `sadr-*`/`crane.txt` are documented/preserved.
+> The helper scripts require `ERX_HOST`; the hard-coded management address
+> was removed, and the vendor EdgeOS login banner was stripped from the text
+> evidence.
+> [Full final review](../../../../../../docs/research/mt7621-forwarding-performance-final-review.md).
 
 ## 1. Target profiling readiness
 
@@ -79,7 +94,10 @@ the 15 unrelated `sadr-*` host namespaces; the pre-existing host
 processes (these predate B4 and are not B4-owned); the preserved Phase VI
 `frr-mips-lab` build. The host `/tmp` reference-FRR extraction retains a
 library subdirectory (root-owned; the host's recursive-deletion sandbox
-refused it); it is not running and not a production resource.
+refused it); it is not running and not a production resource. The committed
+production-verification file is sanitized (placeholders; measurements
+retained); the ownership/residue classification and the
+no-complete-host-restoration qualification are in the final review §9.
 
 Production verification (`production-verification.txt`):
 
@@ -100,12 +118,12 @@ B4 and were preserved.
 
 ## 5. Final HEAD and validation
 
-B4 is `39b46f2`; this B5 record is the current local commit (the B5 commit is
-the final local HEAD). Validation: `test/run.sh` reports **ALL TESTS PASSED**;
-`git diff --check` is clean; the B4 evidence checksum passes; this B5
-directory's `SHA256SUMS` passes; the committed Go route generator builds from
-`evidence/phase7b/b4/routegen/`. The final HEAD is the B5 commit on
-`research/mt7621-forwarding-performance`; no push or merge.
+B4 `39b46f2`; B5 `ad287d9`; the final-review commit follows. Validation:
+`test/run.sh` reports **ALL TESTS PASSED**; `git diff --check` is clean; the
+B4 and B5 evidence checksums pass after the identity/sanitization/README
+corrections; the committed Go route generator builds from
+`evidence/phase7b/b4/routegen/`. The final HEAD is the final-review commit on
+`research/mt7621-forwarding-performance`; no push or merge at the B5 cut.
 
 ## 6. Remaining limitations
 
@@ -114,9 +132,10 @@ directory's `SHA256SUMS` passes; the committed Go route generator builds from
 * Function-level profiling is unavailable on the target without new tooling
   or kernel configuration; no such change was made.
 * The host retains pre-existing lab resources (`vxlan903`/`vxlan900c`,
-  `frr-mips-lab`/`zt` processes) and a root-owned `/tmp` reference-FRR
-  library subdirectory; the ER-X production and the B4-owned resources are
-  clean.
+  `frr-mips-lab`/`zt` processes), the current `/tmp` reference-FRR library
+  residue and unrelated `sadr-*`/`crane.txt`; the B4-owned resources are
+  removed, but complete host restoration is not claimed. The ownership/
+  residue table is in the final review §9.
 * The B4 measurement limitations remain as recorded in the B4 README:
   single runs, two VTEPs only, UDP pacing/endpoint limits, host virtio/1 GbE,
   and no clean 64 B ceiling.

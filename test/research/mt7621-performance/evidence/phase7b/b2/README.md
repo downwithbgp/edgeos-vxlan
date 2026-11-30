@@ -4,6 +4,12 @@ Status: 2026-11-30 UTC. Branch `research/mt7621-forwarding-performance`; B0
 `aa91a0e`, B1 `c18e81c`; this B2 record is the next local commit. Research-only;
 all addressing is documentation-only.
 
+**Final-review correction (2026-11-30).** The ~27k pps 64 B figure is a
+path-specific plateau on this receiver/`itf0` path, not a clean
+device-independent software PPS ceiling. See the
+[Phase VII final review](../../../../../../docs/research/mt7621-forwarding-performance-final-review.md);
+the original measurement files are unchanged.
+
 ## 1. Generator
 
 The host has no packaged `hping3`/`nping`/`tcpreplay`/`scapy`, but it has
@@ -72,7 +78,9 @@ at opt-80k. CPU0 and CPU3 carry the software path (CPU3 85.2% at opt-40k,
 
 At 1400 B the software path handles 10k and 20k pps with zero `itf0` drops
 and `mv7` = generator count (100,020 and 199,810); the 20k case is 33.7%
-aggregate CPU. The 64 B page-pool limit, not the byte rate, is the ceiling.
+aggregate CPU. The 64 B path plateau is page-pool/softnet-limited in this
+run; it is a path-specific plateau, not a clean device-independent PPS
+ceiling.
 
 The HNAT controls (`hnat-*`) show `mv7` +21-54, zero `itf0` drops, and
 8-17% CPU; the HNAT path forwards 58,244 pps at the ER-X without `itf0`
@@ -94,9 +102,10 @@ frames are before the guest netdev (virtual link/hypervisor/virtio), as in B1.
   pool/softnet drops; 20k pps at 1400 B is clean. The HNAT ER-X path handles
   58k pps with zero `itf0` drops.
 * The current measurement host cannot receive above ~32k pps at 64 B; the
-  software-path ceiling at 64 B (~27k) is below that, so the software ceiling
-  is established; the 1400 B software ceiling is at least 20k pps and is
-  receiver/generator-limited in this run.
+  measured 64 B path plateau (~27k) is below that, but it is path-specific
+  and limited by the `itf0` page pool/softnet and the receiver, not a clean
+  device-independent software PPS ceiling. The 1400 B path is at least 20k
+  pps and is receiver/generator-limited in this run.
 
 ## 4. Limitations
 

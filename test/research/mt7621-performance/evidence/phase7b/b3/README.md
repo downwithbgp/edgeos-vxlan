@@ -3,7 +3,7 @@
 Status: 2026-11-30 UTC. Branch `research/mt7621-forwarding-performance`; B0
 `aa91a0e`, B1 `c18e81c`, B2 `bbf7888`; this P03 record is the next local commit.
 Research-only; documentation addressing only; the production MACs in the raw
-diag were redacted.
+diag and the p7a neighbor entry were redacted.
 
 ## 1. Controlled test
 
@@ -70,7 +70,7 @@ configuration was changed. `p03-before.txt` records the pre-test state;
   `vxres7b` setup; the production MACs are replaced by `<host-mac>` and
   `<prod-mac>`.
 * `p03-p7a-ping.txt`, `p03-p7a-neigh.txt` - the p7a 100% loss and its
-  `198.51.100.50` neighbor entry.
+  sanitized (`<prod-router-link-local>`/`<prod-mac>`) neighbor entry.
 * `p03-vb-ping.txt` - `vxres7b` -> `br7` 0%.
 * `p03-counters.txt` - bridge/veth counters.
 * `p03-p7b-ping.txt` - restored p7b path 0%.
