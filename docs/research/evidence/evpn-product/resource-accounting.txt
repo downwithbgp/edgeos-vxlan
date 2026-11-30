@@ -1,0 +1,44 @@
+Resource accounting
+===================
+
+Measured from the retained artifacts (compressed .deb size and Debian
+Installed-Size). These are package footprints, not target process RSS.
+
+EdgeOS EVPN package (final)
+  edgeos-evpn_0.4.0+edgeos3.0.1.e50_all.deb
+  compressed: 40,464 bytes
+  installed:  235 KiB
+
+Qualified FRR runtime
+  edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb
+  compressed: 5,051,256 bytes
+  installed:  17,632 KiB
+
+Static baseline (retained v0.3.0 artifacts; static source unchanged)
+  edgeos-vxlan_0.3.0+edgeos3.0.1.e50_all.deb: 36,244 bytes, 182 KiB installed
+  edgeos-vxlan-kmod_0.3.0+edgeos3.0.1.e50_mipsel.deb: 32,266 bytes, 79 KiB installed
+
+Combined four-package footprint (using the retained static v0.3.0 artifacts)
+  compressed: 5,160,230 bytes (about 4.92 MiB)
+  installed:  18,128 KiB (about 17.7 MiB)
+
+Generated/runtime state
+  /run/edgeos-evpn/<instance> contains the desired/generation/inventory/auth/
+  watchdog/heartbeat/ready/health/diagnostics files, last-good snapshot and
+  generated FRR configuration. It is ephemeral and recreated from config.boot.
+  The diagnostics log is size-capped (1 MiB) and rotated; daemon output goes
+  to the systemd journal, with no unbounded private log file.
+
+Supervision and guard
+  The instance unit supervises mgmtd, zebra and bgpd under the runtime hold
+  helper. The guard samples aggregate PSS/RSS, MemAvailable, NAND free, CPU
+  and diagnostic-log growth every 5 s against the Phase IX-A provisional
+  thresholds. It is a sampler/terminator, not a cgroup memory container; the
+  target kernel has no cgroup memory controller.
+
+Not measured / limitations
+  Native-reference container process RSS is not ER-X resource consumption and
+  is deliberately not reported as a product resource result. Reconciler and
+  supervisor overhead, startup/recovery time and logging rate on the target
+  are IX-D measurements. The 256 MiB nominal target is not claimed as a hard
+  aggregate memory guarantee.

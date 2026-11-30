@@ -16,6 +16,7 @@ deployments, not because IPv4 is unsupported.
 | [`../README.md`](../README.md) | Install, package summary, primary configuration, limitations |
 | [`architecture.md`](architecture.md) | Layer model, VTEP endpoint rules, MTU terminology, scope, standards and applicability |
 | [`deployment.md`](deployment.md) | Six deployment scenarios with both endpoints, IPv6 operations, IPv6-only assessment, troubleshooting |
+| [`edgeos-evpn.md`](edgeos-evpn.md) | Phase IX-C optional native EVPN application: package, schema examples, operational commands, lifecycle, bridge-preservation gate, security and qualification limits |
 | [`native-firewall.md`](native-firewall.md) | Firewall attachments, underlay peer filtering, lifecycle, bridged and routed semantics, verification |
 | [`interface-lifecycle.md`](interface-lifecycle.md) | Reconciliation, rollback, deterministic MACs, EdgeOS integration, boot, removal, diagnostics |
 | [`kernel-provenance.md`](kernel-provenance.md) | Kernel module provenance, CVE-2022-50405 backport, compatibility evidence, package build |
@@ -37,13 +38,18 @@ deployments, not because IPv4 is unsupported.
 | [`architecture/ADR-native-evpn-integration.md`](architecture/ADR-native-evpn-integration.md) | Phase IX-A decision: four-package modular EVPN product, dedicated network namespace, private FRR runtime, file/resource ownership, compatibility and IX-B..IX-E implementation gates. |
 | [`architecture/evpn-configuration-model.md`](architecture/evpn-configuration-model.md) | Proposed `protocols evpn` grammar, validation, generated FRR mapping, op-mode commands and complete static/two-site/three-site/route-reflector examples. |
 | [`architecture/evpn-lifecycle.md`](architecture/evpn-lifecycle.md) | Desired-state state machine, generation-bound mutation authorization, failure recovery, resource/security model and lifecycle test gates. |
+| [`architecture/evpn-implementation.md`](architecture/evpn-implementation.md) | Phase IX-C implementation and off-device qualification record: package identity, validation, reconciliation, authorization/watchdog, FRR lifecycle, deviations, evidence matrix, resource accounting and IX-D gates. |
 | [`architecture/frr-runtime-implementation.md`](architecture/frr-runtime-implementation.md) | Phase IX-B implementation record: private FRR 10.7.1 package, pinned inputs, reproducibility, lifecycle guard, ELF/ABI evidence, corresponding source and remaining gates. |
 | [`architecture/frr-runtime-consumer-contract.md`](architecture/frr-runtime-consumer-contract.md) | Phase IX-B runtime-consumer contract for `edgeos-evpn` and future routing applications. |
 | [`architecture/frr-runtime-target-capabilities.md`](architecture/frr-runtime-target-capabilities.md) | Emulated EdgeOS 3.0.1 userspace capability record: dpkg, systemd, shells, locking, capabilities and open IX-C/IX-D gates. |
 | [`architecture/frr-runtime-security-inventory.md`](architecture/frr-runtime-security-inventory.md) | Phase IX-B component-level dependency and privilege security inventory: NVD/Debian triage, unresolved applicability, target-baseline risk and build-provenance limitations. |
 
 These are architecture decisions, not product support claims. The current supported product remains
-the static VXLAN integration described by the guides above; EVPN is not implemented at this base.
+the static VXLAN integration described by the guides above. The optional `edgeos-evpn` application
+is implemented in Phase IX-C and off-device qualified only; it is not physically qualified, not
+release-ready and its tenant activation remains gated by the hardware bridge-preservation record.
+See [`architecture/evpn-implementation.md`](architecture/evpn-implementation.md) and
+[`research/evidence/evpn-product/`](research/evidence/evpn-product/).
 
 ## Research records
 
@@ -55,6 +61,7 @@ the static VXLAN integration described by the guides above; EVPN is not implemen
 | [`research/frr-mips-mgmtd-followup.md`](research/frr-mips-mgmtd-followup.md) | MGMTd build clarification and the pre-stabilization runtime findings. |
 | [`research/frr-mips-stabilization.md`](research/frr-mips-stabilization.md) | MGMTd alignment correction, physical IPv6 EVPN, multipoint operation and route scaling. |
 | [`research/evpn-physical-erx.md`](research/evpn-physical-erx.md) | Physical ER-X IPv6 EVPN, vendor-kernel FDB programming and tenant forwarding. |
+| [`research/evidence/evpn-product/`](research/evidence/evpn-product/) | Phase IX-C off-device qualification summary, final package/reproducibility identity, two-site and three-site/external-RR integration, failure injection, coexistence and resource accounting. |
 | [`research/mt7621-software-forwarding-optimization.md`](research/mt7621-software-forwarding-optimization.md) | Phase VIII-B forwarding measurement, mutation-authorization correction and retain-baseline decision. |
 | [`research/mt7621-forwarding-performance-final-review.md`](research/mt7621-forwarding-performance-final-review.md) | Phase VII final review: EVPN forwarding comparison, limitations and ranked optimization proposals. |
 

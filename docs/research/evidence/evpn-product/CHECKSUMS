@@ -1,0 +1,9 @@
+Phase IX-C evidence checksums (files in this directory, excluding this file)
+=======================================================================
+
+e4adee6d12184507c510a134732c54147be85b1ece200560e00fb69250142981  failure-injection-and-coexistence.txt
+07c213f7671acce479ae29c9db50535cbc0120cc0bab5395048b6cf6ad073372  package-and-reproducibility.txt
+62da9b9bf3c5cb9bd27a9f0d3ee981e3c5adbcc273017e0294915b6cdeedb6ea  qualification-summary.txt
+956360b15c1da74392b659ffa8c81135a3ad5336cc92dc1dc41f5eb85b0cb13d  resource-accounting.txt
+dc1f026fb64e46b53a9518d7479a1a7e4ba5d36532c561b4b979b6ea572777ff  three-site-rr-integration.txt
+54d398ab1cd4aa89c470038ff152e6453643f6183002ae222bc3abc8ea6af66f  two-site-integration.txt

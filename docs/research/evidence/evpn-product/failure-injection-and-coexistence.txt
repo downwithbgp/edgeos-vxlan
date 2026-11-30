@@ -1,0 +1,69 @@
+Failure-injection and coexistence evidence
+==========================================
+
+Test commands
+  bash packages/edgeos-evpn/test/run.sh          # 124 EVPN checks
+  bash test/run.sh                               # 571 checks total
+  packages/edgeos-evpn/test/unit-core.sh
+  packages/edgeos-evpn/test/unit-auth.sh
+  packages/edgeos-evpn/test/unit-package.sh
+  REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-netns.sh ...
+  REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-evpn-rr.sh ...
+
+Matrix
+------
+PASS  Invalid configuration (address family, VTEP class, MTU, RD/RT, missing
+      tenant bridge, missing underlay, duplicate VNI/RD, second instance):
+      rejected before mutation by unit-core negative cases.
+PASS  Missing FRR runtime, mismatched runtime version/profile: rejected by
+      evpn_runtime_identity; unit-core cases.
+PASS  Duplicate instance identity and unsafe derived names: rejected by
+      unit-core / configuration validation.
+PASS  Stale generation, expired deadline, expired hard stop, stale heartbeat,
+      heartbeat generation mismatch, dead watchdog, revoked authorization and
+      missing instance lock: rejected by unit-auth (14 checks).
+PASS  Inventory add/remove exactness and atomic state-file mode: unit-auth.
+PASS  Package removal refusal while protocols evpn is configured or a live
+      EVPN namespace exists; stale /run state alone does not block removal:
+      unit-package maintainer-script fixture.
+PASS  Inert installation, no start without a was-running marker, refresh of a
+      previously running instance: unit-package.
+PASS  Remote BGP neighbor unavailable: the two-site fabric committed with the
+      peer Active and observed=degraded; no local restart loop was observed.
+      The session established when the peer appeared.
+PASS  First-apply FRR configuration failure (native FRR bgpd -C assertion):
+      the reconciler failed the apply and its compensating path removed the
+      owned namespace/devices; no EdgeOS bridge or default-namespace canary
+      was deleted. Observed in the single-site native-reference lab.
+PASS  Static VXLAN coexistence/regression: no static source, template,
+      debian/, installer, canonical-build or workflow file differs from
+      origin/main; the 447-check static suite remains green inside the
+      571-check run. EVPN lives in a separate Debian source subtree and adds
+      no dependency to the static package.
+
+NOT EXECUTED / BLOCKED
+  Corrupted runtime payload and package-transaction marker/lock (IX-B hold
+  helper covers these; not re-injected here).
+  Namespace-creation failure, partial veth, VXLAN creation failure, MGMTd
+  startup failure, zebra failure, bgpd crash/restart-limit escalation,
+  namespace disappearance, guard last-good rebuild, supervisor termination,
+  interrupted apply/stale-process takeover, failed rollback, and disablement
+  during degraded operation. The supervisor, watchdog and guard paths exist
+  and are exercised for authorization/readiness, but these specific fault
+  injections were not executed.
+  Four-package target dpkg transaction, runtime upgrade/removal refusal on the
+  target, systemd-232 unit execution and boot reconstruction: BLOCKED without
+  a retained target rootfs or an authorized hardware session.
+  Multiple-L2VNI live dataplane isolation and a negative RT-import dataplane
+  test: NOT EXECUTED; schema/validation accepts two VNIs with distinct
+  RDs/RTs/bridges, and the live fabric used one VNI.
+  Physical bridge-port preservation, reboot, package upgrade/downgrade and
+  resource thresholds: IX-D, not authorized.
+
+Coexistence notes
+  edgeos-evpn is independently installable; edgeos-vxlan and
+  edgeos-frr-runtime remain independently installable in the existing
+  contracts. The static package gains no FRR/EVPN dependency. EVPN package
+  removal refuses while its own configuration/live state exists and never
+  deletes static VXLAN interfaces or EdgeOS bridges. The exact runtime pin
+  means a coordinated rebuild is required for a runtime revision.

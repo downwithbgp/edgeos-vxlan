@@ -1,0 +1,46 @@
+Package and reproducibility evidence
+====================================
+
+EdgeOS EVPN package
+  Path:      edgeos-evpn_0.4.0+edgeos3.0.1.e50_all.deb
+  SHA-256:   06b29a90ad79e4aeddbd5fec08ed4ef7060d3966137b999a24f0042d71aac3bc
+  Size:      40,464 bytes compressed
+  Installed: 235 KiB
+  Depends:   edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50),
+             edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
+             vyatta-cfg-system, perl, iproute2, procps, util-linux, systemd, coreutils
+  Contents:  /opt/edgeos-evpn/{lib,libexec,sbin}, protocols evpn templates,
+             show evpn op-mode templates, edgeos-evpn@.service,
+             edgeos-evpn-guard@.service, README, maintainer scripts.
+  Excludes:  static vyatta-vxlan helpers, interfaces/vxlan templates, stock FRR
+             paths, /etc/frr, /var/run/frr and an enabled service.
+
+Qualified runtime artifact (unchanged; verified)
+  Path:      edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb
+  SHA-256:   a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
+  Size:      5,051,256 bytes compressed
+  Installed: 17,632 KiB
+
+Static baseline artifacts (retained, not rebuilt in IX-C)
+  edgeos-vxlan_0.3.0+edgeos3.0.1.e50_all.deb
+    SHA-256 not re-measured here; size 36,244 bytes; Installed-Size 182 KiB
+  edgeos-vxlan-kmod_0.3.0+edgeos3.0.1.e50_mipsel.deb
+    size 32,266 bytes; Installed-Size 79 KiB
+  The static source in the repository is 0.3.1; the EVPN package pins it. No
+  static source, template, debian/ or installer file differs from origin/main.
+
+Reproducibility procedure
+  scripts/build-edgeos-evpn.sh --source-rev HEAD --output-dir <empty-dir>
+  The script archives packages/edgeos-evpn from the commit, normalizes source
+  and staging mtimes to the changelog timestamp, sets SOURCE_DATE_EPOCH and
+  builds with dpkg-buildpackage -us -uc -b.
+  Build A and Build B were run from the same committed source tree in separate
+  empty output directories.
+  Both .deb files are byte-identical:
+  06b29a90ad79e4aeddbd5fec08ed4ef7060d3966137b999a24f0042d71aac3bc
+
+Notes
+  The buildinfo/changes host architecture is amd64; the binary package is
+  Architecture: all. The package payload is architecture-independent.
+  The pre-MAC-fix package (3d302c08...) is superseded and is not the final
+  artifact.

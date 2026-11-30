@@ -1,9 +1,12 @@
 # EVPN configuration model
 
-**Status:** proposed Phase IX-A configuration model, 2026-11-30.
-**Implementation status:** not implemented. The `protocols evpn` tree does not exist at the design
-base; no template, parser, reconciler or FRR process is installed by this document. The syntax below
-is a design proposal to be validated against the EdgeOS 3.0.1 configuration engine in IX-C.
+**Status:** implemented Phase IX-C configuration model, 2026-11-30.
+**Implementation status:** implemented in `packages/edgeos-evpn` and off-device qualified in the
+scope recorded in [`evpn-implementation.md`](evpn-implementation.md). The grammar below is the
+implemented v1 schema. The generated FRR mapping was clarified by actual FRR 10.7.1 behavior:
+`update-source` uses the VTEP interface (`evpn0-u`), and an empty IPv6 unicast AF with neighbor
+activation is generated for peer keepalive initialization; `bgpd -C` has a known assertion fallback
+recorded in the implementation record.
 **Scope:** native EdgeOS configuration grammar, validation rules, generated FRR configuration,
 operational commands and four complete examples. Package and lifecycle decisions are in
 [`ADR-native-evpn-integration.md`](ADR-native-evpn-integration.md) and
@@ -203,7 +206,11 @@ router bgp 65010
  no bgp ebgp-requires-policy
  bgp log-neighbor-changes
  neighbor 2001:db8:10::2 remote-as 65010
- neighbor 2001:db8:10::2 update-source 2001:db8:10::1
+ neighbor 2001:db8:10::2 update-source evpn0-u
+ !
+ address-family ipv6 unicast
+  neighbor 2001:db8:10::2 activate
+ exit-address-family
  !
  address-family l2vpn evpn
   advertise-all-vni
@@ -225,7 +232,7 @@ Mapping rules:
 | `bgp router-id` | `bgp router-id <id>` | Identifier only; no IPv4 transport. |
 | `bgp neighbor <addr> remote-as` | `neighbor <addr> remote-as <asn>` | Neighbor address is global IPv6. |
 | `bgp neighbor <addr> route-reflector-client` | `neighbor <addr> route-reflector-client` under the EVPN address family | Set only when the local instance is the RR. |
-| `vtep local-address` | `neighbor <addr> update-source <vtep-address>` | The VTEP address is the BGP transport source; the peer interface association is explicit. |
+| `vtep local-address` | `neighbor <addr> update-source evpn0-u` | The VTEP macvlan carries only the local VTEP address, so the interface form selects it. This is the qualified research form; the IPv6-literal form triggered an FRR 10.7.1 assertion. |
 | `vni <vni>` | `vni <vni>` block | The reconciler creates the VXLAN device; FRR discovers it through zebra. |
 | `route-distinguisher` | `rd <value>` | Explicit; no ASN:VNI auto-derivation. |
 | `route-target import/export` | repeatable `route-target import/export <value>` | Multi-value leaves. |
@@ -233,11 +240,16 @@ Mapping rules:
 | — | `no bgp default ipv4-unicast` | No IPv4 unicast AF is configured. |
 | — | `no bgp ebgp-requires-policy` | v1 has no BGP import/export policy engine. This is a documented limitation, not a recommendation. |
 | — | `bgp log-neighbor-changes` | Operational visibility. |
-| — | no `address-family ipv6 unicast`, no `network`, no `redistribute` | FRR must not install default-namespace routes or carry a unicast routing policy in v1. |
+| — | empty `address-family ipv6 unicast` with neighbor activation; no `network`, `redistribute` or policy | Required by FRR 10.7.1 peer keepalive initialization in the qualified research configuration. It carries no product unicast routing policy; underlay peers must not advertise IPv6 unicast routes. |
 
 FRR 10.7.1 supports the per-VNI `vni`, `rd` and repeatable `route-target import/export` commands
 under `address-family l2vpn evpn`; this was verified against the pinned source (`I`,
-`bgpd/bgp_evpn_vty.c`). It is not yet validated through the product generator or the target.
+`bgpd/bgp_evpn_vty.c`) and the native reference integration. The generated configuration is checked
+with `zebra -C` and a full `bgpd -C` where supported. The tested FRR 10.7.1 build asserts in
+`bgpd -C` when parsing neighbor activation; the product then performs a reduced syntax check
+(neighbor activate/RR-client lines removed) and uses the supervised daemon start as the final
+activation gate. This is a runtime limitation, not a disabled validation step; see
+[`evpn-implementation.md`](evpn-implementation.md) §6.
 
 ### 4.2 `zebra.conf` and `mgmtd.conf`
 

@@ -754,8 +754,19 @@ physical qualification. The implementation milestones are IX-B (reproducible run
 IX-C (native configuration/reconciliation), IX-D (physical lifecycle qualification) and IX-E
 (experimental release preparation).
 
-**Phase IX-B implementation (2026-11-30).** The `edgeos-frr-runtime`
-package implementation is recorded in
+**Phase IX-C implementation (2026-11-30).** The optional `edgeos-evpn` application is implemented
+in `packages/edgeos-evpn` and off-device qualified in the scope recorded in
+[`architecture/evpn-implementation.md`](architecture/evpn-implementation.md). The package adds the
+native `protocols evpn` tree, generation-bound namespace reconciliation with authorization/watchdog
+recovery, a coherent-MGMTd FRR 10.7.1 supervisor consuming the exact IX-B runtime contract, a
+resource guard and read-only operational commands. The off-device suite is 571 checks (447 static +
+124 EVPN); two clean package builds are byte-identical; two-site and three-site/external-RR native
+reference integration demonstrates EVPN type 2/3 and tenant IPv6 forwarding. The bridge-preservation
+assumption remains a blocking activation gate; packaged-MIPS dataplane, target dpkg/systemd,
+four-package transaction, boot/upgrade and physical resource thresholds remain IX-D gates. No
+physical router was accessed and no release was produced.
+
+**Phase IX-B implementation (2026-11-30).** The `edgeos-frr-runtime`package implementation is recorded in
 [`architecture/frr-runtime-implementation.md`](architecture/frr-runtime-implementation.md),
 with the consumer contract in
 [`architecture/frr-runtime-consumer-contract.md`](architecture/frr-runtime-consumer-contract.md)

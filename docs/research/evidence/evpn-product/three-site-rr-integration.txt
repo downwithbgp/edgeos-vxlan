@@ -1,0 +1,52 @@
+Three-site native-reference EVPN with external route reflector
+=============================================================
+
+Evidence class: N6-R test double. Three product-managed site containers and
+one external native-reference FRR route reflector. The RR has no VXLAN device
+and advertises no VNI; it only reflects EVPN routes. FRR is the same native
+reference build; EdgeOS is simulated by a configuration fixture. No physical
+router was used.
+
+Topology
+  RR: 2001:db8:10::254/64 on VLAN 10, router-id 10.0.0.254, AS 65010,
+      route-reflector-client for all three sites; no VNI.
+  Sites: VTEP 2001:db8:10::1/64, ::2/64, ::3/64; router-ids 10.0.0.1/2/3;
+      RDs 65010:1/2/3; VNI 5001; RT 65010:5001; tenant bridge br5001.
+  Tenants: 2001:db8:50::10/64, ::20/64, ::30/64.
+
+Command
+  REQUIRE_NETNS_TEST=1 EVPN_RUNTIME_DEB=<qualified .deb> \
+    packages/edgeos-evpn/test/integration-evpn-rr.sh --evidence-dir <dir>
+
+Results (13/13 PASS)
+  PASS qualified runtime artifact identity
+  PASS external RR and three site containers started
+  PASS all three reconcilers committed
+  PASS RR has three established EVPN sessions
+  PASS rr-a reports VNI 5001
+  PASS rr-a reports multiple remote VTEPs
+  PASS rr-b reports VNI 5001
+  PASS rr-b reports multiple remote VTEPs
+  PASS rr-c reports VNI 5001
+  PASS rr-c reports multiple remote VTEPs
+  PASS tenant A -> tenant B via RR (0% packet loss)
+  PASS tenant A -> tenant C via RR (0% packet loss)
+  PASS tenant B -> tenant C via RR (0% packet loss)
+
+Protocol/dataplane excerpts
+  RR BGP EVPN summary JSON: peerCount=3; each peer state=Established;
+    pfxRcd 4, pfxSnt 11 for the captured sample.
+  Site A VNI 5001:
+    Local VTEP IP: 2001:db8:10::1
+    Remote VTEPs for this VNI:
+      2001:db8:10::3 flood: HER
+      2001:db8:10::2 flood: HER
+    Number of MACs (local and remote) known for this VNI: 8
+  Each site reports the other two VTEPs; tenant forwarding works in all three
+  pairings.
+
+Limitations
+  This is native-reference N6-R evidence, not packaged-MIPS or hardware
+  evidence. It establishes route-reflector reflection and EVPN type 2/3
+  forwarding for one L2VNI. Multi-L2VNI live isolation and negative RT-import
+  dataplane tests were not executed.
