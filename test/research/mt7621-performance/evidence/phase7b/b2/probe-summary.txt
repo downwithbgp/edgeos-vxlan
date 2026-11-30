@@ -1,0 +1,4 @@
+Matched generator probe, 1,000 pps, 3 s, 64 B payload, 2,999 packets each.
+option mode:   mv7 +3,009/+3,007; switch0.65 +3,047/+3,063; p7b mvb7 +3,005; host enp1s0 +3,055
+no-option:     mv7 +43/+41;       switch0.65 +581/+593;     p7b mvb7 +3,004; host enp1s0 +3,063
+The IP record-route option forces the ER-X software path; the no-option control uses the HNAT path.

@@ -4,7 +4,8 @@
 **Date:** 2026-11-30 UTC
 **Branch:** `research/mt7621-forwarding-performance`
 **Base:** `main` `179df585167baddafaa2bfaae075fc6012b9fbad`; Phase VII-A `1baf4a2`;
-B0 evidence correction `aa91a0e`; this B1 record is the next local commit.
+B0 evidence correction `aa91a0e`; B1 `c18e81c`; this B2 record is the current
+local commit.
 **Target:** Ubiquiti EdgeRouter X (`ER-e50`), MediaTek MT7621, EdgeOS 3.0.1,
 Linux `4.14.54-UBNT`.
 
@@ -16,11 +17,12 @@ optimization. This record covers:
 * **B0** - independent review and correction of the Phase VII-A evidence, a fresh
   production baseline and the rebuilt research topology;
 * **B1** - the exact HNAT forwarding boundary, the `itf0` mechanism, controlled
-  route/firewall negative tests and a bounded small-packet offered-load ramp.
+  route/firewall negative tests and a bounded small-packet offered-load ramp;
+* **B2** - an IP-option UDP generator, the matched HNAT control, the software
+  path ceiling and the generator/receiver capacity.
 
-B2-B5 (efficient generator/receiver and software ceiling, P03 bridge and matched
-comparisons, EVPN/multipoint/latency/route generation, profiling and the final
-optimization ranking) remain pending. No production configuration, route,
+B3-B5 (P03 bridge and matched comparisons, EVPN/multipoint/latency/route
+generation, profiling and the final optimization ranking) remain pending. No production configuration, route,
 firewall, Route64, offload, affinity, sysctl or kernel module was changed. The
 global HNAT-disabled comparison is prepared separately and has **not** been
 executed; it requires maintainer authorization.
@@ -183,15 +185,107 @@ property of the current measurement host, not of the ER-X forwarding path.
    path), not the ER-X HNAT/switch. The ER-X port counters, drops, overflows and
    qdisc counters are clean; the host UDP socket accounts for only a small
    fraction. The "hardware-path queue/port limitation" is withdrawn.
-5. The current measurement host cannot drive the ER-X software path or receive
-   small-packet rates above ~20-35 kpps. B2 must establish a verified generator
-   and receiver with measured capacity before any software-forwarding ceiling
-   or matched comparison is claimed.
+5. The current measurement host cannot receive small-packet rates above ~32 kpps.
+   B2 established a verified generator and the software ceiling: 64 B ~27k pps
+   (`itf0` page pool), 1400 B 20k pps clean, HNAT 58k pps at the ER-X. Matched
+   comparisons remain B3.
 
-## 4. Next phases
+## 4. B2 efficient generator and software forwarding ceiling
 
-* **B2** - efficient generator/receiver (pktgen/iperf3 UDP or a second host
-  port), independent capacity measurement, software-forwarding ceiling.
+### 4.1 Generator and matched control
+
+The host has `gcc` and `iperf3` but no packaged `hping3`/`nping`/`tcpreplay`/`scapy`.
+A small C generator, [`test/research/mt7621-performance/udpgen.c`](../../test/research/mt7621-performance/udpgen.c),
+sends UDP with `sendmmsg` and an optional IPv4 record-route option; the option is
+HNAT-ineligible in the vendor parser. The no-option mode is the matched HNAT
+control. The generator is unconnected (per-message destination), so the p7b's
+ICMP port-unreachable cannot abort it. Build:
+`gcc -O2 -Wall -Wextra -o udpgen udpgen.c`.
+
+Matched probe, 1,000 pps, 3 s, 64 B, 2,999 packets:
+
+| Mode | `mv7` RX/TX | `switch0.65` RX/TX | p7b `mvb7` RX |
+|---|---|---|---|
+| record-route option | +3,009 / +3,007 | +3,047 / +3,063 | +3,005 |
+| no option (HNAT) | +43 / +41 | +581 / +593 | +3,004 |
+
+The option mode traverses the ER-X research namespace; the no-option control
+bypasses it. A pktgen 2.75 IPsec probe (5,000 packets, 128 B, 2,000 pps) sent
+all packets to p7b but bypassed `mv7` (+48); the pktgen IPsec flag is not a
+reliable software-path trigger, and the pktgen module/device were removed.
+
+### 4.2 Software-path ramp and ceiling
+
+10 s per case; the full table is
+[`evidence/phase7b/b2/b2-summary.csv`](../../test/research/mt7621-performance/evidence/phase7b/b2/b2-summary.csv).
+The first five `opt-*` cases lost their per-case ER-X counter files during a
+transient SSH-collection failure; their `switch0.65`/`itf0`/`eth1`/CPU/softnet
+values come from the continuous 1 Hz monitor. Their `mv7` counters are missing;
+the later `opt-80k`, `opt-max` and `opt-1400` cases retain `mv7` and confirm
+the path.
+
+| Case | Offered pps | Software pps / `mv7` | `itf0` RX dropped | CPU agg / CPU0 / CPU3 | p7b `mvb7` RX |
+|---|---|---|---|---|---|
+| opt-20k | 19,992 | 20,050 | 0 | 39.5 / 54.9 / 71.7 | n/a* |
+| opt-40k | 39,627 | 26,616 | 130,796 | 47.7 / 63.5 / 85.2 | n/a* |
+| opt-80k | 67,541 | 27,057 | 405,369 | 46.9 / 70.9 / 82.6 | 139,866 |
+| hnat-20k | 19,995 | `mv7` +22 | 0 | 8.5 / 8.4 / 12.3 | 199,969 |
+| hnat-40k | 39,497 | `mv7` +22 | 0 | 13.5 / 9.0 / 16.5 | 319,162 |
+| opt-1400-20k | 19,981 | `mv7` +199,810 | 0 | 33.7 / 38.5 / 65.4 | 199,806 |
+| opt-max-64 | 54,132 | `mv7` +138,192 | 132,597 | 45.0 / 64.8 / 76.4 | 64,526 |
+| hnat-max-64 | 58,244 | `mv7` +71 | 0 | 16.8 / 19.1 / 21.3 | 73,791 |
+
+\*The host `mvb7` counter was not retained for the five early cases; the later
+HNAT controls provide the receiver measurement.
+
+The 64 B software path plateaus at ~**27k pps** (`switch0.65` 26.6k at 39.6k
+offered, 27.1k at 67.5k, 27.7k at the 54k max) while `itf0` `rx_dropped` grows
+by 13.1k pps at 40k offered and 40.5k pps at 67.5k. Processed + dropped matches
+the generator count (270,566 + 405,369 = 675,935 vs 675,449 sent). The `itf0`
+drop is `page_frag_alloc()` failure in `fe_poll_rx()` (`mtk_eth_soc.c:1045`),
+the CPU-path RX ring/page-pool limit, not the HNAT/switch. The softnet `dropped`
+counter matches the `itf0` `rx_dropped`; `time_squeeze` is 3,913 at opt-40k and
+4,381 at opt-80k. CPU0 and CPU3 carry the software path (CPU3 85.2% at opt-40k,
+82.6% at opt-80k); the aggregate ~47% hides the per-logical saturation.
+
+At 1400 B the software path handles 10k/20k pps with zero `itf0` drops and
+`mv7` = generator count (100,020 and 199,810); the 20k case is 33.7% aggregate
+CPU. The 64 B page-pool limit, not the byte rate, is the ceiling. The HNAT
+controls (`hnat-*`) show `mv7` +21-54, zero `itf0` drops and 8-17% CPU; the HNAT
+path forwards 58,244 pps at the ER-X without `itf0` drops.
+
+### 4.3 Generator and receiver capacity
+
+* Generator: 58,244 pps max (5 s, 64 B, no option); 54,132 pps with the option;
+  the 80k target produced 67,541 pps. The host `enp1s0` TX counters and
+  `tx_queue_0_packets` follow the generator; qdisc dropped 0; `enp1s0` has no TX
+  checksum/TSO/GSO and one 256-entry virtio queue.
+* Receiver: p7b `mvb7` RX 20,015/99,964/199,969/319,162 at 2k/10k/20k/40k and
+  73,791 at the 58k max case. The receiver is ~32k pps at 40k offered and
+  non-linear at 58k; `enp1s0` `rx_queue_0_drops` is 0; the missing frames are
+  before the guest netdev (virtual link/hypervisor/virtio), as in B1.
+* The shared 1 GbE link is not saturated (58k x 113 B ~ 52 Mbps); the p7b
+  virtio/hypervisor and the `itf0` page pool are the relevant limits.
+
+### 4.4 Conclusions and limitations
+
+1. The 64 B software forwarding ceiling is ~27k pps, limited by the `itf0` RX
+   page pool/softnet backlog; the 1400 B path handles 20k pps clean; the HNAT
+   path handles 58k pps at the ER-X with zero `itf0` drops.
+2. The measurement host receiver is ~32k pps at 64 B; the 64 B software ceiling
+   (27k) is below it, so the 64 B ceiling is established. The 1400 B software
+   ceiling is at least 20k pps and is receiver/generator-limited in this run.
+3. The Phase VII-B optimization target for the software path is the `itf0` RX
+   page pool/NAPI/backlog, not the HNAT path. Matched static/VXLAN/EVPN
+   comparisons and P03 remain B3.
+4. Limitations: the five early `opt-*` cases lack per-case `mv7`/host counters;
+   the monitor `switch0.65`/`itf0`/CPU/softnet are used. Single runs; the p7b
+   virtio/hypervisor is unobservable; the p7b has no socket on UDP 9999 (ICMP
+   rate-limited); the generator's `sendmmsg` rate is the socket-accepted rate;
+   the ER-X counters are the wire rate.
+
+## 5. Next phases
+
 * **B3** - P03 bridge repair, matched forwarding comparisons, per-CPU
   distribution and P03 disposition.
 * **B4** - qualified Phase VI EVPN runtime, E01-E05, multipoint, latency and
@@ -202,12 +296,17 @@ property of the current measurement host, not of the ER-X forwarding path.
 The global HNAT-disabled comparison procedure is a separate deliverable for
 maintainer authorization; no global change has been executed.
 
-## 5. Evidence and references
+## 6. Evidence and references
 
 * [`test/research/mt7621-performance/evidence/phase7b/b1/`](../../test/research/mt7621-performance/evidence/phase7b/b1/)
   - boundary/firewall/negative controls, first-packet captures, 14-case ramp
   JSONs/summaries, failed-case note and checksums; the detailed B1 README is in
   that directory.
+* [`test/research/mt7621-performance/evidence/phase7b/b2/`](../../test/research/mt7621-performance/evidence/phase7b/b2/)
+  - generator/probe, `b2-summary.csv`, generator outputs, notes and checksums;
+  the detailed B2 README is in that directory.
+* [`test/research/mt7621-performance/udpgen.c`](../../test/research/mt7621-performance/udpgen.c)
+  - the C `sendmmsg` IP-option generator used for the B2 software path.
 * [`test/research/mt7621-performance/evidence/corrections/`](../../test/research/mt7621-performance/evidence/corrections/)
   - B0 corrected IPv4 baseline and monitor-summary audit.
 * Phase VII-A: [`mt7621-forwarding-performance.md`](mt7621-forwarding-performance.md).

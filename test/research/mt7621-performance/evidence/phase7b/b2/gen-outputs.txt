@@ -1,0 +1,14 @@
+hnat-10k: sent=99950 errors=0 elapsed=10.000 pps=9995 options=0 payload=64
+hnat-20k: sent=199951 errors=0 elapsed=10.000 pps=19995 options=0 payload=64
+hnat-2k: sent=19999 errors=0 elapsed=10.000 pps=2000 options=0 payload=64
+hnat-40k: sent=394989 errors=0 elapsed=10.001 pps=39497 options=0 payload=64
+hnat-max-64: sent=291264 errors=0 elapsed=5.001 pps=58244 options=0 payload=64
+opt-10k: sent=99998 errors=0 elapsed=10.000 pps=10000 options=1 payload=64
+opt-1400-10k: sent=99999 errors=0 elapsed=10.000 pps=10000 options=1 payload=1400
+opt-1400-20k: sent=199808 errors=0 elapsed=10.000 pps=19981 options=1 payload=1400
+opt-20k: sent=199922 errors=0 elapsed=10.000 pps=19992 options=1 payload=64
+opt-2k: sent=19999 errors=0 elapsed=10.000 pps=2000 options=1 payload=64
+opt-40k: sent=396275 errors=0 elapsed=10.000 pps=39627 options=1 payload=64
+opt-5k: sent=49999 errors=0 elapsed=10.000 pps=5000 options=1 payload=64
+opt-80k: sent=675449 errors=0 elapsed=10.001 pps=67541 options=1 payload=64
+opt-max-64: sent=270720 errors=0 elapsed=5.001 pps=54132 options=1 payload=64
