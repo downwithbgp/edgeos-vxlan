@@ -21,13 +21,25 @@ Qualified runtime artifact (unchanged; verified)
   Size:      5,051,256 bytes compressed
   Installed: 17,632 KiB
 
-Static baseline artifacts (retained, not rebuilt in IX-C)
-  edgeos-vxlan_0.3.0+edgeos3.0.1.e50_all.deb
-    SHA-256 not re-measured here; size 36,244 bytes; Installed-Size 182 KiB
-  edgeos-vxlan-kmod_0.3.0+edgeos3.0.1.e50_mipsel.deb
-    size 32,266 bytes; Installed-Size 79 KiB
+Static dependency artifacts (exact v0.3.1 candidate; identified, not rebuilt in IX-C)
+  Path:      edgeos-vxlan_0.3.1+edgeos3.0.1.e50_all.deb
+  SHA-256:   448902a9ce9d8aca30f6fb1d0a013eef42801d69d3c417b73515ee4ad0f78662
+  Size:      36,276 bytes compressed
+  Installed: 182 KiB
+  Depends:   edgeos-vxlan-kmod (= 0.3.1+edgeos3.0.1.e50), vyatta-cfg-system,
+             vyatta-cfg-firewall (= 1:0.14.14+t5862406.er.3.0.1.5fd48fe),
+             iptables, libvyatta-cfg1 (= 1:1.0.18+t5862406.er.3.0.1.ef8cbcb)
+  Source:    main commit 239d59f8332d06bb293f2c321ce2e73f7a6d2341
+             (release-candidate build identity 4d32840074b81ffb35f276c9bc1de823c7268068cac979a9b1091f798be5ac69)
+  Path:      edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb
+  SHA-256:   bf030dccd950d28aa97e7363707652986328a88b6e9108ca7cf584a7ba729bb4
+  Size:      32,438 bytes compressed
+  Installed: 79 KiB
+  Architecture: mipsel
+  Source:    same main commit 239d59f8332d06bb293f2c321ce2e73f7a6d2341
   The static source in the repository is 0.3.1; the EVPN package pins it. No
   static source, template, debian/ or installer file differs from origin/main.
+  The retained v0.3.0 artifacts are not the dependency-compatible candidate set.
 
 Reproducibility procedure
   scripts/build-edgeos-evpn.sh --source-rev HEAD --output-dir <empty-dir>

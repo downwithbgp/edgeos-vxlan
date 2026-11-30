@@ -199,7 +199,7 @@ unqualified activation is visible.
 | Physical install/upgrade/reboot/resource | **— / NOT EXECUTED** IX-D, not authorized | qualification summary |
 
 Resource accounting: EVPN 44,322 bytes/253 KiB installed; runtime 5,051,256 bytes/17,632 KiB;
-retained static v0.3.0 36,244+32,266 bytes/182+79 KiB; combined about 4.92 MiB compressed and
+exact static v0.3.1 36,276+32,438 bytes/182+79 KiB; combined about 4.92 MiB compressed and
 17.7 MiB installed. Native-reference container RSS is not an ER-X resource result. The provisional
 guard thresholds are monitoring/termination guards, not hard memory containment.
 

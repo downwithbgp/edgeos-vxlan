@@ -14,12 +14,12 @@ Qualified FRR runtime
   compressed: 5,051,256 bytes
   installed:  17,632 KiB
 
-Static baseline (retained v0.3.0 artifacts; static source unchanged)
-  edgeos-vxlan_0.3.0+edgeos3.0.1.e50_all.deb: 36,244 bytes, 182 KiB installed
-  edgeos-vxlan-kmod_0.3.0+edgeos3.0.1.e50_mipsel.deb: 32,266 bytes, 79 KiB installed
+Static dependency (exact v0.3.1 candidate; static source unchanged)
+  edgeos-vxlan_0.3.1+edgeos3.0.1.e50_all.deb: 36,276 bytes, 182 KiB installed
+  edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb: 32,438 bytes, 79 KiB installed
 
-Combined four-package footprint (using the retained static v0.3.0 artifacts)
-  compressed: 5,164,088 bytes (about 4.92 MiB)
+Combined exact four-package footprint
+  compressed: 5,164,292 bytes (about 4.92 MiB)
   installed:  18,146 KiB (about 17.7 MiB)
 
 Generated/runtime state
