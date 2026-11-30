@@ -1,0 +1,177 @@
+=== ER-X production verification ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://192.168.1.1) and agree to be bound by its terms.
+
+--- config ---
+92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd  /config/config.boot
+51840
+--- firewall ---
+157
+8a2d926cbde7e7597747507a8bafce71000a2052960e0ce4cdddc52743f483a5  -
+141
+a792dff0932441d94435ddfab8f13773491ca59691a3310c6729d18da8789f31  -
+35
+--- bgp ---
+2600:1700:71d1:36b9::10  4 65001 9203       9200       1      0      0  3d04h40m               0
+2600:1700:71d1:36b9::11  4 65001    0          0       0      0      0     never      Active
+
+Total number of neighbors 2
+
+Total number of Established sessions 1
+--- hwnat ---
+1
+IPSec offload module: loaded
+
+HWNAT offload module: loaded
+
+Traffic Analysis    :
+  export    : enabled
+  dpi       : enabled
+    version       : 1.564
+set system offload hwnat enable
+set system offload ipsec enable
+--- namespaces ---
+--- processes ---
+--- runtime/tmp ---
+absent
+--- memory/storage ---
+MemTotal:         253192 kB
+MemAvailable:     132096 kB
+ubi0_0                  220080     87380    127864  41% /root.dev
+tmpfs                   126596        88    126508   0% /tmp
+--- interfaces ---
+lo               UNKNOWN        127.0.0.1/8 2a11:6c7:2601:fb00::1/128 ::1/128 
+itf0             UNKNOWN        fe80::f29f:c2ff:fedf:78db/64 
+imq0             UNKNOWN        
+eth0@itf0        UP             99.21.57.16/23 2600:1700:71d1:36b0::48/128 fe80::f29f:c2ff:fedf:78d6/64 
+eth1@itf0        UP             fe80::f29f:c2ff:fedf:78d7/64 
+eth2@itf0        LOWERLAYERDOWN fe80::f29f:c2ff:fedf:78d8/64 
+eth3@itf0        LOWERLAYERDOWN fe80::f29f:c2ff:fedf:78d9/64 
+eth4@itf0        UP             fe80::f29f:c2ff:fedf:78da/64 
+switch0@itf0     UP             192.168.1.1/24 2600:1700:71d1:36bf::1/64 fe80::f29f:c2ff:fedf:78db/64 
+switch0.200@switch0 UP             10.0.5.1/24 2600:1700:71d1:36bd::1/64 fe80::f29f:c2ff:fedf:78db/64 
+switch0.65@switch0 UP             10.0.3.1/24 2600:1700:71d1:36bc::1/64 fe80::f29f:c2ff:fedf:78db/64 
+switch0.46@switch0 UP             10.0.46.1/24 fe80::f29f:c2ff:fedf:78db/64 
+switch0.15@switch0 UP             10.0.2.1/24 2600:1700:71d1:36be::1/64 fe80::f29f:c2ff:fedf:78db/64 
+switch0.9@switch0 UP             fe80::f29f:c2ff:fedf:78db/64 
+switch0.8@switch0 UP             2600:1700:71d1:36b9::1/64 fe80::f29f:c2ff:fedf:78db/64 
+switch0.990@switch0 UP             192.168.99.1/24 2600:1700:71d1:36bb::1/64 fe80::f29f:c2ff:fedf:78db/64 
+switch0.405@switch0 UP             10.0.4.1/24 2600:1700:71d1:36ba::1/64 fe80::f29f:c2ff:fedf:78db/64 
+sit0@NONE        DOWN           
+tun0@NONE        UNKNOWN        2001:470:1f10:256::2/64 fe80::6315:3910/64 
+vxlan900         UNKNOWN        10.255.254.1/30 fd42:900::1/64 fe80::e469:92ff:fe17:3ee9/64 
+--- routes ---
+default via 99.21.56.1 dev eth0 proto zebra 
+10.0.2.0/24 dev switch0.15 proto kernel scope link src 10.0.2.1 
+10.0.3.0/24 dev switch0.65 proto kernel scope link src 10.0.3.1 
+10.0.4.0/24 dev switch0.405 proto kernel scope link src 10.0.4.1 
+10.0.5.0/24 dev switch0.200 proto kernel scope link src 10.0.5.1 
+10.0.46.0/24 dev switch0.46 proto kernel scope link src 10.0.46.1 
+10.255.254.0/30 dev vxlan900 proto kernel scope link src 10.255.254.1 
+99.21.56.0/23 dev eth0 proto kernel scope link src 99.21.57.16 
+192.168.1.0/24 dev switch0 proto kernel scope link src 192.168.1.1 
+192.168.99.0/24 dev switch0.990 proto kernel scope link src 192.168.99.1 
+2001:470:1f10:256::/64 dev tun0 proto kernel metric 256 pref medium
+2600:1700:71d1:36b0::48 dev eth0 proto kernel metric 256 pref medium
+2600:1700:71d1:36b0::/64 dev eth0 proto kernel metric 256 expires 3553sec pref medium
+2600:1700:71d1:36b7::10 via 2600:1700:71d1:36b9::10 dev switch0.8 proto zebra metric 1024 pref medium
+2600:1700:71d1:36b8::/64 via 2600:1700:71d1:36b9::10 dev switch0.8 proto zebra metric 1024 pref medium
+2600:1700:71d1:36b9::/64 dev switch0.8 proto kernel metric 256 pref medium
+2600:1700:71d1:36ba::/64 dev switch0.405 proto kernel metric 256 pref medium
+2600:1700:71d1:36bb::/64 dev switch0.990 proto kernel metric 256 pref medium
+2600:1700:71d1:36bc::/64 dev switch0.65 proto kernel metric 256 pref medium
+2600:1700:71d1:36bd::/64 dev switch0.200 proto kernel metric 256 pref medium
+2600:1700:71d1:36be::/64 dev switch0.15 proto kernel metric 256 pref medium
+2600:1700:71d1:36bf::/64 dev switch0 proto kernel metric 256 pref medium
+2a11:6c7:f35:1fb::/64 dev vxlan41913 proto kernel metric 256 pref medium
+unreachable 2a11:6c7:2601:fb00::1 dev lo proto kernel metric 256 error -128 pref medium
+unreachable 2a11:6c7:2601:fb00::/56 dev lo proto zebra metric 1024 error -128 pref medium
+fd42:900::/64 dev vxlan900 proto kernel metric 256 pref medium
+fe80::/64 dev itf0 proto kernel metric 256 pref medium
+fe80::/64 dev eth0 proto kernel metric 256 pref medium
+fe80::/64 dev eth1 proto kernel metric 256 pref medium
+fe80::/64 dev eth2 proto kernel metric 256 linkdown pref medium
+fe80::/64 dev eth3 proto kernel metric 256 linkdown pref medium
+fe80::/64 dev eth4 proto kernel metric 256 pref medium
+fe80::/64 dev switch0 proto kernel metric 256 pref medium
+fe80::/64 dev switch0.200 proto kernel metric 256 pref medium
+fe80::/64 dev switch0.65 proto kernel metric 256 pref medium
+fe80::/64 dev switch0.46 proto kernel metric 256 pref medium
+fe80::/64 dev switch0.15 proto kernel metric 256 pref medium
+fe80::/64 dev switch0.9 proto kernel metric 256 pref medium
+fe80::/64 dev switch0.8 proto kernel metric 256 pref medium
+fe80::/64 dev switch0.990 proto kernel metric 256 pref medium
+fe80::/64 dev switch0.405 proto kernel metric 256 pref medium
+fe80::/64 dev tun0 proto kernel metric 256 pref medium
+fe80::/64 dev vxlan900 proto kernel metric 256 pref medium
+fe80::/64 dev vxlan41913 proto kernel metric 256 pref medium
+default via fe80::92d0:92ff:fef9:e511 dev eth0 proto ra metric 1024 expires 1753sec hoplimit 64 pref medium
+--- conntrack ---
+1176
+262144
+=== host verification ===
+--- namespaces ---
+sadr-e3-fd0c
+sadr-e2-fd0c
+sadr-e1-fd0c
+sadr-e3-8947
+sadr-e2-8947
+sadr-e1-8947
+sadr-e3-b387
+sadr-e2-b387
+sadr-e1-b387
+sadr-e3-fab5
+sadr-e2-fab5
+sadr-e1-fab5
+sadr-e3-7c81
+sadr-e2-7c81
+sadr-e1-7c81
+--- B4 processes (expect none) ---
+ 543629 bash            /usr/bin/bash -c cat > /tmp/reasonix-session-tmp-2361372741/b5/b5-verify.sh <<'EOF' #!/bin/bash set -u ERX=ubnt@10.0.3.1 OUT=/tmp/reasonix-session-tmp-2361372741/b5 { echo '=== ER-X production verification ===' ssh -o BatchMode=yes -o ConnectTimeout=8 "$ERX" 'sudo -n bash -s' <<'REMOTE' set -u echo '--- config ---'; sha256sum /config/config.boot; stat -c %s /config/config.boot echo '--- firewall ---'; iptables-save | grep -c '^-A'; iptables-save | grep '^-A' | sha256sum; ip6tables-save | grep -c '^-A'; ip6tables-save | grep '^-A' | sha256sum; ipset list -n | wc -l echo '--- bgp ---'; vtysh -c 'show bgp summary' 2>/dev/null | tail -6 echo '--- hwnat ---'; cat /proc/mt7621/hw_nat; /opt/vyatta/bin/vyatta-op-cmd-wrapper show ubnt offload 2>&1; /opt/vyatta/bin/vyatta-op-cmd-wrapper show configuration commands 2>/dev/null | grep -i offload echo '--- namespaces ---'; ip netns list echo '--- processes ---'; ps w | grep -E '[m]gmtd|[z]ebra|[s]taticd|[b]gpd|[i]perf3' echo '--- runtime/tmp ---'; ls -d /root.dev/vxres-20261130 2>/dev/null || echo absent; ls /tmp/b4-* 2>/dev/null || true echo '--- memory/storage ---'; grep -E 'MemTotal|MemAvailable' /proc/meminfo; df -k /root.dev /tmp | tail -2 echo '--- interfaces ---'; ip -br addr | head -20 echo '--- routes ---'; ip route; ip -6 route echo '--- conntrack ---'; cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null; cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null REMOTE echo '=== host verification ===' echo '--- namespaces ---'; ip netns list echo '--- B4 processes (expect none) ---'; ps -eo pid,comm,args | grep -E '[g]obgpd|[b]4ref|[i]perf3' || true echo '--- B4 FRR extraction (expect none running) ---'; pgrep -af '^/tmp/b4-frr' || true echo '--- interfaces ---'; ip -br addr echo '--- routes ---'; ip route; ip -6 route echo '--- B4 config/run dirs (expect none) ---'; ls -d /etc/frr/b4ref* /var/run/frr/b4ref* 2>/dev/null || true } > "$OUT/production-verification.txt" 2>&1 echo VERIFY_DONE EOF chmod +x /tmp/reasonix-session-tmp-2361372741/b5/b5-verify.sh bash /tmp/reasonix-session-tmp-2361372741/b5/b5-verify.sh; sed -n '1,70p' /tmp/reasonix-session-tmp-2361372741/b5/production-verification.txt
+--- B4 FRR extraction (expect none running) ---
+--- interfaces ---
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp1s0           UP             10.0.3.200/24 metric 100 2600:1700:71d1:36bc:5054:ff:fe3b:6e08/64 fe80::5054:ff:fe3b:6e08/64 
+tailscale0       UNKNOWN        100.96.232.124/32 fd7a:115c:a1e0::9a32:e87d/128 fe80::e333:53c6:c222:4a4b/64 
+br-a37f17c28b3e  DOWN           172.18.0.1/16 
+docker0          UP             172.17.0.1/16 fe80::57:11ff:fec8:5ec8/64 
+veth9b5c58e@if2  UP             fe80::24ea:8cff:fedf:1a9f/64 
+veth4f39e98@if2  UP             fe80::344b:73ff:fe2e:a90a/64 
+veth2fbbd61@if2  UP             fe80::6067:68ff:feaa:4156/64 
+vxlan900c        UNKNOWN        fd42:900::2/64 fe80::9847:f1ff:fef7:d74f/64 
+vxlan903         UNKNOWN        198.51.100.2/24 2001:db8:903::2/64 fe80::d097:5bff:feaf:e846/64 
+--- routes ---
+default via 10.0.3.1 dev enp1s0 proto dhcp src 10.0.3.200 metric 100 
+10.0.3.0/24 dev enp1s0 proto kernel scope link src 10.0.3.200 metric 100 
+10.0.3.1 dev enp1s0 proto dhcp scope link src 10.0.3.200 metric 100 
+10.0.3.201 via 198.51.100.1 dev vxlan903 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+172.18.0.0/16 dev br-a37f17c28b3e proto kernel scope link src 172.18.0.1 linkdown 
+198.51.100.0/24 dev vxlan903 proto kernel scope link src 198.51.100.2 
+2001:db8:903::/64 dev vxlan903 proto kernel metric 256 pref medium
+2600:1700:71d1:36bb::201 via 2001:db8:903::1 dev vxlan903 metric 1024 pref medium
+2600:1700:71d1:36bb:406d:8ff:fe11:35fa via 2001:db8:903::1 dev vxlan903 metric 1024 pref medium
+2600:1700:71d1:36bc::/64 dev enp1s0 proto ra metric 100 expires 86392sec hoplimit 64 pref medium
+fd42:900::/64 dev vxlan900c proto kernel metric 256 pref medium
+fd7a:115c:a1e0::9a32:e87d dev tailscale0 proto kernel metric 256 pref medium
+fe80::/64 dev enp1s0 proto kernel metric 256 pref medium
+fe80::/64 dev tailscale0 proto kernel metric 256 pref medium
+fe80::/64 dev docker0 proto kernel metric 256 pref medium
+fe80::/64 dev vxlan903 proto kernel metric 256 pref medium
+fe80::/64 dev veth9b5c58e proto kernel metric 256 pref medium
+fe80::/64 dev vxlan900c proto kernel metric 256 pref medium
+fe80::/64 dev veth4f39e98 proto kernel metric 256 pref medium
+fe80::/64 dev veth2fbbd61 proto kernel metric 256 pref medium
+default via fe80::f29f:c2ff:fedf:78db dev enp1s0 proto ra metric 100 expires 1792sec hoplimit 64 pref medium
+--- B4 config/run dirs (expect none) ---

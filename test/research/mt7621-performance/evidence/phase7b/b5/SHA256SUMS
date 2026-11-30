@@ -1,0 +1,8 @@
+db503b07ed95f9fb0d03e05af91bbcdb0126cbc9483d934ce81888f47dbbcccc  ./README.md
+9f95ffbcb4354d64be4ef13693136f8c4a24f20a46d79645a565e1e41ab2a55b  ./cleanup-raw.txt
+a9f36be31c6aeb056595f2042c07f9c06e4f5398f958d1bf6fbb207277dd6a8a  ./hnat-current.txt
+5daa2d57e8db79cc42b56bc4c6d2f1ffe65369f7aba0939727b1e3010f97d7b7  ./optimization-ranking.md
+894d80b1e474e1ed9ea34dcbeb4e9adfb25b641b75b15b14b63511cb20b9e33e  ./production-verification.txt
+10b218484fc0300e84b0321aa24d51feadd4371b4337cf0aca9fb2133c9d1af7  ./profiling-capabilities.txt
+8ea268f787ed26fa7c353d0fba7b2968542307c70088a7b2846f34387af4949e  ./scripts/b5-cleanup.sh
+03be0a217dee800bea465bdeb7510add4aa4ef75ffcd4e8fc272d2395389492f  ./scripts/b5-verify.sh

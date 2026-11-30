@@ -1,0 +1,45 @@
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://192.168.1.1) and agree to be bound by its terms.
+
+=== platform ===
+Linux EdgeRouter-X-5-Port 4.14.54-UBNT #1 SMP Wed Sep 24 14:13:28 UTC 2025 mips GNU/Linux
+EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407
+=== tools ===
+perf=missing
+oprofile=missing
+oprofiled=missing
+opreport=missing
+gdb=missing
+strace=missing
+tcpdump=/usr/sbin/tcpdump
+tc=/sbin/tc
+ethtool=/sbin/ethtool
+python=/usr/bin/python
+python2.7=/usr/bin/python2.7
+python3=missing
+valgrind=missing
+=== perf/kernel interfaces ===
+ls: /proc/sys/kernel/perf_event_paranoid: No such file or directory
+-rw-r--r--    1 root     root             0 Nov 30 03:03 /proc/sys/kernel/kptr_restrict
+ls: /sys/kernel/debug/tracing: No such file or directory
+ls: /sys/kernel/debug: No such file or directory
+kallsyms_readable
+81001400 T _stext
+81001400 T __kernel_entry
+=== config ===
+no_proc_config
+=== load/mem ===
+1.40 1.64 1.78 1/135 29184
+MemTotal:         253192 kB
+MemAvailable:     107260 kB

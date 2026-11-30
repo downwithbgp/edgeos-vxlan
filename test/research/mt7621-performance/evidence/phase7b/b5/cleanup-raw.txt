@@ -1,0 +1,21 @@
+=== host: stop B4 iperf3 ===
+=== host: stop GoBGP ===
+=== host: stop B4 reference FRR ===
+=== host: remove p7a/p7b ===
+=== host: remove B4 FRR config/run/temp ===
+=== ER-X: stop FRR/iperf3 and remove vxres7/runtime ===
+  _____    _            
+ | ____|__| | __ _  ___          (c) 2010-2023
+ |  _| / _  |/ _  |/ _ \         Ubiquiti Inc.
+ | |__| (_| | (_| |  __/         
+ |_____\__._|\__. |\___|         https://www.ui.com
+             |___/
+
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://192.168.1.1) and agree to be bound by its terms.
+
+ERX_CLEANED

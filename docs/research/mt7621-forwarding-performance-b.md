@@ -1,11 +1,11 @@
-# MT7621 forwarding performance, Phase VII-B: HNAT boundary and receiver-limited small packets
+# MT7621 forwarding performance, Phase VII-B: HNAT boundary, EVPN runtime and optimization readiness
 
 **Phase:** VII-B (research)
 **Date:** 2026-11-30 UTC
 **Branch:** `research/mt7621-forwarding-performance`
 **Base:** `main` `179df585167baddafaa2bfaae075fc6012b9fbad`; Phase VII-A `1baf4a2`;
 B0 evidence correction `aa91a0e`; B1 `c18e81c`; B2 `bbf7888`; B3 `b6e5a9c`;
-this B4 record is the current local commit.
+B4 `39b46f2`; this B5 record is the current local commit.
 **Target:** Ubiquiti EdgeRouter X (`ER-e50`), MediaTek MT7621, EdgeOS 3.0.1,
 Linux `4.14.54-UBNT`.
 
@@ -24,13 +24,13 @@ optimization. This record covers:
   native/VXLAN/veth-bridge comparisons and the per-CPU distribution;
 * **B4** - the qualified Phase VI MGMTd runtime, E01-E05, the matched static
   control, multipoint HER/withdrawal, latency under load and persistent GoBGP
-  API route generation.
+  API route generation;
+* **B5** - profiling/optimization readiness, the separate global HNAT
+  comparison procedure, cleanup and the final report.
 
-B5 (profiling and optimization readiness, the separate global HNAT comparison
-procedure, cleanup and the final report) remains pending. No production
-configuration, route,
-firewall, Route64, offload, affinity, sysctl or kernel module was changed. The
-global HNAT-disabled comparison is prepared separately and has **not** been
+Phase VII-B is complete. No production configuration, route, firewall,
+Route64, offload, affinity, sysctl or kernel module was changed. The global
+HNAT comparison procedure is prepared separately and has **not** been
 executed; it requires maintainer authorization.
 
 ## 2. B0 evidence corrections
@@ -516,13 +516,113 @@ the 10-route capture uses `tcp port 179 or 1179`.
    ER-X endpoint is CPU-bound; the target has no function-level profiling;
    no kernel, driver, global HNAT, IRQ, RPS or sysctl change was made.
 
-## 7. Next phases
+## 7. B5 profiling/optimization readiness and cleanup
 
-* **B5** - profiling/optimization readiness, the separate global HNAT comparison
-  procedure and rollback, exact cleanup and final report/commit.
+### 7.1 Target profiling readiness
 
-The global HNAT-disabled comparison procedure is a separate deliverable for
-maintainer authorization; no global change has been executed.
+The target has no `perf`, `oprofile`, `gdb`, `strace` or `valgrind`; no
+`perf_event_paranoid`, `/sys/kernel/debug`, tracing or `/proc/config.gz`.
+`/proc/kallsyms` is readable as root, and Python 2.7 is present. The target
+**does** have `/usr/sbin/tcpdump`, `/sbin/tc` and `/sbin/ethtool`, which
+supersedes the earlier Phase VI statement that none of them existed on this
+image.
+
+Existing instrumentation is counter/queue level: `/proc/stat`,
+`/proc/interrupts`, `/proc/softirqs`, `/proc/net/softnet_stat`,
+`/proc/net/dev`, `ethtool -S`, `tc -s`, packet capture, FRR `show` and
+`/proc/mt7621/hw_nat`. There is no function-level profiler. Function-level
+hot paths would need a cross-built `perf`/oprofile/gdb/strace or a kernel with
+perf events/ftrace/kprobes and debug symbols; that is a kernel/tooling change
+outside this authorization and was not made. The inventory is in
+[`evidence/phase7b/b5/profiling-capabilities.txt`](../../test/research/mt7621-performance/evidence/phase7b/b5/profiling-capabilities.txt).
+
+### 7.2 Optimization ranking
+
+`evidence/phase7b/b5/optimization-ranking.md` gives the full table; the
+ranking by demonstrated relevance, benefit, work, reversibility, production
+impact and measurement is:
+
+1. `itf0` RX page pool/NAPI/softnet backlog: B2 64 B ~27k pps with
+   `page_frag_alloc` drops; B4 softnet/time_squeeze. High software-path
+   relevance; driver/NAPI work; reversible; high production impact; 64 B
+   ramp plus `itf0`/softnet.
+2. RPS/IRQ affinity and per-CPU distribution: B4 CPU0/2/3 40-80% with
+   softnet; Ethernet IRQ on CPU0, RPS 0xe. High; sysctl/IRQ work; reversible;
+   high production impact; per-CPU/interrupt/softnet.
+3. VXLAN GSO/GRO/offload/queueing: B4 TCP 232-294 Mbps; UDP bursts and
+   softnet; no hardware VXLAN offload. Medium; kernel/driver work; low
+   reversibility; high production impact; EVPN TCP/UDP plus `tc`/`ethtool`.
+4. Traffic generator/receiver methodology: ER-X userspace endpoint, virtio
+   VM, shared 1 GbE and ~32 kpps receiver; UDP pacing. High measurement
+   relevance; paced generator/second host; high reversibility; low production
+   impact.
+5. Global HNAT comparison: the acceleration/policy boundary; maintenance
+   window; high reversibility; high production impact; the procedure below.
+6. Function-level profiling tooling: absent; visibility only; tooling/kernel
+   work; medium; low production impact.
+
+No claim is made that GSO, checksum offload, memory bandwidth or skb copying
+is the dominant bottleneck; the evidence is counter/per-CPU/softirq/softnet/
+path level.
+
+### 7.3 Global HNAT comparison
+
+The current configuration is `set system offload hwnat enable` and
+`set system offload ipsec enable`; `show ubnt offload` reports IPSec and
+HWNAT loaded; `/proc/mt7621/hw_nat` is 1; conntrack was 813/262,144 at
+capture. The separate
+[`hnat-global-comparison-procedure.md`](hnat-global-comparison-procedure.md)
+contains the exact disable/enable commands, the commit/save sequence, the
+expected module behavior, production/Route64/management effects, the targeted
+rollback (not a blind full-config restore), post-restore verification and the
+test matrix. It is **prepared, not executed**, and requires explicit
+maintainer authorization.
+
+### 7.4 Cleanup and production restoration
+
+Removed: ER-X `vxres7`, `/root.dev/vxres-20261130`, the FRR daemons, iperf3
+and the research `/tmp` files; host `p7a`/`p7b` (with the EVPN/tenant
+objects), GoBGP 3.37.0, the reference FRR, iperf3 and the B4 config/run/log
+files. Preserved: production config/BGP/Route64/firewall/interfaces/
+management; the 15 unrelated `sadr-*` host namespaces; the pre-existing host
+`vxlan903`/`vxlan900c` and the earlier `frr-mips-lab`/`zt` lab processes; the
+preserved Phase VI build. The host `/tmp` reference-FRR library subdirectory
+remains root-owned (the host's recursive-deletion sandbox refused it); it is
+not running and not a production resource. The raw cleanup is
+`evidence/phase7b/b5/cleanup-raw.txt`.
+
+| Check | Result |
+|---|---|
+| `/config/config.boot` | `92aaf640…c174cd`, 51,840 B |
+| Normalized firewall IPv4 / IPv6 | `8a2d926…` / `a792dff…`; 157/141 `-A` rules; 35 ipsets |
+| Production BGP | 2 neighbors, 1 Established, 1 Active (H0 match) |
+| `hw_nat` / `show ubnt offload` | 1; IPSec and HWNAT loaded; `set system offload hwnat enable` / `ipsec enable` |
+| Research namespace/processes | no `vxres7`; runtime absent; no B4 FRR/iperf3 |
+| `MemAvailable` / NAND free / `/tmp` free | 132,096 kB / 127,864 kB / 126,508 kB |
+| Production interfaces/routes | switch0/eth0-4/switch0.* present; production routes unchanged |
+| Conntrack | 1,176 / 262,144 |
+| Host | `p7a`/`p7b` absent; 15 `sadr-*` preserved; no B4 gobgpd/b4ref/iperf3; `enp1s0` production |
+
+### 7.5 B5 conclusions and remaining limitations
+
+1. No function-level profiler is available; the counter/per-CPU/softirq/
+   softnet/tc/ethtool/capture set bounds the analysis, and no GSO/checksum/skb
+   dominance claim is made.
+2. The defensible Phase VIII first target is the software receive path
+   (`itf0` page pool/NAPI/softnet), then CPU/IRQ distribution, then VXLAN
+   encap/decap/queueing; the generator/receiver and HNAT comparison are
+   prerequisites/controls.
+3. The global HNAT comparison procedure is prepared and not executed; it
+   requires maintainer authorization.
+4. Cleanup restored the production to H0 and removed the B4-owned research
+   resources; the `sadr-*` namespaces and the pre-existing host lab links/
+   processes were preserved.
+5. Remaining limitations: no function-level profiling; the host residual
+   library subdirectory and pre-existing lab resources; the B4 measurement
+   limits (single runs, two VTEPs, UDP pacing/endpoint, host virtio/1 GbE).
+6. B4 is `39b46f2`; this B5 record is the current local commit. Validation:
+   `test/run.sh` ALL TESTS PASSED; `git diff --check`; the B4 and B5 evidence
+   checksums; the committed route generator builds. No push or merge.
 
 ## 8. Evidence and references
 
@@ -540,6 +640,11 @@ maintainer authorization; no global change has been executed.
   - qualified EVPN runtime, E01-E05, static control, HER/withdrawal, latency
   and route-generation summaries/CSVs, scripts, API generator, README and
   checksums; the detailed B4 record is in that directory.
+* [`test/research/mt7621-performance/evidence/phase7b/b5/`](../../test/research/mt7621-performance/evidence/phase7b/b5/)
+  - target profiling inventory, HNAT state, optimization ranking, cleanup raw,
+  production verification, README and checksums.
+* [`hnat-global-comparison-procedure.md`](hnat-global-comparison-procedure.md)
+  - the separate global HNAT comparison procedure; prepared, not executed.
 * [`test/research/mt7621-performance/p03-bridge.sh`](../../test/research/mt7621-performance/p03-bridge.sh)
   - the reproducible P03 test/restore script.
 * [`test/research/mt7621-performance/b3-veth-bridge.sh`](../../test/research/mt7621-performance/b3-veth-bridge.sh)
