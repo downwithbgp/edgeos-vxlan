@@ -439,7 +439,7 @@ case_supervisor_killed() {
 }
 
 case_restart_exhaustion() {
-    local name="evpn-fault-$$-exhaust" rc observed i
+    local name="evpn-fault-$$-exhaust" rc observed
     start_case "$name" || { blocked "restart exhaustion: fixture start"; return; }
     rc=$(apply_case "$name")
     if [ "$rc" != 0 ]; then
@@ -447,7 +447,7 @@ case_restart_exhaustion() {
         fault_log "$name" >&2
         return
     fi
-    for i in $(seq 1 7); do
+    for _ in $(seq 1 7); do
         docker exec "$name" sh -c 'pkill -9 -x bgpd' >/dev/null 2>&1 || true
         sleep 2
     done

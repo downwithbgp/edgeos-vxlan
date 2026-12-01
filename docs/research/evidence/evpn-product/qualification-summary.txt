@@ -1,11 +1,11 @@
 Phase IX-C — native EdgeOS EVPN product — off-device qualification summary
 ==========================================================================
 
-Date: 2026-11-30
+Date: 2026-12-01
 Repository baseline: origin/main 98e74d3c71a41e1bd00ca5f849d0160b8e237613
 Accepted IX-B head cdc6315deb0050de8de02b9683c82a74667f4e5e is an ancestor.
 Implementation branch: feat/native-edgeos-evpn
-Product package: edgeos-evpn 0.5.1+edgeos3.0.1.e50 (Architecture: all)
+Product package: edgeos-evpn 0.5.2+edgeos3.0.1.e50 (Architecture: all)
 Runtime dependency: edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
                     SHA-256 a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
 Static dependency: edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50); static source unchanged.
@@ -15,7 +15,7 @@ Dispositions
 PASS  Off-device suite: 598 checks (447 unchanged static + 151 EVPN).
 PASS  edgeos-evpn package build and metadata; Architecture all; exact dependencies.
 PASS  Two independent clean package builds, byte-identical:
-      1c5c4fd988658bf8ea3b7e46e6eb04e0a6be5b651483ba58a0f452dcd82414e7
+      b331a8553cff8a8efee53181d88370e20f37d638f3f3823dadde4173a22e3450
 PASS  Two-site native-reference EVPN: BGP EVPN Established, type 2 remote MACs,
       extern_learn FDB, tenant A->B IPv6 forwarding 0% loss, second-apply lock
       acquisition and IPv6-unicast-negativity (19/19 checks).
@@ -32,8 +32,21 @@ PASS  Runtime-hold lifetime: global and per-instance locks held, duplicate
       activation refused, runtime replacement blocked, SIGTERM cleanup,
       SIGKILL child survival with locks retained, and explicit stop cleanup
       (16 checks). See runtime-hold-lifetime.txt.
+PASS  Reconciliation corrections: the last-known-good generation is bound to
+      its own content and prerequisites, an owned namespace that disappeared is
+      rebuilt, and a foreign namespace with the expected name is refused.
+PASS  Individual VNI removal: VNI 5002 removed on both sites with local devices
+      and advertisements withdrawn, VNI 5001 retained and forwarding, idempotent
+      reapply and successful reintroduction (42/42, three independent fresh
+      environments). See multi-vni-isolation.txt.
+PASS  Fault matrix: 23/23, including watchdog expiry during a mutation,
+      controller termination, stale-generation takeover, MGMTd/bgpd termination,
+      bounded restart exhaustion, supervisor loss with surviving children,
+      namespace disappearance, foreign-namespace refusal and external
+      tenant-bridge removal. See fault-injection-matrix.txt.
 PASS  Explicit RD/RT configuration used in the live fabric (RDs 65010:1/2/3,
-      RT 65010:5001).
+      RT 65010:5001; two-VNI lab 65010:11/12 and 65010:21/22 with
+      65010:5001/65010:5002).
 PASS  Static VXLAN regression: no static source/package/CI/release diff; the
       447-check static suite remains green.
 PASS  Package lifecycle fixture: inert install, evidence-directory creation,
@@ -44,21 +57,6 @@ PASS  Bridge qualification gate schema 2: live-bound platform/firmware/kernel/
       data-only parsing, duplicate/unknown/malformed rejection, symlink and
       permission rejection, and action availability with an invalid gate
       (23 checks in evpn-core).
-PARTIAL  Multiple L2VNI: two VNIs, distinct bridges/RDs/RTs, VNI isolation,
-         local/remote FDB, within-VNI forwarding, VTEP withdrawal, fresh-VTEP
-         recovery and FDB cleanup PASS (35/39). Tenant-1 forwarding did not
-         recover; individual VNI-5002 removal left site A without VNI 5001 and
-         site B still reporting VNI 5002. See multi-vni-isolation.txt. This is
-         a blocking pre-integration item (ENG-IPV6-13).
-PARTIAL  Fault matrix: 12/14 at 0.5.1 (13/14 at 0.4.0). Namespace creation,
-         partial veth, partial VXLAN, bridge attachment, failed rollback
-         (failed/revoked, not restored), VIII-B, runtime corruption/profile,
-         package marker, degraded disablement and zebra restart PASS.
-         Namespace disappearance now FAILS at 0.5.1: "EVPN reconciliation
-         failed", last-good VNI 5001 bridge invalid, namespace inode mismatch.
-         Concurrent duplicate apply returned rc=1 without a diagnostic; not a
-         lock pass. Watchdog expiry/controller kill/stale takeover/MGMTd/bgpd/
-         restart exhaustion/supervisor termination remain not executed.
 BLOCKED  EdgeOS tenant-bridge veth-preservation gate: the schema-2 validator
          and fixtures are implemented, but no retained EdgeOS rootfs or vendor
          interfaces bridge apply implementation was available on this host to
@@ -69,17 +67,9 @@ NOT EXECUTED  Packaged-MIPS runtime dataplane (no retained target rootfs; the
          QEMU netlink limitation is retained).
 PASS  Service unit static: systemd-analyze verify (host systemd 255) on the
       fixed units; no unknown-key/directive errors; the remaining messages are
-      the expected missing ExecStart paths in an uninstalled source tree. The
-      guard unit SyslogIdentifier typo was corrected. The 0.5.0 candidate
-      IXD-CAND-20261130-02 is superseded by this final
-      0.5.1/IXD-CAND-20261130-03.
+      the expected missing ExecStart paths in an uninstalled source tree.
 NOT EXECUTED  Target systemd-232 unit execution, EdgeOS boot reconstruction and
       the four-package target dpkg transaction; no target userspace/rootfs.
 NOT EXECUTED  Physical ER-X install/upgrade/reboot/disable/uninstall (IX-D,
          not authorized).
 NOT EXECUTED  Physical resource thresholds, bridge-port preservation and reboot.
-
-Evidence classes: A (off-device automated), S (simulated), N6-R (isolated
-namespace/container with the actual reconciler and a native reference FRR test
-double). The native reference is not packaged-MIPS dataplane evidence and is
-not hardware evidence. No physical router was accessed.

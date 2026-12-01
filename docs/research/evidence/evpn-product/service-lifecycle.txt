@@ -64,6 +64,6 @@ qualification is claimed from this static inspection.
 
 Payload consequence
 -------------------
-The guard-unit correction changes the package payload. IXD-CAND-20261130-02
-(0.5.0) is therefore not the final candidate; c9 rebuilds the final 0.5.1
-artifact as IXD-CAND-20261130-03.
+Reconciliation and lock corrections change the package payload. The final
+artifact is 0.5.2, staged as IXD-CAND-20261201-01. IXD-CAND-20261130-03 (0.5.1)
+and IXD-CAND-20261130-02 (0.5.0) are superseded.

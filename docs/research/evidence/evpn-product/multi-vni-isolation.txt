@@ -1,7 +1,7 @@
 Multi-VNI N6-R qualification
 =============================
 
-Date: 2026-11-30
+Date: 2026-12-01
 Harness: `packages/edgeos-evpn/test/integration-multivni.sh`
 Evidence class: N6-R test double. Two product-managed site containers with the
 native FRR 10.7.1 reference, the actual reconciler and generated configuration;
@@ -14,65 +14,72 @@ Command
       packages/edgeos-evpn/test/integration-multivni.sh \
       --runtime-deb <qualified a88bc351... .deb> --evidence-dir <dir>
 
-Result: 33 PASS, 6 FAIL. The failures are recorded as blockers.
+Result: 42 PASS, 0 FAIL, 0 BLOCKED, repeated in three independent fresh
+environments (three separate networks and container sets; each run 42/42).
 
-What passed
------------
+Initial topology and isolation
+------------------------------
 - Two simultaneous L2VNIs (5001 and 5002) with distinct tenant bridges
   (br5001/br5002), distinct RDs (65010:11/12 at A, 65010:21/22 at B) and
-  distinct RTs (65010:5001/5002).
-- Correct local/remote FDB: VNI 5001 carries the remote tenant-1 MAC, VNI 5002
-  the remote tenant-2 MAC, and neither VNI carries the other tenant's MAC.
-- Tenant-1 and tenant-2 forwarding within each VNI (0% loss).
-- Tenant-1 cannot reach tenant-2 across VNIs (no route/cross-VNI forwarding).
-- VTEP withdrawal: stopping site B is detected; the remote tenant MACs and
-  FDB entries are withdrawn from both VNIs; tenant forwarding fails.
-- Fresh-container site-B recovery: both EVPN sessions re-establish; both
-  remote MACs and remote FDB entries recover.
-- Dynamic FDB cleanup after withdrawal and repopulation after recovery.
+  distinct RTs (65010:5001/65010:5002).
+- BGP EVPN sessions established on both sites.
+- Correct local and remote FDB: VNI 5001 carries the remote tenant-1 MAC, VNI
+  5002 the remote tenant-2 MAC, and neither VNI carries the other tenant's MAC.
+- Tenant-1 and tenant-2 forwarding within each VNI (0% loss, real namespaced
+  traffic); tenant-1 cannot reach tenant-2 across VNIs.
 
-What failed
------------
-1. Post-recovery tenant forwarding did not recover. The remote MACs and FDB
-   entries were present, but tenant-1 and tenant-2 pings remained at 100%
-   loss. This is a dataplane/convergence failure after a fresh VTEP, not a
-   control-plane failure.
-2. Individual VNI-5002 removal failed on the A site. The apply returned
-   `EVPN reconciliation failed`; the compensating restore then reported
-   `last-good VNI 5002 bridge is invalid` and
-   `last-good tenant bridge  MTU exceeds VNI 5002 MTU`. Site A lost VNI 5001
-   and site B was not run (the test's A-then-B barrier short-circuited), so
-   site B still reported VNI 5002. The surviving-VNI-5001 forwarding check
-   consequently failed.
+Withdrawal and recovery
+-----------------------
+- VTEP withdrawal: stopping site B is detected; the remote tenant MACs and FDB
+  entries are withdrawn from both VNIs; tenant forwarding fails.
+- Fresh-container site-B recovery: both EVPN sessions re-establish; both remote
+  MACs and remote FDB entries recover.
+- Post-recovery tenant forwarding converges within a bounded interval in both
+  tenants. The fresh container has new tenant MACs, so the local tenant's NDP
+  cache still maps the old MAC; the harness drops that client-side cache entry
+  and retries for up to 60 s. The product only supplies the new EVPN MAC/FDB
+  state; the cache operation is a fixture action, not a product action.
 
-Root analysis and limitation
-----------------------------
-The removal test removes the VNI 5002 block and the `interfaces bridge br5002`
-configuration. The live EdgeOS bridge remains, but the compensating last-good
-validation checks `evpn_cfg_exists interfaces bridge br5002` against the
-**current** configuration, which no longer contains it. The last-good restore
-therefore rejects a bridge that still exists live. The validator should accept
-the live bridge and its live MTU for last-good recovery (or the removal path
-must not require the removed tenant-bridge config for compensation). The root
-apply failure (before compensation) returned only `EVPN reconciliation failed`
-and needs additional step diagnostics; the VNI 5001 loss is a consequence of
-the failed apply and compensation.
+Individual VNI removal
+----------------------
+- VNI 5002 is removed through the application configuration path on both sites.
+- Both applies return success; no compensating teardown runs.
+- Local VNI-5002 resources are removed: no vxlan5002 device remains in the
+  namespace, the host veth is gone, and the generated bgpd configuration has no
+  `vni 5002` block.
+- FRR reports VNI 5002 absent (`show evpn vni 5002` → "does not exist") and VNI
+  5001 still present on both sites; the remote side's VNI-5002 MAC and FDB
+  entries are withdrawn.
+- VNI 5001 remains operational: the surviving VNI keeps forwarding tenant-1
+  traffic (0% loss) after the removal on both sites.
+- Removed VNI 5002 forwarding fails (tenant-2 cannot reach the peer).
+- Unrelated resources are unchanged: the tenant bridges, the namespace, the
+  macvlan and the VNI-5001 devices are preserved.
 
-The post-recovery ping failure is separate: control-plane MAC/FDB recovery
-succeeded, but the tenant dataplane did not converge after the fresh VTEP.
+Idempotent reapply and reintroduction
+-------------------------------------
+- Reapplying the resulting configuration is idempotent: the committed
+  generation and the ownership-inventory digest are unchanged and the VNI set
+  stays 5001-only.
+- Reintroducing VNI 5002 succeeds on both sites and restores tenant-2
+  forwarding.
+
+Disruption to the surviving VNI
+-------------------------------
+The removal is **not** hitless: the FRR instance is restarted to apply the new
+VNI set, so the surviving VNI's BGP session re-establishes. The forwarding
+assertion is bounded (measured after convergence) and no hitless-removal claim
+is made.
 
 Test-fixture operations
 -----------------------
-The withdrawal test sets a symmetric 3s/9s BGP timer in the running daemons
+The withdrawal test sets a symmetric 3 s/9 s BGP timer in the running daemons
 (test fixture, not product configuration) and restores the default before
 recovery. Site B is recovered with a fresh container; restarting the same
-container leaves a stale `/run/netns/evpn0` entry whose inode no longer
-matches the ownership record, and the product correctly refuses to adopt it.
-This is a test-fixture choice, not a product pass.
+container leaves a stale `/run/netns/evpn0` entry whose inode no longer matches
+the ownership record, and the product correctly refuses to adopt it. This is a
+test-fixture choice, not a product pass.
 
-Not met
--------
 Closure criterion 6 (individual VNI removal and continued operation of the
-surviving VNI) is **not met**. The PR remains a draft and the multi-VNI
-removal/compensation path is a blocking pre-integration item. Physical MAC
-Mobility and hardware qualification remain IX-D.
+surviving VNI) is met. Physical MAC Mobility and hardware qualification remain
+IX-D.

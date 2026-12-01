@@ -1,14 +1,15 @@
 Fault-injection matrix — edgeos-evpn reconciler
 ===============================================
 
-Date: 2026-11-30
+Date: 2026-12-01
 Harness: `packages/edgeos-evpn/test/integration-faults.sh`
 Evidence class: N6-R test double. The production reconciler ran in an isolated
 container with the native FRR 10.7.1 reference and the qualified runtime hold
 helper; the EdgeOS configuration API and service manager were fixtures. The
-only adapter was an `ip` wrapper that failed, paused or killed the recorded
-watchdog on selected commands. No packaged-MIPS runtime or physical router was
-used.
+only adapters were an `ip` wrapper that failed or paused selected commands, a
+kill hook for the recorded watchdog, a pause-and-SIGKILL hook for the
+controller, and direct `ip`/`pkill` operations for the namespace and daemon
+cases. No packaged-MIPS runtime or physical router was used.
 
 Command
 -------
@@ -16,10 +17,12 @@ Command
       packages/edgeos-evpn/test/integration-faults.sh \
       --runtime-deb <qualified a88bc351... .deb> --evidence-dir <dir>
 
-Result: 13 PASS, 1 FAIL. The failure is recorded, not suppressed.
+Result: 23 PASS, 0 FAIL, 0 BLOCKED.
 
 Matrix
 ------
+Network resource failures
+-------------------------
 PASS  Namespace creation failure. `ip netns add evpn0` injected; apply rc
       nonzero; no namespace remains; tenant bridge br5001 preserved.
 PASS  Partial veth. Failure after the host/peer veth pair was created but
@@ -29,54 +32,101 @@ PASS  Partial VXLAN. `ip link add name vxlan5001` injected; compensation
       removed the namespace (and its devices); tenant bridge preserved.
 PASS  Bridge attachment failure. `ip link set dev e0t5001 master br5001`
       injected; host veth and namespace removed; tenant bridge preserved.
+PASS  Namespace disappearance. A successful instance lost `evpn0`; the next
+      apply detected the lost owned namespace, rebuilt the owned topology from
+      the requested generation and returned success. One inventory record,
+      new inode, macvlan/bridge/vxlan/veth intact, tenant bridge preserved.
+PASS  Foreign namespace with the expected name. The owned namespace was
+      replaced by an unrelated one under the same name; the apply failed closed
+      with an ownership diagnostic, the foreign namespace was not adopted,
+      modified or deleted (inode unchanged), and the failure state was accurate.
+
+Transaction and authorization failures
+--------------------------------------
 PASS  Failed rollback. VXLAN creation failed and `netns delete evpn0` was also
       failed; state observed=failed, phase=failed, failure reports
       "compensation failed; owned resources may remain", auth=revoked,
-      last_good_generation empty, namespace remains. The operation is not
-      reported as restored.
+      last_good_generation empty, namespace remains. Not reported as restored.
 PASS  VIII-B authorization. The independent watchdog was killed at the first
       bridge mutation; the next mutation was rejected with "watchdog is not
       alive"; compensation removed the namespace and host veth; auth=revoked.
-PASS  Namespace disappearance. A successful instance lost `evpn0`; a second
-      apply recreated the namespace and returned success; tenant bridge
-      preserved.
-PASS  Corrupted runtime payload. `package-version=bad` in the runtime
-      manifest; apply rejected before mutation with a runtime-version error.
+PASS  Watchdog expiry during a mutation. Deadline 3 s, grace 1 s, migration
+      paused 8 s inside a mutation. The already-running command completed; the
+      independent watchdog terminated the expired owner (exit 143), revoked the
+      authorization, and a later apply succeeded from a clean state.
+PASS  Controller termination during a bounded transaction. The controller was
+      SIGKILLed inside a mutation; the next apply detected the interrupted
+      operation, revoked it, restored the last-known-good generation and
+      committed. State phase=committed.
+PASS  Stale generation takeover. After the kill, a second apply with a new
+      generation revoked the stale authorization and committed the new
+      generation; the stale one did not take over.
+PASS  Concurrent reconciliation. Deterministic barrier: the first apply was
+      paused inside a mutation holding the instance lock; the second apply was
+      rejected with an actionable lock diagnostic. Generation, authorization
+      owner and inventory digest were unchanged, and no descriptor leaked.
+PASS  External tenant bridge removed. The EdgeOS-owned bridge was deleted while
+      a change was being applied; the apply failed, compensation found the
+      last-known-good prerequisite missing, preserved the remaining owned
+      resources, retained the last-known-good generation and reported
+      phase=recovery-required. The bridge was not recreated.
+
+Service life cycle failures
+---------------------------
+PASS  Disablement while degraded. A single-site instance was degraded (remote
+      peer absent); `protocols evpn evpn0 disable` stopped the instance,
+      removed the namespace and left desired=disabled.
+PASS  Zebra termination. `pkill -x zebra` under the supervisor produced a new
+      zebra PID and a republished readiness record; no instance restart loop.
+PASS  MGMTd termination. `pkill -x mgmtd` produced a new mgmtd PID; readiness
+      was republished for the same generation (observed=degraded because the
+      fixture has no remote peer).
+PASS  bgpd termination. `pkill -x bgpd` produced a new bgpd PID; readiness was
+      republished for the same generation.
+PASS  Supervisor loss with surviving children. The supervisor was SIGKILLed
+      while the daemons remained alive; the children survived, no mutation
+      authorization was retained, and the recovery path remained reachable.
+PASS  Bounded restart exhaustion. bgpd was killed repeatedly; the supervisor
+      stopped and published observed=failed instead of looping.
+PASS  Remote BGP peer loss. From the two-site reference lab: with the peer
+      Active the instance reported degraded and did not restart locally; the
+      session established when the peer appeared.
+
+Runtime and package failures
+----------------------------
+PASS  Corrupted runtime payload. `package-version=bad` in the runtime manifest;
+      apply rejected before mutation with a runtime-version error.
 PASS  Incompatible runtime identity. `target-profile=bad`; apply rejected
       before mutation with a runtime-profile error.
 PASS  Active package transaction marker. `/run/edgeos-frr/.lifecycle.package`
       present; the qualified hold helper refused to start the supervisor
       ("package lifecycle operation is in progress"); apply failed.
-FAIL  Concurrent duplicate apply. The first apply held the instance lock while
-      paused at a mutation; the second apply returned rc=1, but its captured
-      log was empty. The test therefore cannot prove that the rejection reason
-      was the instance lock. The first apply was still active and the fixture
-      was preserved. This is a diagnostic/product-closure item; it is not
-      counted as a lock test pass.
-PASS  Disablement while degraded. A single-site instance was degraded (remote
-      peer absent); adding `protocols evpn evpn0 disable` and applying stopped
-      the instance, removed the namespace, and left desired=disabled.
-PASS  Zebra termination. `pkill -x zebra` under the supervisor produced a new
-      zebra PID and a republished readiness record; no instance restart loop.
 
 Product corrections made while executing the matrix
 ----------------------------------------------------
-- The host veth is now inventoried immediately after creation, so a failure
-  before the full veth record is written can still remove it during
-  compensation.
-- Macvlan address/up/gateway failures now delete the macvlan instead of
-  leaving it behind.
-- A failed compensation now records that resources may remain instead of
-  claiming they were removed.
+- The host veth is inventoried immediately after creation, so a failure before
+  the full veth record is written can still remove it during compensation.
+- Macvlan address/up/gateway failures delete the macvlan instead of leaving it.
+- A failed compensation records that resources may remain instead of claiming
+  removal.
 - The restore deadline is computed from a separate, positive
-  `EVPN_RESTORE_WINDOW`; it is no longer reused as an absolute timestamp or
-  allowed to become zero.
+  `EVPN_RESTORE_WINDOW`.
+- The last-known-good snapshot preserves its trailing newline and the loader
+  accepts an unterminated last line (the previous code dropped the last VNI's
+  tenant bridge on every restore).
+- A generation's external prerequisites are verified against the live system,
+  not against the configuration being applied; a missing prerequisite yields
+  recovery-required with the owned resources preserved.
+- `evpn_inventory_add` replaces a record instead of appending a duplicate.
+- The instance-lock descriptor is not inherited by child processes, and the
+  lock-rejection diagnostic is no longer redirected to /dev/null.
+- The interrupted-operation recovery re-reads the requested configuration.
+- The instance-restart retry is bounded by the mutation authorization window so
+  the watchdog cannot terminate an owner that is still retrying.
 
 Not executed in this matrix
 ---------------------------
-Watchdog expiry during an actual mutation, controller termination during a
-bounded transaction and stale-generation takeover are separate recovery-path
-tests. MGMTd/bgpd termination, bounded restart exhaustion, supervisor
-termination with surviving children and guard last-good rebuild are covered by
-the runtime-hold and service-lifecycle tests or remain IX-D gates. The
-concurrent-apply diagnostic gap above remains open.
+A hardware/package-manager transaction while a protected child is live is
+covered by the runtime-hold suite's global-lock probe and the active-package
+marker case, not by a real target dpkg transaction. Physical bridge-port
+preservation, reboot, upgrade/downgrade and resource thresholds remain IX-D.

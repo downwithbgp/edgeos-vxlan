@@ -2,44 +2,31 @@ Package and reproducibility evidence
 ====================================
 
 EdgeOS EVPN package
-  Path:      edgeos-evpn_0.5.1+edgeos3.0.1.e50_all.deb
-  SHA-256:   1c5c4fd988658bf8ea3b7e46e6eb04e0a6be5b651483ba58a0f452dcd82414e7
-  Size:      47,646 bytes compressed
-  Installed: 266 KiB
+  Path:      edgeos-evpn_0.5.2+edgeos3.0.1.e50_all.deb
+  SHA-256:   b331a8553cff8a8efee53181d88370e20f37d638f3f3823dadde4173a22e3450
+  Size:      51,254 bytes compressed
+  Installed: 277 KiB
   Depends:   edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50),
              edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
-             vyatta-cfg-system, perl, iproute2, procps, util-linux, systemd, coreutils
-  Contents:  /opt/edgeos-evpn/{libexec,sbin}, protocols evpn templates,
-             show evpn op-mode templates, edgeos-evpn@.service,
-             edgeos-evpn-guard@.service, README, maintainer scripts.
-  Excludes:  static vyatta-vxlan helpers, interfaces/vxlan templates, stock FRR
-             paths, /etc/frr, /var/run/frr and an enabled service.
+             vyatta-cfg-system, perl, iproute2, procps, util-linux, systemd,
+             coreutils
+  Architecture: all
+  Source:    46c326eb16de7514fc7e7e1cb57c67f5f6b2823f
 
-Qualified runtime artifact (unchanged; verified)
-  Path:      edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb
-  SHA-256:   a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
-  Size:      5,051,256 bytes compressed
-  Installed: 17,632 KiB
+Static dependency packages (unchanged; byte-identical to the retained set)
+  edgeos-vxlan_0.3.1+edgeos3.0.1.e50_all.deb
+    SHA-256 448902a9ce9d8aca30f6fb1d0a013eef42801d69d3c417b73515ee4ad0f78662
+  edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb
+    SHA-256 bf030dccd950d28aa97e7363707652986328a88b6e9108ca7cf584a7ba729bb4
 
-Static dependency artifacts (exact v0.3.1 candidate; identified, not rebuilt in IX-C)
-  Path:      edgeos-vxlan_0.3.1+edgeos3.0.1.e50_all.deb
-  SHA-256:   448902a9ce9d8aca30f6fb1d0a013eef42801d69d3c417b73515ee4ad0f78662
-  Size:      36,276 bytes compressed
-  Installed: 182 KiB
-  Depends:   edgeos-vxlan-kmod (= 0.3.1+edgeos3.0.1.e50), vyatta-cfg-system,
-             vyatta-cfg-firewall (= 1:0.14.14+t5862406.er.3.0.1.5fd48fe),
-             iptables, libvyatta-cfg1 (= 1:1.0.18+t5862406.er.3.0.1.ef8cbcb)
-  Source:    main commit 239d59f8332d06bb293f2c321ce2e73f7a6d2341
-             (release-candidate build identity 4d32840074b81ffb35f276c9bc1de823c7268068cac979a9b1091f798be5ac69)
-  Path:      edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb
-  SHA-256:   bf030dccd950d28aa97e7363707652986328a88b6e9108ca7cf584a7ba729bb4
-  Size:      32,438 bytes compressed
-  Installed: 79 KiB
-  Architecture: mipsel
-  Source:    same main commit 239d59f8332d06bb293f2c321ce2e73f7a6d2341
-  The static source in the repository is 0.3.1; the EVPN package pins it. No
-  static source, template, debian/ or installer file differs from origin/main.
-  The retained v0.3.0 artifacts are not the dependency-compatible candidate set.
+Qualified FRR runtime (unchanged)
+  edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb
+    SHA-256 a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
+
+Metadata validation
+  dpkg-deb -f confirms the exact version, Architecture: all, the two exact
+  product pins and the vendor dependency list. package-and-version assertions
+  are part of the 38 package checks.
 
 Reproducibility procedure
   scripts/build-edgeos-evpn.sh --source-rev HEAD --output-dir <empty-dir>
@@ -47,15 +34,15 @@ Reproducibility procedure
   and staging mtimes to the changelog timestamp, sets SOURCE_DATE_EPOCH and
   builds with dpkg-buildpackage -us -uc -b.
   Build A and Build B were run from the same committed source tree
-  (afacd16ef096bf3180421b17506e040737ef32f5) in separate empty output
+  (46c326eb16de7514fc7e7e1cb57c67f5f6b2823f) in separate empty output
   directories.
   Both .deb files are byte-identical:
-  1c5c4fd988658bf8ea3b7e46e6eb04e0a6be5b651483ba58a0f452dcd82414e7
+  b331a8553cff8a8efee53181d88370e20f37d638f3f3823dadde4173a22e3450
 
 Notes
   The buildinfo/changes host architecture is amd64; the binary package is
   Architecture: all. The package payload is architecture-independent.
-  The pre-MAC-fix package (3d302c08...) is superseded and is not the final
-  artifact.
-  The pre-closure 0.4.0 package (a74ac3ff...) is also superseded by the 0.5.1
-  final and is retained only in IXD-CAND-20261130-01.
+  The 0.5.1 package (1c5c4fd9...) is superseded by the reconciliation
+  corrections; it is retained only in IXD-CAND-20261130-03.
+  The pre-MAC-fix package (3d302c08...) and the 0.5.0 (520aca92...) and 0.4.0
+  (a74ac3ff...) packages are superseded.

@@ -1,20 +1,23 @@
 Four-package IX-D candidate (final)
 ===================================
 
-Date: 2026-11-30
-Final candidate: `IXD-CAND-20261130-03` (local, unpublished)
-Superseded: `IXD-CAND-20261130-02` (0.5.0), `IXD-CAND-20261130-01` (0.4.0 pre-closure)
+Date: 2026-12-01
+Final candidate: `IXD-CAND-20261201-01` (local, unpublished)
+Superseded: `IXD-CAND-20261130-03` (edgeos-evpn 0.5.1),
+            `IXD-CAND-20261130-02` (0.5.0),
+            `IXD-CAND-20261130-01` (0.4.0 pre-closure)
 Directories (outside the repository):
   `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261130-01/`
   `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261130-02/`
   `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261130-03/`
+  `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261201-01/`
 
-No artifact is published. `-02` is superseded because the guard-unit
-`SyslogIdentifier` correction changed the payload; `-01` is the 0.4.0
-pre-closure package. Only `-03` is the current IX-D candidate.
+No artifact is published. `-03` is superseded because the reconciliation
+corrections changed the EVPN payload; `-02` and `-01` are earlier builds.
+Only `IXD-CAND-20261201-01` is the current IX-D candidate.
 
-Final package set (`-03`)
--------------------------
+Final package set
+-----------------
 1. `edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb`
    Version `0.3.1+edgeos3.0.1.e50`; mipsel; 79 KiB; 32,438 bytes.
    SHA-256 `bf030dccd950d28aa97e7363707652986328a88b6e9108ca7cf584a7ba729bb4`.
@@ -36,14 +39,14 @@ Final package set (`-03`)
    Source `0ef5ba6d52775c474e3fb373b228d24554aea67d`;
    build identity `sha256:0bfc9d170bff16a03bf07a707c6042515f520d6229dc62969e2a46990234b486`.
 
-4. `edgeos-evpn_0.5.1+edgeos3.0.1.e50_all.deb`
-   Version `0.5.1+edgeos3.0.1.e50`; all; 266 KiB; 47,646 bytes.
-   SHA-256 `1c5c4fd988658bf8ea3b7e46e6eb04e0a6be5b651483ba58a0f452dcd82414e7`.
+4. `edgeos-evpn_0.5.2+edgeos3.0.1.e50_all.deb`
+   Version `0.5.2+edgeos3.0.1.e50`; all; 277 KiB; 51,254 bytes.
+   SHA-256 `b331a8553cff8a8efee53181d88370e20f37d638f3f3823dadde4173a22e3450`.
    Depends: `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`,
    `edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1)`,
    `vyatta-cfg-system`, `perl`, `iproute2`, `procps`, `util-linux`,
    `systemd`, `coreutils`.
-   Source `afacd16ef096bf3180421b17506e040737ef32f5`;
+   Source `46c326eb16de7514fc7e7e1cb57c67f5f6b2823f`;
    two independent clean builds byte-identical.
 
 Dependency closure
@@ -52,38 +55,28 @@ Dependency closure
 `edgeos-evpn` -> `edgeos-frr-runtime (= 10.7.1)`;
 vendor dependencies as listed. The v0.3.0 static artifacts are not used.
 
-Combined footprint (`-03`)
---------------------------
-Compressed: 5,167,616 bytes (about 4.93 MiB).
-Installed: 18,159 KiB (about 17.7 MiB).
+Combined footprint
+------------------
+Compressed: 5,171,224 bytes (about 4.93 MiB).
+Installed: 18,170 KiB (about 17.7 MiB).
 Package footprints, not target process RSS.
 
-Superseded candidates
----------------------
-`-02`: edgeos-evpn 0.5.0 `520aca92…`, 47,584 bytes / 266 KiB installed; source
-`8173b2d…`; superseded by the guard-unit payload correction.
-`-01`: edgeos-evpn 0.4.0 `a74ac3ff…`, 44,322 bytes / 253 KiB; source
-`9beb471`; pre-closure.
-Neither is a usable IX-D candidate.
-
-Final regression at 0.5.1
+Final regression at 0.5.2
 --------------------------
 Off-device suite: 598 checks PASS (447 static + 151 EVPN).
 Two-site: 19/19 PASS. Three-site/RR: 31/31 PASS.
 Runtime-hold: 16/16 PASS.
-Fault matrix: 12/14. Namespace disappearance FAILED at 0.5.1 ("EVPN
-reconciliation failed"; last-good VNI 5001 bridge invalid; namespace inode
-mismatch) — it passed at 0.4.0; this is an open regression. Concurrent duplicate
-apply returned rc=1 with no diagnostic; not counted as a lock pass.
-Multi-VNI: 35/39. Isolation/withdrawal/FDB recovery PASS; tenant-1 forwarding
-did not recover; site A lost VNI 5001; site B still reported VNI 5002; the
-surviving-VNI forwarding failed. This is the open ENG-IPV6-13 blocker.
+Fault matrix: 23/23 PASS (12/14 at 0.5.1; the namespace-disappearance
+regression and the concurrent-apply diagnostic gap are closed).
+Multi-VNI: 42/42 PASS in three independent fresh environments (individual
+VNI-5002 removal with VNI 5001 retained, idempotent reapply, reintroduction).
+Namespace recovery: 4/4 PASS in three independent fresh environments.
 
 Corresponding-source references
 -------------------------------
 - Static: main `239d59f…`; repository static subtree/release-candidate record.
 - Runtime: `0ef5ba6d…`; IX-B corresponding-source/provenance records.
-- EVPN: `afacd16…`; `scripts/build-edgeos-evpn.sh` archives
+- EVPN: `46c326e…`; `scripts/build-edgeos-evpn.sh` archives
   `packages/edgeos-evpn`, normalizes mtimes, sets `SOURCE_DATE_EPOCH` from the
   changelog and runs `dpkg-buildpackage -us -uc -b`; the two build directories
   and their `.buildinfo`/`.changes` are retained.

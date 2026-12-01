@@ -5,7 +5,7 @@ physically qualified and not release-ready. The implementation record and eviden
 [`architecture/evpn-implementation.md`](architecture/evpn-implementation.md).
 **Supported platform:** Ubiquiti EdgeRouter X (`ER-e50`), EdgeOS 3.0.1 build 5862409, Linux
 `4.14.54-UBNT`, `mipsel`.
-**Package:** `edgeos-evpn 0.5.1+edgeos3.0.1.e50` (Architecture `all`), depending on the exact
+**Package:** `edgeos-evpn 0.5.2+edgeos3.0.1.e50` (Architecture `all`), depending on the exact
 qualified `edgeos-frr-runtime 10.7.1+edgeos3.0.1.e50-1` and the existing
 `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`.
 
@@ -205,8 +205,9 @@ remaining messages are the expected missing executable paths in an uninstalled
 source tree. Actual systemd-232 execution, EdgeOS boot reconstruction and the
 four-package target transaction remain IX-D gates.
 
-The final 0.5.1 regression: 598 checks PASS; two-site 19/19; three-site/RR
-31/31; runtime-hold 16/16; fault matrix 12/14 (namespace disappearance
-regressed at 0.5.1; concurrent duplicate apply diagnostic gap); multi-VNI
-35/39 (individual VNI removal blocker, ENG-IPV6-13). The 0.5.1 package is
-`1c5c4fd9…`; the final local candidate is `IXD-CAND-20261130-03`.
+The final 0.5.2 regression: 598 checks PASS; two-site 19/19; three-site/RR
+31/31; runtime-hold 16/16; fault matrix 23/23; multi-VNI 42/42 (three
+independent fresh environments, including individual VNI removal, idempotent
+reapply and reintroduction); namespace recovery 4/4 (three environments). The
+0.5.2 package is `b331a855…`; the final local candidate is
+`IXD-CAND-20261201-01`.
