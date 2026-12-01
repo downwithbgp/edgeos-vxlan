@@ -1,0 +1,70 @@
+Service-manager and boot lifecycle review
+==========================================
+
+Date: 2026-11-30
+Host userspace: systemd 255 (Ubuntu). Target: EdgeOS 3.0.1, systemd 232.
+The host systemd is **not** the target service manager; the static check below
+is not a systemd-232 qualification.
+
+Static unit verification
+------------------------
+`systemd-analyze verify packages/edgeos-evpn/units/edgeos-evpn@.service
+packages/edgeos-evpn/units/edgeos-evpn-guard@.service`
+
+The first run found one real defect: the guard unit used
+`SyslogIdentifer` instead of `SyslogIdentifier`. The key was corrected. The
+re-run reports no unknown-key or unsupported-directive errors. The remaining
+messages are the expected missing `ExecStart`/`ExecStartPre` paths
+(`/opt/edgeos-evpn/...`, `/usr/lib/edgeos-frr/current/...`) because the package
+is not installed in the source tree. This is a syntax/static check only.
+
+Directives inspected
+--------------------
+`Type=simple`, `After`/`Wants`/`PartOf`, `ExecStartPre`/`ExecStart`,
+`Restart=on-failure`, `RestartSec`, `StartLimitInterval`/`StartLimitBurst`,
+`TimeoutStopSec`, `KillMode=control-group`, `NoNewPrivileges=yes`,
+`PrivateTmp=yes`, `ProtectSystem=full`, `ProtectHome=yes`,
+`StandardOutput=journal`, `StandardError=journal`, `SyslogIdentifier`.
+The units do not use `NetworkNamespacePath`; the instance supervisor enters the
+owned namespace through the qualified runtime hold helper and `ip netns exec`.
+
+Native-reference supervision (c5)
+---------------------------------
+The actual hold helper, supervisor, guard and FRR daemons were exercised in
+the isolated reference environment: foreground supervision, SIGTERM cleanup,
+unexpected SIGKILL with the child and locks retained, explicit stop cleanup,
+duplicate activation refusal and runtime-replacement blocking; 16/16 checks.
+The guard's resource sampling and last-good path remain off-device code paths.
+
+Package lifecycle (c3)
+----------------------
+Inert installation, evidence-directory creation, was-running refresh, removal
+refusal while configured/live, gate removal and evidence preservation on purge;
+38 package checks. The package never starts an unconfigured instance.
+
+Saved versus committed configuration
+------------------------------------
+The instance reads the EdgeOS configuration API at `end`/apply time. A
+committed-but-unsaved configuration is not persisted as application state by
+the package; the package's own state is generated from the committed desired
+state and the runtime generation. Boot reconstruction from the authoritative
+saved configuration was **not executed**: there is no complete target userspace
+or boot fixture on this host.
+
+Not executed / IX-D gates
+-------------------------
+- Actual systemd-232 unit execution on EdgeOS.
+- EdgeOS boot reconstruction from `config.boot`.
+- Four-package target dpkg transaction and service start/stop/restart.
+- Logging behavior in the target journal and target restart-limit behavior.
+- Simulated interrupted target startup under systemd-232.
+These require a retained target userspace/rootfs or an authorized hardware
+session and remain IX-D D2/D4. No physical boot or service-manager
+qualification is claimed from this static inspection.
+
+Payload consequence
+-------------------
+Reconciliation and lock corrections, including the restore recovery-required
+state, change the package payload. The final artifact is 0.5.3, staged as
+IXD-CAND-20261201-02. IXD-CAND-20261201-01 (0.5.2), IXD-CAND-20261130-03
+(0.5.1) and IXD-CAND-20261130-02 (0.5.0) are superseded.

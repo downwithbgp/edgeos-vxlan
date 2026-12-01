@@ -1,0 +1,78 @@
+Failure-injection and coexistence evidence
+==========================================
+
+Test commands
+  bash packages/edgeos-evpn/test/run.sh          # 151 EVPN checks
+  bash test/run.sh                               # 598 checks total
+  packages/edgeos-evpn/test/unit-core.sh
+  packages/edgeos-evpn/test/unit-auth.sh
+  packages/edgeos-evpn/test/unit-package.sh
+  REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-netns.sh ...
+  REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-evpn-rr.sh ...
+  REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-faults.sh ...
+  REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-multivni.sh ...
+  REQUIRE_NETNS_TEST=1 packages/edgeos-evpn/test/integration-runtime-hold.sh ...
+
+Matrix
+------
+PASS  Invalid configuration (address family, VTEP class, MTU, RD/RT, missing
+      tenant bridge, missing underlay, duplicate VNI/RD, second instance):
+      rejected before mutation by unit-core negative cases.
+PASS  Missing FRR runtime, mismatched runtime version/profile: rejected by
+      evpn_runtime_identity; unit-core cases.
+PASS  Duplicate instance identity and unsafe derived names: rejected by
+      unit-core / configuration validation.
+PASS  Stale generation, expired deadline, expired hard stop, stale heartbeat,
+      heartbeat generation mismatch, dead watchdog, revoked authorization and
+      missing instance lock: rejected by unit-auth (14 checks).
+PASS  Inventory add/remove exactness, single-record replacement and atomic
+      state-file mode: unit-auth.
+PASS  Package removal refusal while protocols evpn is configured or a live
+      EVPN namespace exists; stale /run state alone does not block removal:
+      unit-package maintainer-script fixture.
+PASS  Inert installation, no start without a was-running marker, refresh of a
+      previously running instance: unit-package.
+PASS  Remote BGP neighbor unavailable: the two-site fabric committed with the
+      peer Active and observed=degraded; no local restart loop was observed.
+      The session established when the peer appeared.
+PASS  First-apply FRR configuration failure (native FRR bgpd -C assertion):
+      the reconciler failed the apply and its compensating path removed the
+      owned namespace/devices; no EdgeOS bridge or default-namespace canary
+      was deleted.
+PASS  Static VXLAN coexistence/regression: no static source, template,
+      debian/, installer, canonical-build or workflow file differs from
+      origin/main; the 447-check static suite remains green inside the
+      598-check run.
+PASS  Bridge qualification record: schema-2 live-bound identities, strict
+      data-only parsing, duplicate/unknown/malformed rejection, symlink and
+      permission rejection, evidence digest/path validation, schema-1
+      rejection, and status/stop/delete availability with an invalid gate
+      (23 checks in evpn-core). The package never creates a successful record
+      and purge preserves the evidence directory.
+PASS  Fault matrix: 23/23. See fault-injection-matrix.txt for the individual
+      enumeration (network resource failures, transaction/authorization
+      failures, service life-cycle failures and runtime/package failures).
+PASS  Namespace recovery: 4/4 in three independent fresh environments
+      (disappearance repaired, foreign namespace refused, external tenant
+      bridge removal reports recovery-required).
+PASS  Multi-VNI: 42/42 in three independent fresh environments, including the
+      individual VNI removal, idempotent reapply and VNI reintroduction.
+PASS  Runtime-hold lifetime: 16/16 with real subprocesses.
+
+NOT EXECUTED / BLOCKED
+  A hardware/package-manager transaction while a protected child is live is
+  covered by the runtime-hold suite's global-lock probe and the active-package
+  marker case, not by a real target dpkg transaction.
+  Four-package target dpkg transaction, runtime upgrade/removal refusal on the
+  target, systemd-232 unit execution and boot reconstruction: BLOCKED without
+  a retained target rootfs or an authorized hardware session.
+  Physical bridge-port preservation, reboot, package upgrade/downgrade and
+  resource thresholds: IX-D, not authorized.
+
+Coexistence notes
+  edgeos-evpn is independently installable; edgeos-vxlan and
+  edgeos-frr-runtime remain independently installable in the existing
+  contracts. The static package gains no FRR/EVPN dependency. EVPN package
+  removal refuses while its own configuration/live state exists and never
+  deletes static VXLAN interfaces or EdgeOS bridges. The exact runtime pin
+  means a coordinated rebuild is required for a runtime revision.

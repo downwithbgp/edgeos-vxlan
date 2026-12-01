@@ -1,0 +1,54 @@
+Package and reproducibility evidence
+====================================
+
+EdgeOS EVPN package
+  Path:      edgeos-evpn_0.5.3+edgeos3.0.1.e50_all.deb
+  SHA-256:   30d18a005d3a1bfbafc97976ac9e4b582b44ed59bf853d585acdae57c76042ec
+  Size:      51,570 bytes compressed
+  Installed: 277 KiB
+  Depends:   edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50),
+             edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
+             vyatta-cfg-system, perl, iproute2, procps, util-linux, systemd,
+             coreutils
+  Architecture: all
+  Source:    7caedb65f943fb2bc922fea574c538c068488746
+  SOURCE_DATE_EPOCH: 1796088000 (2026-12-01 01:20:00 UTC)
+
+Static dependency packages (unchanged; byte-identical to the retained set)
+  edgeos-vxlan_0.3.1+edgeos3.0.1.e50_all.deb
+    SHA-256 448902a9ce9d8aca30f6fb1d0a013eef42801d69d3c417b73515ee4ad0f78662
+  edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb
+    SHA-256 bf030dccd950d28aa97e7363707652986328a88b6e9108ca7cf584a7ba729bb4
+
+Qualified FRR runtime (unchanged)
+  edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb
+    SHA-256 a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
+
+Metadata validation
+  dpkg-deb -f confirms the exact version, Architecture: all, the two exact
+  product pins and the vendor dependency list. package-and-version assertions
+  are part of the 38 package checks.
+
+Reproducibility procedure
+  scripts/build-edgeos-evpn.sh --source-rev HEAD --output-dir <empty-dir>
+  The script archives packages/edgeos-evpn from the commit, normalizes source
+  and staging mtimes to the changelog timestamp, sets SOURCE_DATE_EPOCH and
+  builds with dpkg-buildpackage -us -uc -b.
+  Build A and Build B were run from the same committed source tree
+  (7caedb65f943fb2bc922fea574c538c068488746) in separate empty output
+  directories.
+  Both .deb files are byte-identical:
+  30d18a005d3a1bfbafc97976ac9e4b582b44ed59bf853d585acdae57c76042ec
+  The corresponding .buildinfo/.changes records are retained in the
+  IXD-CAND-20261201-02 candidate under build-a/ and build-b/. They differ only
+  in Build-Date (and therefore in the buildinfo hash inside .changes).
+
+Notes
+  The buildinfo/changes host architecture is amd64; the binary package is
+  Architecture: all. The package payload is architecture-independent.
+  The 0.5.2 package (b331a855...) is superseded by the restore
+  recovery-required correction and the 0.5.3 version bump; it is retained only
+  in IXD-CAND-20261201-01.
+  The 0.5.1 package (1c5c4fd9...) is retained only in IXD-CAND-20261130-03.
+  The pre-MAC-fix package (3d302c08...) and the 0.5.0 (520aca92...) and 0.4.0
+  (a74ac3ff...) packages are superseded.

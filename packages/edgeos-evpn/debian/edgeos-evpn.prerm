@@ -1,0 +1,57 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+ROOT=${DPKG_ROOT:-}
+CONFIG_API="$ROOT/opt/vyatta/sbin/my_cli_shell_api"
+RECONCILER="$ROOT/opt/edgeos-evpn/libexec/evpn-reconcile"
+
+refuse()
+{
+    echo "edgeos-evpn: $*" >&2
+    exit 1
+}
+
+stop_instances()
+{
+    [ -x "$RECONCILER" ] || return 0
+    [ -x "$CONFIG_API" ] || return 0
+    list=$("$CONFIG_API" returnValues protocols evpn 2>/dev/null) || return 0
+    for inst in $list; do
+        case "$inst" in
+            evpn[0-9]*) "$RECONCILER" stop "$inst" || true ;;
+        esac
+    done
+}
+
+live_namespaces()
+{
+    command -v ip >/dev/null 2>&1 || return 0
+    if ! list=$(ip netns list 2>/dev/null); then
+        refuse "cannot list network namespaces; refusing removal"
+    fi
+    printf '%s\n' "$list" | awk '{print $1}' | grep -E '^evpn[0-9]+$' || true
+}
+
+case "$1" in
+    remove)
+        if [ -x "$CONFIG_API" ]; then
+            rc=0
+            err=$("$CONFIG_API" exists protocols evpn 2>&1 >/dev/null) || rc=$?
+            if [ "$rc" -eq 0 ]; then
+                refuse "protocols evpn is still configured; delete it and commit before removal"
+            fi
+            if [ -n "$err" ]; then
+                refuse "cannot verify protocols evpn: $err"
+            fi
+        fi
+        live=$(live_namespaces)
+        if [ -n "$live" ]; then
+            refuse "live EVPN namespace(s): $live; disable the instance and commit before removal"
+        fi
+        ;;
+    upgrade)
+        stop_instances
+        ;;
+esac
+exit 0

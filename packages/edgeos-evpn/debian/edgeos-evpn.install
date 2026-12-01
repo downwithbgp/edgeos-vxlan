@@ -1,0 +1,15 @@
+src/evpn-common.sh opt/edgeos-evpn/libexec/
+src/evpn-config.sh opt/edgeos-evpn/libexec/
+src/evpn-addr opt/edgeos-evpn/libexec/
+src/evpn-reconcile opt/edgeos-evpn/libexec/
+src/evpn-watchdog opt/edgeos-evpn/libexec/
+src/evpn-instance-run opt/edgeos-evpn/libexec/
+src/evpn-guard opt/edgeos-evpn/libexec/
+src/evpn-service-precheck opt/edgeos-evpn/libexec/
+src/evpn-show opt/edgeos-evpn/sbin/
+src/evpn-vtysh opt/edgeos-evpn/sbin/
+templates/protocols/evpn opt/vyatta/share/vyatta-cfg/templates/protocols/
+templates-op/show/evpn opt/vyatta/share/vyatta-op/templates/show/
+units/edgeos-evpn@.service lib/systemd/system/
+units/edgeos-evpn-guard@.service lib/systemd/system/
+README.md usr/share/doc/edgeos-evpn/README

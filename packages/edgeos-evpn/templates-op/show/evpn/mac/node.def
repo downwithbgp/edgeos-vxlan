@@ -1,0 +1,2 @@
+help: Show local and remote EVPN MAC state for all VNIs
+run: /opt/edgeos-evpn/sbin/evpn-show mac

@@ -1,0 +1,78 @@
+Phase IX-C — native EdgeOS EVPN product — off-device qualification summary
+==========================================================================
+
+Date: 2026-12-01
+Repository baseline: origin/main 98e74d3c71a41e1bd00ca5f849d0160b8e237613
+Accepted IX-B head cdc6315deb0050de8de02b9683c82a74667f4e5e is an ancestor.
+Implementation branch: feat/native-edgeos-evpn
+Product package: edgeos-evpn 0.5.3+edgeos3.0.1.e50 (Architecture: all)
+Release source commit: 7caedb65f943fb2bc922fea574c538c068488746
+Runtime dependency: edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
+                    SHA-256 a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
+Static dependency: edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50); static source unchanged.
+
+Dispositions
+------------
+PASS  Off-device suite: 598 checks (447 unchanged static + 151 EVPN).
+PASS  edgeos-evpn package build and metadata; Architecture all; exact dependencies.
+PASS  Two independent clean package builds, byte-identical:
+      30d18a005d3a1bfbafc97976ac9e4b582b44ed59bf853d585acdae57c76042ec
+PASS  Two-site native-reference EVPN: BGP EVPN Established, type 2 remote MACs,
+      extern_learn FDB, tenant A->B IPv6 forwarding 0% loss, second-apply lock
+      acquisition and IPv6-unicast-negativity (19/19 checks).
+PASS  Three-site native-reference EVPN with external RR: three Established
+      sessions, two remote VTEPs per site, tenant A->B/A->C/B->C 0% loss,
+      second-apply lock acquisition and IPv6-unicast-negativity on all sites
+      and the RR (31/31).
+PASS  Auxiliary IPv6 unicast AF eliminated: the generated configuration and
+      the RR fixture contain no IPv6 unicast AF; the negotiated capabilities,
+      AF summary and namespace IPv6 table show no IPv6 unicast BGP state. The
+      EVPN AF alone establishes the session and carries type 2/3 forwarding.
+      See ipv6-unicast-af.txt.
+PASS  Runtime-hold lifetime: global and per-instance locks held, duplicate
+      activation refused, runtime replacement blocked, SIGTERM cleanup,
+      SIGKILL child survival with locks retained, and explicit stop cleanup
+      (16 checks). See runtime-hold-lifetime.txt.
+PASS  Reconciliation corrections: the last-known-good generation is bound to
+      its own content and prerequisites, a restore with a missing external
+      prerequisite preserves owned resources and records recovery-required, an
+      owned namespace that disappeared is rebuilt, and a foreign namespace with
+      the expected name is refused.
+PASS  Individual VNI removal: VNI 5002 removed on both sites with local devices
+      and advertisements withdrawn, VNI 5001 retained and forwarding, idempotent
+      reapply and successful reintroduction (42/42, three independent fresh
+      environments). See multi-vni-isolation.txt.
+PASS  Fault matrix: 23/23, including watchdog expiry during a mutation,
+      controller termination, stale-generation takeover, MGMTd/bgpd termination,
+      bounded restart exhaustion, supervisor loss with surviving children,
+      namespace disappearance, foreign-namespace refusal and external
+      tenant-bridge removal. See fault-injection-matrix.txt.
+PASS  Explicit RD/RT configuration used in the live fabric (RDs 65010:1/2/3,
+      RT 65010:5001; two-VNI lab 65010:11/12 and 65010:21/22 with
+      65010:5001/65010:5002).
+PASS  Static VXLAN regression: no static source/package/CI/release diff; the
+      447-check static suite remains green.
+PASS  Package lifecycle fixture: inert install, evidence-directory creation,
+      was-running refresh, removal refusal for config/live namespace, gate
+      removal and evidence preservation on purge (38 checks).
+PASS  Bridge qualification gate schema 2: live-bound platform/firmware/kernel/
+      bridge-engine/config-engine/procedure/evidence identities, strict
+      data-only parsing, duplicate/unknown/malformed rejection, symlink and
+      permission rejection, and action availability with an invalid gate
+      (23 checks in evpn-core).
+BLOCKED  EdgeOS tenant-bridge veth-preservation gate: the schema-2 validator
+         and fixtures are implemented, but no retained EdgeOS rootfs or vendor
+         interfaces bridge apply implementation was available on this host to
+         produce genuine hardware evidence. The product refuses tenant
+         activation without a qualifying schema-2 H record; teardown/status
+         remain available. The physical experiment is IX-D1.
+NOT EXECUTED  Packaged-MIPS runtime dataplane (no retained target rootfs; the
+         QEMU netlink limitation is retained).
+PASS  Service unit static: systemd-analyze verify (host systemd 255) on the
+      fixed units; no unknown-key/directive errors; the remaining messages are
+      the expected missing ExecStart paths in an uninstalled source tree.
+NOT EXECUTED  Target systemd-232 unit execution, EdgeOS boot reconstruction and
+      the four-package target dpkg transaction; no target userspace/rootfs.
+NOT EXECUTED  Physical ER-X install/upgrade/reboot/disable/uninstall (IX-D,
+         not authorized).
+NOT EXECUTED  Physical resource thresholds, bridge-port preservation and reboot.

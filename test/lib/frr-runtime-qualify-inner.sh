@@ -139,10 +139,6 @@ router bgp 65001
  no bgp ebgp-requires-policy
  neighbor 2001:db8:1::2 remote-as 65002
  !
- address-family ipv6 unicast
-  neighbor 2001:db8:1::2 activate
- exit-address-family
- !
  address-family l2vpn evpn
   neighbor 2001:db8:1::2 activate
   advertise-all-vni

@@ -1,0 +1,130 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# shellcheck disable=SC1091
+#
+# evpn-show -- read-only EdgeOS operational view of the EVPN instance.
+# All FRR queries go through evpn-vtysh, which accepts only fixed commands.
+
+set -u
+
+EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-/opt/edgeos-evpn/libexec}
+EVPN_SBIN_DIR=${EVPN_SBIN_DIR:-/opt/edgeos-evpn/sbin}
+# shellcheck source=evpn-common.sh
+. "$EVPN_LIBEXEC_DIR/evpn-common.sh"
+
+mode=${1:-status}
+shift || true
+
+# The op-mode `allowed:` helper must run without privilege escalation.
+if [ "$mode" = --list-vnis ]; then
+    root=${EVPN_STATE_ROOT:-/run/edgeos-evpn}
+    for dir in "$root"/evpn[0-9]*; do
+        [ -d "$dir" ] || continue
+        awk -F= '/^vni\.[0-9]+\.mtu=/ {
+            k = $1; sub(/^vni\./, "", k); sub(/\.mtu$/, "", k); print k }' \
+            "$dir/desired" 2>/dev/null
+    done | sort -n
+    exit 0
+fi
+
+if [ "$EVPN_TEST_MODE" != 1 ] && [ "$(id -u)" -ne 0 ]; then
+    exec sudo -n -- "$0" "$mode" "$@"
+fi
+
+instance=${EVPN_INSTANCE:-}
+if [ -z "$instance" ]; then
+    if ! list=$(evpn_cfg_values protocols evpn 2>/dev/null); then
+        list=
+    fi
+    count=$(awk 'NF { n++ } END { print n + 0 }' <<<"$list")
+    if [ "$count" -eq 0 ]; then
+        if [ -d "$EVPN_STATE_ROOT" ]; then
+            instance=$(find "$EVPN_STATE_ROOT" -mindepth 1 -maxdepth 1 -type d \
+                -name 'evpn[0-9]*' -printf '%f\n' 2>/dev/null | head -1)
+        fi
+        [ -n "$instance" ] || evpn_die "EVPN is not configured on this system"
+    elif [ "$count" -eq 1 ]; then
+        instance=$(awk 'NF { print; exit }' <<<"$list")
+    else
+        evpn_die "more than one EVPN instance is configured; v1 supports one"
+    fi
+fi
+evpn_state_init "$instance"
+
+show_state() {
+    printf 'Instance:          %s\n' "$EVPN_INSTANCE"
+    printf 'Desired:           %s\n' "$(evpn_state_desired)"
+    printf 'Observed:          %s\n' "$(evpn_state_observed)"
+    printf 'Phase:             %s\n' "$(evpn_state_phase)"
+    printf 'Generation:        %s\n' "$(evpn_state_generation)"
+    printf 'Last good:         %s\n' "$(evpn_state_get last_good_generation 2>/dev/null || true)"
+    printf 'Namespace:         %s (%s)\n' "$EVPN_NS" \
+        "$(evpn_ns_exists && echo present || echo absent)"
+    printf 'Bridge gate:       %s\n' "$(evpn_gate_state)"
+    printf 'Service:           %s\n' "$(evpn_unit_active && echo active || echo inactive)"
+    printf 'BGP peers:         %s established, %s total\n' \
+        "$(evpn_state_get bgp_established 2>/dev/null || echo 0)" \
+        "$(evpn_state_get bgp_peers 2>/dev/null || echo 0)"
+    printf 'Failure:           %s\n' "$(evpn_state_get failure 2>/dev/null || true)"
+}
+
+query() {
+    local mode=$1
+    shift
+    "$EVPN_SBIN_DIR/evpn-vtysh" "$mode" "$@"
+}
+
+case "$mode" in
+    status)
+        show_state
+        echo
+        echo "EVPN VNIs:"
+        query vni || true
+        echo
+        echo "BGP EVPN summary:"
+        query summary || true
+        ;;
+    vni)
+        query vni "$@"
+        ;;
+    mac)
+        query mac "$@"
+        ;;
+    bgp-summary | summary)
+        query summary
+        ;;
+    routes)
+        query routes
+        ;;
+    resources)
+        show_state
+        echo
+        echo "Resource sample (from the guard):"
+        for key in guard.pss_kb guard.rss_kb guard.memavailable_kb guard.nand_free_kb \
+            guard.cpu_percent guard.warning guard.stop; do
+            printf '%-24s %s\n' "$key" "$(evpn_state_get "$key" 2>/dev/null || true)"
+        done
+        if [ -r "$EVPN_INSTANCE_DIR/daemons" ]; then
+            echo
+            echo "Daemons:"
+            cat "$EVPN_INSTANCE_DIR/daemons"
+        fi
+        ;;
+    reconciliation)
+        show_state
+        echo
+        echo "Readiness:"
+        cat "$EVPN_READY_FILE" 2>/dev/null || echo "not published"
+        echo
+        echo "Recent diagnostics:"
+        tail -20 "$EVPN_DIAG_FILE" 2>/dev/null || echo "none"
+        ;;
+    --list-vnis)
+        awk -F= '/^vni\.[0-9]+\.mtu=/ {
+            k = $1; sub(/^vni\./, "", k); sub(/\.mtu$/, "", k); print k }' \
+            "$EVPN_DESIRED_FILE" 2>/dev/null | sort -n
+        ;;
+    *)
+        evpn_die "unsupported show evpn command: $mode"
+        ;;
+esac

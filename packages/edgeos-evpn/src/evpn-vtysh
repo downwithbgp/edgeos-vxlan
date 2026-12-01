@@ -1,0 +1,64 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# shellcheck disable=SC1091
+#
+# evpn-vtysh -- fixed, instance-scoped FRR query wrapper.
+# No arbitrary vtysh command or shell fragment is accepted.
+
+set -u
+
+EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-/opt/edgeos-evpn/libexec}
+EVPN_SBIN_DIR=${EVPN_SBIN_DIR:-/opt/edgeos-evpn/sbin}
+# shellcheck source=evpn-common.sh
+. "$EVPN_LIBEXEC_DIR/evpn-common.sh"
+
+mode=${1:-}
+instance=${EVPN_INSTANCE:-}
+if [ -z "$instance" ]; then
+    list=$(evpn_cfg_values protocols evpn 2>/dev/null) || evpn_die "EVPN is not configured"
+    count=$(awk 'NF { n++ } END { print n + 0 }' <<<"$list")
+    [ "$count" -eq 1 ] || evpn_die "exactly one EVPN instance is required"
+    instance=$(awk 'NF { print; exit }' <<<"$list")
+fi
+evpn_state_init "$instance"
+
+case "$mode" in
+    vni | mac | summary | routes | status) ;;
+    *) evpn_die "unsupported query: ${mode:-missing}" ;;
+esac
+
+if [ ! -r "$EVPN_FRR_DIR/bgpd.conf" ] || ! evpn_ns_exists; then
+    evpn_die "EVPN instance $instance is not running (namespace or generated configuration missing)"
+fi
+
+runtime_current=${EVPN_RUNTIME_CURRENT:-/usr/lib/edgeos-frr/current}
+vtysh="$runtime_current/bin/vtysh"
+[ -x "$vtysh" ] || evpn_die "FRR vtysh is not installed: $vtysh"
+
+cmd=
+case "$mode" in
+    status) cmd='show version' ;;
+    summary) cmd='show bgp l2vpn evpn summary' ;;
+    routes) cmd='show bgp l2vpn evpn' ;;
+    vni)
+        vni=${2:-}
+        if [ -n "$vni" ]; then
+            evpn_valid_vni "$vni" || evpn_die "invalid VNI: $vni"
+            cmd="show evpn vni $vni"
+        else
+            cmd='show evpn vni'
+        fi
+        ;;
+    mac)
+        vni=${2:-}
+        if [ -n "$vni" ]; then
+            evpn_valid_vni "$vni" || evpn_die "invalid VNI: $vni"
+            cmd="show evpn mac vni $vni"
+        else
+            cmd='show evpn mac vni all'
+        fi
+        ;;
+esac
+
+exec ip netns exec "$EVPN_NS" "$vtysh" -N "$instance" \
+    --config_dir "$EVPN_FRR_DIR" -c "$cmd"

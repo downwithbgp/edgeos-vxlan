@@ -1,0 +1,28 @@
+tag:
+priority: 900
+type: txt
+help: EVPN instance
+val_help: <evpnN>; EVPN instance name
+
+syntax:expression: pattern $VAR(@) "^evpn[0-9]{1,9}$" \
+    ; "EVPN instance must be named evpnN"
+
+commit:expression: $VAR(./vtep/underlay-interface/) != "" \
+    ; "VTEP underlay-interface is required for $VAR(@)"
+
+commit:expression: $VAR(./vtep/local-address/) != "" \
+    ; "VTEP local-address is required for $VAR(@)"
+
+commit:expression: $VAR(./bgp/local-as/) != "" \
+    ; "BGP local-as is required for $VAR(@)"
+
+commit:expression: $VAR(./bgp/router-id/) != "" \
+    ; "BGP router-id is required for $VAR(@)"
+
+commit:expression: $VAR(./bgp/neighbor/) != "" \
+    ; "At least one BGP neighbor is required for $VAR(@)"
+
+commit:expression: $VAR(./vni/) != "" \
+    ; "At least one VNI is required for $VAR(@)"
+
+end: /opt/edgeos-evpn/libexec/evpn-reconcile end "$COMMIT_ACTION" "$VAR(@)"

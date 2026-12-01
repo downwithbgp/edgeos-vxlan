@@ -1,0 +1,2 @@
+help: Show EVPN instance state
+run: /opt/edgeos-evpn/sbin/evpn-show status

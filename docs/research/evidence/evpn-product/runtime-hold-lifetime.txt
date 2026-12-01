@@ -1,0 +1,78 @@
+Runtime-hold lifetime and lock contract
+=======================================
+
+Date: 2026-11-30
+Harness: `packages/edgeos-evpn/test/integration-runtime-hold.sh`
+Evidence class: N6-R test double. The production reconciler, qualified
+`edgeos-frr-runtime-hold` helper, supervisor and native FRR 10.7.1 daemons ran
+in an isolated container; the EdgeOS configuration API and service manager
+were fixtures. No packaged-MIPS runtime or physical router was used.
+
+Command
+-------
+    REQUIRE_NETNS_TEST=1 \
+      packages/edgeos-evpn/test/integration-runtime-hold.sh \
+      --runtime-deb <qualified a88bc351... .deb> --evidence-dir <dir>
+
+Result: 16 PASS, 0 FAIL, 0 BLOCKED.
+
+Contract exercised
+------------------
+The qualified helper holds:
+
+- a shared global lock on `/run/edgeos-frr/.lifecycle.lock` (fd 9), which a
+  package transaction must take exclusively; and
+- an exclusive per-instance lock on
+  `/run/edgeos-frr/.lifecycle.consumers/evpn0.lock` (fd 8), which duplicate
+  activation must not acquire.
+
+Both open file descriptions are inherited by the supervised child. The global
+lock is therefore released only when every holder exits; the instance lock and
+active record remain while a surviving child still holds them.
+
+Results
+-------
+PASS  qualified runtime artifact identity a88bc351...
+PASS  runtime-hold fixture applied and supervisor started
+PASS  mgmtd/zebra/bgpd live under the hold helper
+PASS  global lifecycle lock held while the instance runs
+PASS  per-instance lock held while the instance runs
+PASS  a second activation of evpn0 refused by the per-instance lock
+PASS  runtime replacement blocked by the held global lock
+PASS  SIGTERM to the hold helper stops the supervised daemons
+PASS  supervisor exits after SIGTERM of the hold helper
+PASS  lifecycle and instance locks released after SIGTERM cleanup
+PASS  second fixture applied and supervisor started
+PASS  supervised child survives an unexpected SIGKILL of the hold helper
+PASS  global lock remains held while the surviving child/daemons live
+PASS  per-instance lock remains held while the surviving child lives
+PASS  stop remains possible after unexpected helper exit
+PASS  global lock released after explicit stop cleanup
+
+Findings
+--------
+- A second helper for the same instance is refused by the per-instance lock,
+  not by a PID heuristic. The active-record path is also present.
+- An unexpected SIGKILL of the hold helper does not release the global or
+  instance lock while the supervised child and daemons remain; the child
+  inherits the open file descriptions. This is the intended retention
+  behavior, not a defect.
+- Explicit stop after the helper loss still stops the supervised child and
+  releases the locks.
+- The harness sets the test-only `EVPN_TEST_STOP_DEADLINE=3` for the cleanup
+  path. The production constant is 30 s; the lock, duplicate-activation and
+  runtime-replacement checks are independent of that timing override. The
+  override is inert unless `EVPN_TEST_MODE=1`.
+- The reconciler instance-lock fd is not inherited by the hold helper: the lab
+  service-manager double closes fds 8 and 9 when it launches the helper, and
+  the sequential second apply in the two-site lab (19/19 PASS) confirms the
+  reconciler lock is reacquirable.
+- Daemon/watchdog exit cannot silently authorize a network mutation: the
+  VIII-B fault test (watchdog killed, next mutation rejected) and the
+  authorization unit suite cover that path.
+
+Not covered
+-----------
+A hardware/package-manager transaction while a protected child is live is
+covered by the global-lock probe and the active package marker test, not by a
+real target dpkg transaction. That remains IX-D.

@@ -1,0 +1,66 @@
+Two-site native-reference EVPN integration
+==========================================
+
+Evidence class: N6-R test double. The actual product reconciler and generated
+FRR configuration ran in two isolated site containers; FRR was a native
+reference build from the same FRR 10.7.1 source and IX-B patch baseline, not
+the packaged MIPS runtime. EdgeOS was simulated by a configuration fixture and
+a fake systemctl/dpkg-query. The tenant hosts were real Linux namespaces with
+real veths. No physical router was used.
+
+Topology
+  Underlay: IPv6, Docker bridge with VLAN 10; VTEP macvlan in the owned evpn0
+  namespace. Site A VTEP 2001:db8:10::1/64, site B 2001:db8:10::2/64.
+  iBGP AS 65010; RDs 65010:1 and 65010:2; VNI 5001; MTU 1430;
+  import/export RT 65010:5001; tenant bridge br5001.
+  Tenant A 2001:db8:50::10/64; tenant B 2001:db8:50::20/64.
+
+Command
+  REQUIRE_NETNS_TEST=1 EVPN_RUNTIME_DEB=<qualified .deb> \
+    packages/edgeos-evpn/test/integration-netns.sh --evidence-dir <dir>
+
+Results (19/19 PASS)
+  PASS qualified runtime artifact identity a88bc351...
+  PASS two native-reference site containers started
+  PASS both reconcilers committed the owned topology
+  PASS site A second apply acquired the instance lock
+  PASS site B second apply acquired the instance lock
+  PASS IPv6 BGP EVPN session established
+  PASS site A generated no IPv6 unicast address family
+  PASS site A has no IPv6 unicast BGP neighbor
+  PASS site A negotiated only L2VPN EVPN with 2001:db8:10::2
+  PASS site A has no IPv6 BGP-learned route
+  PASS site B generated no IPv6 unicast address family
+  PASS site B has no IPv6 unicast BGP neighbor
+  PASS site B negotiated only L2VPN EVPN with 2001:db8:10::1
+  PASS site B has no IPv6 BGP-learned route
+  PASS site A reports VNI 5001
+  PASS site A reports a remote VTEP for VNI 5001
+  PASS site B reports VNI 5001
+  PASS site B reports a remote VTEP for VNI 5001
+  PASS tenant A -> tenant B IPv6 forwarding over EVPN (0% packet loss)
+
+Protocol/dataplane excerpts
+  Site A VNI 5001:
+    Local VTEP IP: 2001:db8:10::1
+    Remote VTEPs for this VNI:
+      2001:db8:10::2 flood: HER
+    Number of MACs (local and remote) known for this VNI: 5
+  Site A MAC state:
+    local  ... Intf t5001
+    remote ... 2001:db8:10::2
+  Site A FDB:
+    <remote-mac> vlan 1 extern_learn master vb5001
+    00:00:00:00:00:00 dst 2001:db8:10::2 self permanent
+    <remote-mac> dst 2001:db8:10::2 self extern_learn
+  Site A BGP summary: neighbor 2001:db8:10::2, State/PfxRcd=4, PfxSnt=4.
+
+Interpretation
+  The evidence demonstrates EVPN type 2 MAC/IP origination and reception,
+  type 3 IMET head-end replication (flood: HER), dynamic remote FDB
+  programming by zebra (extern_learn), and tenant IPv6 forwarding. The
+  generated bgpd.conf is EVPN-only: neither site configures, negotiates or
+  installs an IPv6 unicast AF, and the second apply after the long-lived
+  supervisor started proves the instance lock is not inherited. It does not
+  demonstrate the packaged MIPS runtime, EdgeOS bridge preservation, hardware
+  forwarding or long-duration stability.

@@ -34,4 +34,7 @@ bash "$ROOT/test/unit-ipv6-evidence.sh"
 echo "== unit: FRR runtime contract =="
 bash "$ROOT/test/unit-frr-runtime.sh"
 
+echo "== unit: EVPN =="
+bash "$ROOT/packages/edgeos-evpn/test/run.sh"
+
 echo "ALL TESTS PASSED"

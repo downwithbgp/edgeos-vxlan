@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+ROOT=${DPKG_ROOT:-}
+RECONCILER="$ROOT/opt/edgeos-evpn/libexec/evpn-reconcile"
+
+if [ -z "$ROOT" ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+
+if [ "$1" = configure ]; then
+    # The evidence directory is inert.  The package never creates a
+    # qualification record or evidence file.
+    install -d -m 0755 "$ROOT/etc/edgeos-evpn" "$ROOT/etc/edgeos-evpn/evidence"
+    for dir in "$ROOT"/run/edgeos-evpn/evpn[0-9]*; do
+        [ -d "$dir" ] || continue
+        inst=${dir##*/}
+        if [ -f "$dir/package-was-running" ]; then
+            if ! "$RECONCILER" package-refresh "$inst"; then
+                echo "edgeos-evpn: $inst remains stopped; inspect 'show evpn reconciliation'" >&2
+            fi
+        fi
+    done
+fi
+exit 0

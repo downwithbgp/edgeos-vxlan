@@ -1,0 +1,47 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# shellcheck disable=SC1091
+#
+# evpn-service-precheck -- fail closed before starting the instance supervisor.
+
+set -u
+
+SELF_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-$SELF_DIR}
+# shellcheck source=evpn-common.sh
+. "$SELF_DIR/evpn-common.sh"
+
+INSTANCE=${1:-}
+[ -n "$INSTANCE" ] || evpn_die "usage: evpn-service-precheck <instance>"
+evpn_state_init "$INSTANCE"
+
+if ! evpn_state_present; then
+    evpn_die "no EVPN state for $INSTANCE; the instance is not configured"
+fi
+if [ "$(evpn_state_desired)" != running ]; then
+    evpn_die "EVPN instance $INSTANCE is not desired to run"
+fi
+case "$(evpn_state_phase)" in
+    apply | committed) ;;
+    *) evpn_die "EVPN instance $INSTANCE is in phase $(evpn_state_phase), not startable" ;;
+esac
+generation=$(evpn_state_generation)
+[ -n "$generation" ] || evpn_die "EVPN instance $INSTANCE has no generation"
+[ "$(tr -d '\n' <"$EVPN_GENERATION_FILE" 2>/dev/null)" = "$generation" ] ||
+    evpn_die "EVPN instance $INSTANCE generation file does not match state"
+if ! evpn_ns_exists; then
+    evpn_die "EVPN namespace $EVPN_NS is missing"
+fi
+record=$(evpn_inventory_find namespace "$EVPN_NS" 2>/dev/null || true)
+[ -n "$record" ] || evpn_die "EVPN namespace $EVPN_NS has no ownership record"
+[ "$(evpn_ns_inode)" = "$(evpn_inv_field "$record" inode)" ] ||
+    evpn_die "EVPN namespace $EVPN_NS inode does not match its ownership record"
+for file in bgpd.conf zebra.conf; do
+    [ -s "$EVPN_FRR_DIR/$file" ] || evpn_die "generated $file is missing"
+done
+[ -f "$EVPN_FRR_DIR/$INSTANCE/vtysh.conf" ] ||
+    evpn_die "generated vtysh.conf is missing"
+state=$(evpn_gate_state)
+[ "$state" = qualified ] ||
+    evpn_die "EVPN activation is blocked: bridge-preservation gate is $state"
+exit 0

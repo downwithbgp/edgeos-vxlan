@@ -1,8 +1,10 @@
 # EVPN lifecycle, failure recovery and security model
 
-**Status:** proposed Phase IX-A lifecycle model, 2026-11-30.
-**Implementation status:** not implemented. The `protocols evpn` tree, namespace reconciler,
-FRR runtime package and systemd units described here do not exist at the design base.
+**Status:** implemented Phase IX-C lifecycle model, 2026-11-30.
+**Implementation status:** implemented in `packages/edgeos-evpn` and off-device qualified in the
+scope recorded in [`evpn-implementation.md`](evpn-implementation.md). This document remains the
+accepted state machine, authorization, recovery and security model; physical gates and
+implementation deviations are recorded in the implementation record.
 **Scope:** desired-state reconciliation, state machine, failure handling, mutation authorization,
 resource ownership and the security/resource model. Package decisions are in
 [`ADR-native-evpn-integration.md`](ADR-native-evpn-integration.md); the configuration grammar is in

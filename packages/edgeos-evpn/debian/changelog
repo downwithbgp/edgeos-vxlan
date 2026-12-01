@@ -1,0 +1,78 @@
+edgeos-evpn (0.5.3+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Record observed=degraded and phase=recovery-required when a restore finds
+    a last-known-good prerequisite missing, so the guard or a manual restore
+    does not leave the instance reporting an apply that is no longer running.
+    The namespace-disappearance fault case accepts the guard or the apply as
+    the repairing actor and asserts the converged state; a refused apply is
+    never accepted as a repair on its own.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Tue, 01 Dec 2026 01:20:00 +0000
+
+edgeos-evpn (0.5.2+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Bind the last-known-good generation to its own content: the snapshot now
+    preserves its trailing newline and the loader accepts an unterminated final
+    line, so a restore no longer drops the last VNI's tenant bridge.
+  * Verify a generation's external prerequisites (the EdgeOS-owned tenant
+    bridge and its live MTU) against the live system instead of the new
+    configuration; when one is gone, preserve the remaining owned resources
+    and report recovery-required rather than destroying them.
+  * Recover an owned namespace that disappeared: replace its ownership record
+    with the new identity, rebuild the owned topology, and refuse a foreign
+    namespace that carries the expected name.
+  * Never let a child process inherit the instance-lock descriptor, and reload
+    the requested configuration after interrupted-operation recovery so an
+    apply cannot silently short-circuit on the restored generation.
+  * Report the failing reconciliation step, the readiness timeout detail and
+    the lock-rejection diagnostic instead of a bare failure.
+  * Bound the instance-restart retry by the mutation authorization window.
+  * Add deterministic failure injection for watchdog expiry, controller
+    termination, stale-generation takeover, MGMTd/bgpd termination, bounded
+    restart exhaustion, supervisor loss and foreign-namespace refusal; extend
+    the two-VNI qualification with individual VNI removal, idempotent reapply
+    and VNI reintroduction.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Tue, 01 Dec 2026 00:30:00 +0000
+
+edgeos-evpn (0.5.1+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Correct the guard unit SyslogIdentifier key found by static unit
+    verification; the instance unit is unchanged.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Mon, 30 Nov 2026 23:30:00 +0000
+
+edgeos-evpn (0.5.0+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Remove the unnecessary auxiliary IPv6 unicast address family and generate
+    an EVPN-only BGP configuration; assert the EVPN-only form in the reference
+    laboratories.
+  * Require a schema-2 tenant-bridge preservation record bound to live
+    platform, firmware, kernel, bridge-engine, config-engine, procedure and
+    evidence identities; reject schema 1 and malformed, duplicate or unsafe
+    records.
+  * Harden partial-failure compensation: inventory the host veth immediately,
+    clean up partial macvlan state, separate the restore window from the
+    absolute deadline, and report failed compensation accurately.
+  * Add deterministic fault-injection, runtime-hold lifetime and two-VNI
+    reference tests and evidence.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Mon, 30 Nov 2026 22:00:00 +0000
+
+edgeos-evpn (0.4.0+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Phase IX-C native EdgeOS EVPN application: `protocols evpn` templates,
+    complete fail-closed desired-state validation, generation-bound network
+    namespace reconciliation with mutation authorization and recovery, a
+    coherent-MGMTd FRR 10.7.1 instance supervisor consuming the exact
+    edgeos-frr-runtime contract, a resource guard and read-only operational
+    commands.
+  * Optional package: installation does not enable an instance, create a
+    namespace or start a daemon.  The tenant-bridge preservation gate remains
+    a physical qualification requirement and blocks activation until a
+    qualifying hardware record is installed.
+  * Depends on the current static edgeos-vxlan package and the exact
+    qualified edgeos-frr-runtime version.  Static VXLAN configuration and
+    behavior are unchanged.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Mon, 30 Nov 2026 19:30:00 +0000

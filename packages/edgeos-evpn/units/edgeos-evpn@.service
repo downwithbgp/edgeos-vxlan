@@ -1,0 +1,31 @@
+[Unit]
+Description=EdgeOS EVPN instance %i
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+Environment=EVPN_STATE_ROOT=/run/edgeos-evpn
+ExecStartPre=/opt/edgeos-evpn/libexec/evpn-service-precheck %i
+ExecStart=/usr/lib/edgeos-frr/current/bin/edgeos-frr-runtime-hold \
+    --instance %i \
+    --runtime-prefix /usr/lib/edgeos-frr/current \
+    --expect-version 10.7.1+edgeos3.0.1.e50-1 \
+    --expect-profile er-x-edgeos3.0.1-4.14.54-UBNT-mipsel \
+    -- /opt/edgeos-evpn/libexec/evpn-instance-run
+Restart=on-failure
+RestartSec=10
+StartLimitInterval=300
+StartLimitBurst=5
+TimeoutStopSec=30
+KillMode=control-group
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=edgeos-evpn-%i
+
+[Install]
+WantedBy=multi-user.target

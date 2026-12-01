@@ -1,0 +1,11 @@
+tag:
+priority: 900
+type: ipv6
+help: BGP neighbor IPv6 address
+val_help: ipv6; Global IPv6 neighbor address
+
+syntax:expression: pattern $VAR(@) "^[0-9A-Fa-f:]+$" \
+    ; "BGP neighbor must be an IPv6 address"
+
+commit:expression: $VAR(./remote-as/) != "" \
+    ; "remote-as is required for neighbor $VAR(@)"

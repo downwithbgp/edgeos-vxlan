@@ -1,0 +1,32 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+ROOT=${DPKG_ROOT:-}
+if [ -z "$ROOT" ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl reset-failed 'edgeos-evpn@*.service' >/dev/null 2>&1 || true
+    systemctl reset-failed 'edgeos-evpn-guard@*.service' >/dev/null 2>&1 || true
+fi
+
+case "$1" in
+    remove)
+        if command -v ip >/dev/null 2>&1 &&
+            ip netns list 2>/dev/null | awk '{print $1}' |
+            grep -Eq '^evpn[0-9]+$'; then
+            echo "edgeos-evpn: live EVPN namespace remains; state retained for inspection" >&2
+        else
+            rm -rf "$ROOT"/run/edgeos-evpn
+        fi
+        ;;
+    purge)
+        rm -rf "$ROOT"/run/edgeos-evpn
+        rm -f "$ROOT"/etc/edgeos-evpn/bridge-preservation.qualified
+        if [ -d "$ROOT"/etc/edgeos-evpn/evidence ]; then
+            echo "edgeos-evpn: preserving hardware qualification evidence in /etc/edgeos-evpn/evidence" >&2
+        else
+            rm -rf "$ROOT"/etc/edgeos-evpn
+        fi
+        ;;
+esac
+exit 0

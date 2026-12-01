@@ -44,7 +44,9 @@ not change product runtime semantics, installer behavior or release assets.
 | ENG-IPV6-09 | Routed-underlay PMTUD and ICMPv6 Packet Too Big qualification | P1 | No, provided the routed/bridged PMTUD limitation remains stated; research complete, 4.14/ER-X qualification outstanding |
 | ENG-IPV6-10 | Modern iproute2 JSON diagnostic tolerance | P2 | No, provided the supported-platform boundary remains stated |
 | ENG-IPV6-11 | Trusted release-candidate IPv6 qualification integration | P0 | **No — main-branch candidate qualified (`239d59f`); publication remains disabled** |
-| ENG-IPV6-12 | Native/isolated FRR EVPN port and EdgeOS coexistence | P1 | No, architecture selected in Phase IX-A; implementation/qualification pending |
+| ENG-IPV6-12 | Native/isolated FRR EVPN port and EdgeOS coexistence | P1 | No, off-device implementation complete (PR #24); physical IX-D gates and the bridge qualification record remain |
+| ENG-IPV6-13 | EVPN individual VNI removal and last-good compensation | P1 | No — resolved: removal applies on both sites, VNI 5001 retained and forwarding, 42/42 in three fresh environments |
+| ENG-IPV6-14 | EVPN target systemd-232, boot reconstruction and four-package transaction | P1 | No — static unit verification passed; target execution remains IX-D D2/D4 |
 
 ---
 
@@ -169,8 +171,8 @@ GitHub Actions policy/approval; CI secrets must not be committed.
 * `scripts/apt-update-ubuntu-only.sh` scopes CI dependency refresh to the distribution's own source
   file. The dataplane job checks for tools before acquiring them; the IPv6-only job uses the runner
   image and installs only tcpdump when capture tooling is absent.
-* The existing off-device suite remains green at 447 checks (11 build + 64 helper + 122 firewall +
-  93 templates + 70 mock + 16 qualification-evidence contract + 71 FRR runtime contract). The new namespace suite is separate
+* The existing off-device suite remains green at 598 checks (11 build + 64 helper + 122 firewall +
+  93 templates + 70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 151 EVPN). The new namespace suite is separate
   and reports its own pass/fail/skip counts.
 
 **Level C and Level D are not achieved.** Installer/management over IPv6 only is deferred to
@@ -754,8 +756,19 @@ physical qualification. The implementation milestones are IX-B (reproducible run
 IX-C (native configuration/reconciliation), IX-D (physical lifecycle qualification) and IX-E
 (experimental release preparation).
 
-**Phase IX-B implementation (2026-11-30).** The `edgeos-frr-runtime`
-package implementation is recorded in
+**Phase IX-C implementation (2026-11-30).** The optional `edgeos-evpn` application is implemented
+in `packages/edgeos-evpn` and off-device qualified in the scope recorded in
+[`architecture/evpn-implementation.md`](architecture/evpn-implementation.md). The package adds the
+native `protocols evpn` tree, generation-bound namespace reconciliation with authorization/watchdog
+recovery, a coherent-MGMTd FRR 10.7.1 supervisor consuming the exact IX-B runtime contract, a
+resource guard and read-only operational commands. The off-device suite is 574 checks (447 static +
+127 EVPN); two clean package builds are byte-identical; two-site and three-site/external-RR native
+reference integration demonstrates EVPN type 2/3 and tenant IPv6 forwarding. The bridge-preservation
+assumption remains a blocking activation gate; packaged-MIPS dataplane, target dpkg/systemd,
+four-package transaction, boot/upgrade and physical resource thresholds remain IX-D gates. No
+physical router was accessed and no release was produced.
+
+**Phase IX-B implementation (2026-11-30).** The `edgeos-frr-runtime` package implementation is recorded in
 [`architecture/frr-runtime-implementation.md`](architecture/frr-runtime-implementation.md),
 with the consumer contract in
 [`architecture/frr-runtime-consumer-contract.md`](architecture/frr-runtime-consumer-contract.md)

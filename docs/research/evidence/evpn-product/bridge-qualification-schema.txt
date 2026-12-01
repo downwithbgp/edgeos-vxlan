@@ -1,0 +1,81 @@
+Bridge qualification record schema 2
+====================================
+
+Date: 2026-11-30
+Status: implementation complete and off-device tested; the physical bridge
+experiment and the genuine hardware record remain IX-D1.
+
+Record
+------
+`/etc/edgeos-evpn/bridge-preservation.qualified` is a root-owned, regular,
+non-symlink data file. Schema 1 is invalid. Schema 2 requires exactly one of
+each:
+
+    schema=2
+    platform-profile=<compiled target profile>
+    firmware-identity=<live /etc/version>
+    kernel-identity=<live uname -r>
+    kernel-build=<live uname -v>
+    bridge-engine-identity=module-sha256=<bridge.ko sha256>;templates-sha256=<vendor bridge template tree sha256>
+    config-engine-version=vyatta-cfg=<version>;libvyatta-cfg1=<version>;vyatta-cfg-system=<version>
+    procedure-version=ix-d1-bridge-preservation-v1
+    evidence-path=/etc/edgeos-evpn/evidence/<record>.txt
+    evidence-sha256=<sha256 of the evidence file>
+    evidence-class=H
+    result=pass
+
+`qualified-at` and `record` are optional, non-security-bearing fields. The
+parser rejects blank lines, missing/duplicate/unknown keys, malformed lines,
+empty values and multiple schema versions. Values may contain `=` and spaces
+(the parser splits on the first `=` only).
+
+Live binding
+------------
+At activation the validator compares the record with both the live target and
+the compiled baseline:
+
+- firmware: `/etc/version` must equal
+  `EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407`;
+- kernel release: `uname -r` must equal `4.14.54-UBNT`;
+- kernel build: `uname -v` must equal the record (record-vs-live binding);
+- bridge engine: the live `bridge.ko` SHA-256 must equal the compiled
+  `526f9ebe271fdc1ae43ec79903ca7fe900d10163529846674361b8174166c24d`, and
+  the live vendor `interfaces/bridge` template-tree digest must equal the
+  record;
+- config engine: `vyatta-cfg`, `libvyatta-cfg1` and `vyatta-cfg-system`
+  versions must equal the record; `libvyatta-cfg1` must equal the compiled
+  `1:1.0.18+t5862406.er.3.0.1.ef8cbcb`;
+- procedure: `ix-d1-bridge-preservation-v1`;
+- evidence: the referenced file must be under
+  `/etc/edgeos-evpn/evidence`, regular, non-symlink, root-owned, not
+  group/world-writable, at most 64 KiB, and match `evidence-sha256`; the
+  evidence directory must be non-symlink, root-owned and not
+  group/world-writable.
+
+Rejections and action availability
+----------------------------------
+The off-device `evpn-core` suite executes 23 schema-2 checks. It rejects:
+schema 1; missing firmware; duplicate, unknown and malformed fields; wrong
+firmware, kernel, kernel build, bridge engine, config engine and procedure;
+bad evidence digest; evidence outside the evidence root; symlinked evidence;
+group/world-writable record; and a symlinked record. It accepts the valid
+schema-2 record.
+
+With an invalid record, `status` returns success and reports
+`bridge_preservation=invalid` plus `bridge_preservation_detail`; `apply` is
+blocked; `stop` and `delete` remain available. Teardown, quiesce, disable and
+removal do not require the gate.
+
+The `edgeos-evpn` package never creates the record or the evidence file.
+`postinst` creates only the empty evidence directory. `postrm purge` removes
+the gate record but preserves `/etc/edgeos-evpn/evidence`. The package fixture
+executes these assertions (38 package checks). Test identity fixtures are
+guarded by `EVPN_TEST_MODE`; production does not honor path/profile overrides,
+and the ownership/mode checks remain unconditional in the production path.
+
+Limitation
+----------
+The record is a data-only qualification marker, not cryptographic attestation.
+No genuine hardware evidence record exists off-device. The physical
+bridge-preservation experiment, the firmware/kernel/bridge-engine identity
+capture and the actual record installation are IX-D1.

@@ -1,0 +1,98 @@
+Four-package IX-D candidate (final)
+===================================
+
+Date: 2026-12-01
+Final candidate: `IXD-CAND-20261201-02` (local, unpublished)
+Superseded: `IXD-CAND-20261201-01` (edgeos-evpn 0.5.2),
+            `IXD-CAND-20261130-03` (0.5.1),
+            `IXD-CAND-20261130-02` (0.5.0),
+            `IXD-CAND-20261130-01` (0.4.0 pre-closure)
+Directories (outside the repository):
+  `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261130-01/`
+  `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261130-02/`
+  `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261130-03/`
+  `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261201-01/`
+  `/home/vadim/edgeos-vxlan-candidates/IXD-CAND-20261201-02/`
+
+No artifact is published. `-01` is superseded because the restore
+recovery-required correction changed the EVPN payload and the version moved to
+0.5.3; `-03`, `-02` and the first `-01` cover the earlier payloads. Only
+`IXD-CAND-20261201-02` is the current IX-D candidate.
+
+Final package set
+-----------------
+1. `edgeos-vxlan-kmod_0.3.1+edgeos3.0.1.e50_mipsel.deb`
+   Version `0.3.1+edgeos3.0.1.e50`; mipsel; 79 KiB; 32,438 bytes.
+   SHA-256 `bf030dccd950d28aa97e7363707652986328a88b6e9108ca7cf584a7ba729bb4`.
+   Source main `239d59f8332d06bb293f2c321ce2e73f7a6d2341`;
+   build identity `4d32840074b81ffb35f276c9bc1de823c7268068cac979a9b1091f798be5ac69`.
+
+2. `edgeos-vxlan_0.3.1+edgeos3.0.1.e50_all.deb`
+   Version `0.3.1+edgeos3.0.1.e50`; all; 182 KiB; 36,276 bytes.
+   SHA-256 `448902a9ce9d8aca30f6fb1d0a013eef42801d69d3c417b73515ee4ad0f78662`.
+   Depends: `edgeos-vxlan-kmod (= 0.3.1+edgeos3.0.1.e50)`,
+   `vyatta-cfg-system`,
+   `vyatta-cfg-firewall (= 1:0.14.14+t5862406.er.3.0.1.5fd48fe)`,
+   `iptables`,
+   `libvyatta-cfg1 (= 1:1.0.18+t5862406.er.3.0.1.ef8cbcb)`.
+
+3. `edgeos-frr-runtime_10.7.1+edgeos3.0.1.e50-1_mipsel.deb`
+   Version `10.7.1+edgeos3.0.1.e50-1`; mipsel; 17,632 KiB; 5,051,256 bytes.
+   SHA-256 `a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de`.
+   Source `0ef5ba6d52775c474e3fb373b228d24554aea67d`;
+   build identity `sha256:0bfc9d170bff16a03bf07a707c6042515f520d6229dc62969e2a46990234b486`.
+
+4. `edgeos-evpn_0.5.3+edgeos3.0.1.e50_all.deb`
+   Version `0.5.3+edgeos3.0.1.e50`; all; 277 KiB; 51,570 bytes.
+   SHA-256 `30d18a005d3a1bfbafc97976ac9e4b582b44ed59bf853d585acdae57c76042ec`.
+   Depends: `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`,
+   `edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1)`,
+   `vyatta-cfg-system`, `perl`, `iproute2`, `procps`, `util-linux`,
+   `systemd`, `coreutils`.
+   Source `7caedb65f943fb2bc922fea574c538c068488746`;
+   `SOURCE_DATE_EPOCH` 1796088000 (2026-12-01 01:20:00 UTC).
+   Two independent clean builds from that commit are byte-identical at
+   `30d18a00…`. The `build-a/` and `build-b/` `.buildinfo`/`.changes` records
+   are retained beside the packages; they differ only in `Build-Date` (and
+   therefore in the buildinfo hash recorded inside `.changes`).
+
+Dependency closure
+------------------
+`edgeos-evpn` -> `edgeos-vxlan (= 0.3.1)` -> `edgeos-vxlan-kmod (= 0.3.1)`;
+`edgeos-evpn` -> `edgeos-frr-runtime (= 10.7.1)`;
+vendor dependencies as listed. The v0.3.0 static artifacts are not used.
+
+Combined footprint
+------------------
+Compressed: 5,171,540 bytes (about 4.93 MiB).
+Installed: 18,170 KiB (about 17.7 MiB).
+Package footprints, not target process RSS.
+
+Final regression at 0.5.3
+-------------------------
+Off-device suite: 598 checks PASS (447 static + 151 EVPN), rerun at the 0.5.3
+release commit.
+Two-site: 19/19 PASS. Three-site/RR: 31/31 PASS.
+Runtime-hold: 16/16 PASS.
+Fault matrix: 23/23 PASS (12/14 at 0.5.1; the namespace-disappearance
+regression, the concurrent-apply diagnostic gap and the external
+tenant-bridge-removal case are closed).
+Multi-VNI: 42/42 PASS in three independent fresh environments (individual
+VNI-5002 removal with VNI 5001 retained, idempotent reapply, reintroduction).
+Namespace recovery: 4/4 PASS in three independent fresh environments.
+The privileged suites were executed on the corrected reconciliation source;
+7caedb6 changes only the package version, changelog and test version constants
+relative to that tested tree.
+
+Corresponding-source references
+-------------------------------
+- Static: main `239d59f…`; repository static subtree/release-candidate record.
+- Runtime: `0ef5ba6d…`; IX-B corresponding-source/provenance records.
+- EVPN: `7caedb6…`; `scripts/build-edgeos-evpn.sh` archives
+  `packages/edgeos-evpn`, normalizes mtimes, sets `SOURCE_DATE_EPOCH` from the
+  changelog and runs `dpkg-buildpackage -us -uc -b`; the two build directories
+  and their `.buildinfo`/`.changes` are retained under `build-a/` and
+  `build-b/`.
+
+No publication. The physical four-package dpkg transaction, bridge preservation,
+systemd-232 execution and hardware qualification remain IX-D.

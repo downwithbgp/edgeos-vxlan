@@ -1,0 +1,6 @@
+type: txt
+help: 32-bit BGP router identifier; not an IPv4 reachability requirement
+val_help: a.b.c.d; Non-zero dotted quad
+
+syntax:expression: pattern $VAR(@) "^[0-9]{1,3}(\.[0-9]{1,3}){3}$" \
+    ; "BGP router-id must be a dotted quad"

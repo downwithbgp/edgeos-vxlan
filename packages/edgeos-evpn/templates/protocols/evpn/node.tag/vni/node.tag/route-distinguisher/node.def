@@ -1,0 +1,7 @@
+type: txt
+help: Explicit route distinguisher for this VNI
+val_help: <asn:nn>; ASN and assigned number, for example 65010:1
+val_help: <ipv4:nn>; IPv4 address and assigned number
+
+syntax:expression: pattern $VAR(@) "^[0-9A-Fa-f:.]+$" \
+    ; "route-distinguisher must be ASN:NN or IPv4:NN"
