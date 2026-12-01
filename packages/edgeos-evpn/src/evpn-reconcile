@@ -26,6 +26,16 @@ EVPN_RESTORE_DEADLINE=0
 EVPN_FRR_CHANGED=0
 EVPN_VNI_SET_CHANGED=0
 EVPN_FULL_REBUILD=0
+EVPN_STEP=unknown
+
+# Record the mutation step in progress so a masked failure reports where it
+# happened instead of only "reconciliation failed".
+evpn_step() {
+    EVPN_STEP=$1
+    if evpn_state_present; then
+        evpn_update_state_field step "$1"
+    fi
+}
 
 # ------------------------------------------------------------- inventory
 
@@ -144,13 +154,37 @@ evpn_service_refresh_ready() {
 }
 
 evpn_restart_service() {
+    local attempt=1
     if evpn_service_signal_bgpd_restart; then
         return 0
     fi
     evpn_warn "targeted bgpd restart unavailable; restarting the EVPN instance"
     evpn_unit_stop || true
     evpn_wait_unit_stopped "$EVPN_STOP_DEADLINE" || true
-    evpn_unit_start
+    # A preceding instance may still be releasing the runtime consumer locks
+    # while its supervised children exit.  A bounded retry keeps that ordinary
+    # transition from failing an otherwise valid apply -- but the retries must
+    # stay inside the mutation authorization window: the independent watchdog
+    # terminates the owner at the hard stop, which would bypass compensation
+    # and leave the state at "apply".
+    while :; do
+        if evpn_unit_start; then
+            sleep 1
+            if evpn_unit_active; then
+                return 0
+            fi
+            evpn_diag "instance restarted but is not active (attempt $attempt)"
+        else
+            evpn_diag "instance restart failed (attempt $attempt)"
+        fi
+        [ "$attempt" -ge "$EVPN_RECOVERY_ATTEMPTS" ] && return 1
+        attempt=$((attempt + 1))
+        if ! evpn_mutation_window_remaining $((attempt + 5)); then
+            evpn_diag "instance restart abandoned: mutation authorization window exhausted"
+            return 1
+        fi
+        sleep "$attempt"
+    done
 }
 
 # ------------------------------------------------------------- generation
@@ -255,6 +289,27 @@ evpn_namespace_ensure() {
     record=$(evpn_inventory_find namespace "$EVPN_NS" 2>/dev/null || true)
     [ -n "$record" ] || return 1
     evpn_namespace_create
+}
+
+# The instance owns a namespace record but the namespace object is gone: the
+# name was deleted (processes may still retain the orphan namespace) or the
+# kernel object was destroyed.  A namespace that exists under the expected
+# name with a different inode is a foreign collision and is never adopted.
+# True when a namespace under the expected name is positively ours.  A
+# namespace that exists without an ownership record, or with a different
+# inode, is foreign: it must never be adopted, modified or deleted.  A
+# missing namespace is not foreign; the caller decides how to recover.
+evpn_namespace_identity_ok() {
+    evpn_ns_exists || return 0
+    evpn_inventory_has namespace "$EVPN_NS" || return 1
+    [ -n "$(evpn_ns_inode)" ] || return 1
+    [ "$(evpn_ns_inode)" = "$(evpn_inv_field "$(evpn_inventory_find namespace "$EVPN_NS")" inode)" ]
+}
+
+evpn_namespace_lost() {
+    evpn_inventory_has namespace "$EVPN_NS" || return 1
+    evpn_ns_exists && return 1
+    return 0
 }
 
 evpn_macvlan_create() {
@@ -498,6 +553,10 @@ evpn_vni_remove() {
 
 evpn_remove_owned_all() {
     local line kind name ns expected inode
+    if ! evpn_namespace_identity_ok; then
+        evpn_warn "namespace $EVPN_NS is not owned by this instance; refusing to modify or delete it"
+        return 1
+    fi
     if evpn_ns_exists; then
         evpn_inv_require namespace "$EVPN_NS"
         expected=$(evpn_inv_field "$(evpn_inventory_find namespace "$EVPN_NS")" inode)
@@ -704,10 +763,13 @@ evpn_verify_owned_all() {
 evpn_snapshot_lastgood() {
     local observed=$1
     evpn_secure_dir "$EVPN_LASTGOOD_DIR" 0750 || return 1
-    evpn_atomic_write "$EVPN_LASTGOOD_DIR/desired" 0640 "$(cat "$EVPN_DESIRED_FILE")" ||
-        return 1
-    evpn_atomic_write "$EVPN_LASTGOOD_DIR/inventory" 0640 "$(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)" ||
-        return 1
+    # Preserve the exact generation content including its trailing newline:
+    # the loader reads whole lines, so a snapshot without the final newline
+    # would silently drop the last field of the last record.
+    evpn_atomic_write "$EVPN_LASTGOOD_DIR/desired" 0640 "$(cat "$EVPN_DESIRED_FILE")
+" || return 1
+    evpn_atomic_write "$EVPN_LASTGOOD_DIR/inventory" 0640 "$(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)
+" || return 1
     evpn_atomic_write "$EVPN_LASTGOOD_DIR/generation" 0640 "$EVPN_GENERATION
 " || return 1
     evpn_atomic_write "$EVPN_LASTGOOD_DIR/observed" 0640 "$observed
@@ -752,7 +814,7 @@ evpn_desired_load_file() {
         DESIRED_VTEP_LEN=$EVPN_PREFIX_LEN
     fi
     local -A seen_n=() seen_v=()
-    while IFS= read -r line; do
+    while IFS= read -r line || [ -n "$line" ]; do
         case "$line" in
             neighbor.*=*)
                 key=${line%%=*}
@@ -797,6 +859,7 @@ evpn_desired_load_file() {
 evpn_desired_validate_loaded() {
     local vni br bridge_mtu n item
     CONFIG_ERRORS=()
+    EVPN_RESTORE_PREREQUISITE_MISSING=0
     [ "$DESIRED_DISABLED" = 1 ] && evpn_config_error "last-good instance is disabled"
     evpn_valid_asn "$DESIRED_LOCAL_AS" || evpn_config_error "last-good local-as is invalid"
     evpn_valid_router_id "$DESIRED_ROUTER_ID" || evpn_config_error "last-good router-id is invalid"
@@ -837,11 +900,21 @@ evpn_desired_validate_loaded() {
         done
         br=${VNI_BRIDGE[$vni]:-}
         evpn_valid_bridge "$br" || evpn_config_error "last-good VNI $vni bridge is invalid"
-        evpn_cfg_exists interfaces bridge "$br" ||
-            evpn_config_error "last-good tenant bridge $br no longer exists"
-        bridge_mtu=$(evpn_cfg_optional interfaces bridge "$br" mtu)
+        # The tenant bridge is an EdgeOS-owned external prerequisite.  It is
+        # verified against the live system, never against the new desired
+        # configuration: the previous generation stays valid even when the
+        # administrator removed the bridge from the configuration being
+        # applied.  A missing live bridge makes restoration impossible; the
+        # caller reports recovery-required instead of recreating it.
+        if [ "$(evpn_link_kind "$br" 2>/dev/null || true)" != bridge ]; then
+            EVPN_RESTORE_PREREQUISITE_MISSING=1
+            evpn_config_error "last-good tenant bridge $br is not present in the live system"
+            continue
+        fi
+        bridge_mtu=$(evpn_link_mtu "$br" 2>/dev/null || true)
         bridge_mtu=${bridge_mtu:-1500}
         if [ "$bridge_mtu" -gt "${VNI_MTU[$vni]}" ]; then
+            EVPN_RESTORE_PREREQUISITE_MISSING=1
             evpn_config_error "last-good tenant bridge $br MTU exceeds VNI $vni MTU"
         fi
     done
@@ -861,7 +934,14 @@ evpn_restore_inner() {
     EVPN_GENERATION=$(tr -d '\n' <"$EVPN_LASTGOOD_DIR/generation" 2>/dev/null)
     [ -n "$EVPN_GENERATION" ] || return 1
     evpn_desired_load_file "$EVPN_LASTGOOD_DIR/desired" || return 1
-    evpn_desired_validate_loaded || return 1
+    if ! evpn_desired_validate_loaded; then
+        # 2: the last-known-good generation itself is well formed, but an
+        # EdgeOS-owned external prerequisite it depends on is gone.  The
+        # caller preserves the remaining owned resources and reports
+        # recovery-required; it must not recreate the prerequisite.
+        [ "${EVPN_RESTORE_PREREQUISITE_MISSING:-0}" = 1 ] && return 2
+        return 1
+    fi
     if ! evpn_runtime_identity; then
         return 1
     fi
@@ -887,11 +967,15 @@ evpn_restore_inner() {
 }
 
 evpn_quiesce_inner() {
-    local line kind name
+    local line kind name owned=1
     EVPN_RESTORE_MODE=1
     EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_WINDOW ))
     evpn_stop_services || true
-    if evpn_ns_exists; then
+    if ! evpn_namespace_identity_ok; then
+        evpn_warn "namespace $EVPN_NS is not owned by this instance; quiesce leaves it untouched"
+        owned=0
+    fi
+    if [ "$owned" = 1 ] && evpn_ns_exists; then
         while IFS= read -r line; do
             [ -n "$line" ] || continue
             kind=${line%%|*}
@@ -913,7 +997,7 @@ evpn_compensate() {
     if [ "${EVPN_MUTATION_STARTED:-0}" != 1 ]; then
         return 0
     fi
-    evpn_failure_record "apply failed (exit $rc); compensating"
+    evpn_failure_record "apply failed (exit $rc) at step ${EVPN_STEP:-unknown}; compensating"
     if [ "${EVPN_TEARDOWN_MODE:-0}" = 1 ]; then
         evpn_quiesce_inner
         EVPN_FAILURE="teardown failed; owned VXLAN ports quiesced"
@@ -921,10 +1005,23 @@ evpn_compensate() {
         evpn_auth_end revoked
         return 0
     fi
+    local restore_rc=0
     if [ -r "$EVPN_LASTGOOD_DIR/desired" ] && [ -r "$EVPN_LASTGOOD_DIR/generation" ]; then
-        if evpn_restore_inner; then
+        evpn_restore_inner || restore_rc=$?
+        if [ "$restore_rc" = 0 ]; then
             evpn_auth_end restored
             evpn_diag "last-known-good generation restored"
+            return 0
+        fi
+        if [ "$restore_rc" = 2 ]; then
+            # Restoration is impossible because an EdgeOS-owned prerequisite
+            # was removed.  Preserve the remaining owned resources, keep the
+            # last-known-good generation, and report recovery-required.  Do
+            # not claim success and do not adopt or recreate the prerequisite.
+            EVPN_FAILURE="recovery required: last-known-good prerequisites are missing; owned resources preserved"
+            evpn_write_state running degraded recovery-required "${EVPN_GENERATION:-}"
+            evpn_auth_end revoked
+            evpn_failure_record "$EVPN_FAILURE"
             return 0
         fi
     fi
@@ -979,7 +1076,17 @@ evpn_handle_stale_auth() {
     evpn_failure_record "found an interrupted operation; restoring or quiescing before apply"
     evpn_auth_end stale
     if [ -r "$EVPN_LASTGOOD_DIR/desired" ]; then
-        evpn_restore_inner || evpn_quiesce_inner || true
+        local stale_rc=0
+        evpn_restore_inner || stale_rc=$?
+        if [ "$stale_rc" = 2 ]; then
+            # A prerequisite of the previous generation is gone.  Keep the
+            # owned resources and the last-known-good generation; the next
+            # apply reports recovery-required instead of silently rebuilding.
+            evpn_write_state running degraded recovery-required "${EVPN_GENERATION:-}"
+            evpn_failure_record "recovery required: last-known-good prerequisites are missing; owned resources preserved"
+            return 0
+        fi
+        [ "$stale_rc" = 0 ] || evpn_quiesce_inner || true
     else
         EVPN_RESTORE_MODE=1
         EVPN_RESTORE_DEADLINE=$(( $(date +%s) + EVPN_RESTORE_WINDOW ))
@@ -993,20 +1100,29 @@ evpn_handle_stale_auth() {
 
 evpn_apply_full() {
     EVPN_MUTATION_STARTED=1
+    evpn_step stop-services
     evpn_stop_services || return 1
+    evpn_step remove-owned
     evpn_remove_owned_all || return 1
     evpn_remove_frr_state
     evpn_inventory_reset
+    evpn_step create-namespace
     evpn_namespace_create || return 1
+    evpn_step create-macvlan
     evpn_macvlan_create || return 1
     local vni
     for vni in "${VNIS[@]}"; do
+        evpn_step "create-vni-$vni"
         evpn_vni_create "$vni" || return 1
     done
+    evpn_step install-frr
     evpn_frr_install || return 1
     evpn_publish_generation
+    evpn_step start-service
     evpn_unit_start || return 1
+    evpn_step wait-ready
     evpn_wait_ready "$EVPN_GENERATION" "$EVPN_SERVICE_HEALTH_DEADLINE" || return 1
+    evpn_step verify-owned
     evpn_verify_owned_all || return 1
     return 0
 }
@@ -1015,7 +1131,9 @@ evpn_apply_incremental() {
     local old=$1 vni hostveth old_value new_value
     local -A old_vni_set=() new_vni_set=()
     EVPN_MUTATION_STARTED=1
+    evpn_step ensure-namespace
     evpn_namespace_ensure || return 1
+    evpn_step ensure-macvlan
     evpn_macvlan_ensure || return 1
     while IFS= read -r vni; do
         [ -n "$vni" ] && old_vni_set["$vni"]=1
@@ -1026,6 +1144,7 @@ evpn_apply_incremental() {
     done
 
     for vni in "${VNIS[@]}"; do
+        evpn_step "reconcile-vni-$vni"
         if [ -z "${old_vni_set[$vni]:-}" ]; then
             evpn_vni_create "$vni" || return 1
         else
@@ -1039,6 +1158,7 @@ evpn_apply_incremental() {
         fi
     done
 
+    evpn_step install-frr
     evpn_frr_install || return 1
     evpn_publish_generation
     if evpn_unit_active; then
@@ -1050,13 +1170,16 @@ evpn_apply_incremental() {
     else
         evpn_unit_start || return 1
     fi
+    evpn_step wait-ready
     evpn_wait_ready "$EVPN_GENERATION" "$EVPN_SERVICE_HEALTH_DEADLINE" || return 1
 
     for vni in "${!old_vni_set[@]}"; do
         if [ -z "${new_vni_set[$vni]:-}" ]; then
+            evpn_step "remove-vni-$vni"
             evpn_vni_remove "$vni" || return 1
         fi
     done
+    evpn_step verify-owned
     evpn_verify_owned_all || return 1
     return 0
 }
@@ -1067,6 +1190,14 @@ evpn_apply_plan() {
         old="$EVPN_LASTGOOD_DIR/desired"
     fi
     evpn_plan_diff "$old"
+    if evpn_namespace_lost; then
+        # The owned namespace vanished.  An incremental repair cannot work:
+        # the host-side veth peers lived in the destroyed namespace, and the
+        # inventory still describes that dead generation.  Rebuild the owned
+        # topology from the requested configuration generation instead.
+        evpn_failure_record "owned namespace $EVPN_NS is missing; rebuilding the owned topology"
+        EVPN_FULL_REBUILD=1
+    fi
     if [ "$EVPN_FULL_REBUILD" = 1 ]; then
         evpn_apply_full
     else
@@ -1085,6 +1216,13 @@ evpn_do_apply() {
     evpn_gate_require
     evpn_lock_acquire
     evpn_handle_stale_auth
+    # The interrupted-operation recovery loads the last-known-good generation
+    # into the parsed globals (and rewrites the desired file).  Re-read the
+    # configuration this apply was asked to apply, so the requested generation
+    # and desired state are authoritative again; otherwise the apply would
+    # short-circuit on the restored generation and silently ignore the
+    # administrator's change.
+    evpn_config_load "$instance" || return 1
 
     if evpn_state_present && [ "$(evpn_state_phase)" = committed ] &&
         [ "$(evpn_state_generation)" = "$EVPN_GENERATION" ]; then
@@ -1107,7 +1245,7 @@ evpn_do_apply() {
     evpn_auth_begin apply "$EVPN_GENERATION"
     evpn_write_state running prepared apply "$EVPN_GENERATION"
     evpn_publish_generation
-    evpn_apply_plan || evpn_die "EVPN reconciliation failed"
+    evpn_apply_plan || evpn_die "EVPN reconciliation failed at step: $EVPN_STEP"
     if ! evpn_canary_verify "$EVPN_INSTANCE_DIR/canary.before" "$EVPN_INSTANCE_DIR/canary.after"; then
         evpn_warn "default-namespace canary changed during apply; review before saving"
         evpn_update_state_field canary changed
@@ -1218,7 +1356,14 @@ evpn_action_restore() {
         evpn_lock_release
         evpn_die "no last-known-good generation is available"
     fi
-    if ! evpn_restore_inner; then
+    local restore_rc=0
+    evpn_restore_inner || restore_rc=$?
+    if [ "$restore_rc" = 2 ]; then
+        evpn_auth_end revoked
+        evpn_lock_release
+        evpn_die "restore from $reason requires recovery: a last-known-good prerequisite is missing"
+    fi
+    if [ "$restore_rc" != 0 ]; then
         evpn_quiesce_inner || true
         evpn_write_state running failed failed "$(evpn_state_generation)"
         evpn_auth_end revoked

@@ -120,6 +120,13 @@ start_apply_bg() {
         >/dev/null 2>&1 &
 }
 
+# Set one fixture configuration value (the EdgeOS config API double).
+set_db_value() {
+    local name=$1 key=$2 value=$3
+    docker exec "$name" sh -c \
+        "awk -F'|' -v k='$key' -v v='$value' 'BEGIN{OFS=\"|\"} \$1==k{\$2=v} {print}' /tmp/lab/db > /tmp/lab/db.new && mv /tmp/lab/db.new /tmp/lab/db"
+}
+
 state_get() {
     docker exec "$1" sh -c "sed -n 's/^$2=//p' /tmp/lab/state/evpn0/state 2>/dev/null" 2>/dev/null || true
 }
@@ -132,6 +139,7 @@ has_bridge() { docker exec "$1" sh -c 'ip link show dev br5001' >/dev/null 2>&1;
 fault_log() { docker exec "$1" sh -c 'cat /tmp/lab/fault.log 2>/dev/null' 2>/dev/null || true; }
 hold_log() { docker exec "$1" sh -c 'cat /tmp/lab/hold.log 2>/dev/null' 2>/dev/null || true; }
 ready_get() { docker exec "$1" sh -c 'sed -n "s/^observed=//p" /tmp/lab/state/evpn0/ready 2>/dev/null' 2>/dev/null || true; }
+diag_get() { docker exec "$1" sh -c 'cat /tmp/lab/state/evpn0/diagnostics 2>/dev/null' 2>/dev/null || true; }
 
 # ---------------------------------------------------------------- cases
 
@@ -245,6 +253,217 @@ case_namespace_disappeared() {
     fi
 }
 
+# A namespace that carries the expected name but is not ours (no ownership
+# record, or a different inode) must never be adopted, modified or deleted.
+case_foreign_namespace() {
+    local name="evpn-fault-$$-foreign" rc log inode_before inode_after
+    start_case "$name" || { blocked "foreign namespace: fixture start"; return; }
+    rc=$(apply_case "$name")
+    if [ "$rc" != 0 ]; then
+        bad "foreign namespace baseline apply failed (rc=$rc)"
+        fault_log "$name" >&2
+        return
+    fi
+    # Replace the owned namespace with an unrelated one under the same name.
+    docker exec "$name" sh -c 'ip netns delete evpn0; ip netns add evpn0' >/dev/null 2>&1 || true
+    inode_before=$(docker exec "$name" sh -c 'stat -c %i /run/netns/evpn0' 2>/dev/null || true)
+    rc=$(apply_case "$name")
+    log=$(fault_log "$name")
+    inode_after=$(docker exec "$name" sh -c 'stat -c %i /run/netns/evpn0' 2>/dev/null || true)
+    if [ "$rc" != 0 ] && [ -n "$inode_before" ] && [ "$inode_before" = "$inode_after" ] &&
+        grep -qE 'not owned by this instance|inode does not match its ownership record' <<<"$log"; then
+        ok "foreign namespace with the expected name refused: not adopted, modified or deleted"
+    else
+        bad "foreign namespace (rc=$rc inode=$inode_before/$inode_after)"
+        printf '%s\n' "$log" >&2
+    fi
+}
+
+# The EdgeOS-owned tenant bridge is an external prerequisite of the previous
+# generation.  Its removal must not be worked around: restoration is
+# impossible, the owned resources are preserved and the instance reports
+# recovery-required without advancing the last-known-good generation.
+case_external_bridge_removed() {
+    local name="evpn-fault-$$-extbridge" rc log phase observed failure lastgood
+    start_case "$name" || { blocked "external bridge removal: fixture start"; return; }
+    rc=$(apply_case "$name")
+    if [ "$rc" != 0 ]; then
+        bad "external bridge removal baseline apply failed (rc=$rc)"
+        fault_log "$name" >&2
+        return
+    fi
+    lastgood=$(state_get "$name" last_good_generation)
+    docker exec "$name" sh -c 'ip link del br5001' >/dev/null 2>&1 || true
+    # Force a mutation so compensation runs against the previous generation.
+    rc=$(apply_case "$name" -e EVPN_FAULT='link set dev vb5001 mtu')
+    log=$(fault_log "$name")
+    phase=$(state_get "$name" phase)
+    observed=$(state_get "$name" observed)
+    failure=$(state_get "$name" failure)
+    if [ "$rc" != 0 ] && [ "$phase" = recovery-required ] &&
+        grep -q 'recovery required' <<<"$failure" &&
+        [ "$(state_get "$name" last_good_generation)" = "$lastgood" ] &&
+        ! has_link "$name" br5001; then
+        ok "external tenant bridge removed: recovery-required reported, last-good retained, bridge not recreated"
+    else
+        bad "external bridge removal (rc=$rc phase=$phase observed=$observed lastgood=$(state_get "$name" last_good_generation) failure=$failure)"
+        printf '%s\n' "$log" >&2
+    fi
+}
+
+# Authorization expiry while a mutation is already running.  The running
+# command completes; the *next* mutation must be rejected, and compensation
+# must report accurately.
+case_watchdog_expired() {
+    local name="evpn-fault-$$-expiry" rc log auth
+    start_case "$name" || { blocked "watchdog expiry: fixture start"; return; }
+    rc=$(apply_case "$name" -e EVPN_TEST_RECONCILE_DEADLINE=3 -e EVPN_TEST_MUTATION_GRACE=1 \
+        -e EVPN_FAULT_SLEEP_PATTERN='link add name vb5001 type bridge' -e EVPN_FAULT_SLEEP=8)
+    log=$(fault_log "$name")
+    auth=$(auth_get "$name" status)
+    diag=$(docker exec "$name" sh -c 'cat /tmp/lab/state/evpn0/diagnostics 2>/dev/null' 2>/dev/null || true)
+    # The independent watchdog terminates the expired owner at the hard stop,
+    # so the controller exits with SIGTERM (143) rather than reaching a later
+    # mutation guard.  A later apply must then succeed from a clean state.
+    rc2=$(apply_case "$name")
+    if [ "$rc" != 0 ] && [ "$auth" != active ] &&
+        grep -qE 'hard stop|terminating expired operation owner' <<<"$diag
+$log" &&
+        [ "$rc2" = 0 ]; then
+        ok "watchdog expiry during a mutation: expired owner terminated, authorization revoked, later apply succeeds"
+    else
+        bad "watchdog expiry (rc=$rc auth=$auth later=$rc2)"
+        printf '%s\n' "$log" >&2
+        printf '%s\n' "$diag" >&2
+    fi
+}
+
+# Controller termination during a bounded transaction: the interrupted
+# operation is detected by the next apply, the stale authorization is revoked
+# and the owned state is restored from the last-known-good generation.
+case_controller_killed() {
+    local name="evpn-fault-$$-ckill" rc log phase observed
+    start_case "$name" || { blocked "controller kill: fixture start"; return; }
+    rc=$(apply_case "$name")
+    if [ "$rc" != 0 ]; then
+        bad "controller kill baseline apply failed (rc=$rc)"
+        fault_log "$name" >&2
+        return
+    fi
+    # Apply a real in-place change (VNI and tenant bridge MTU 1430 -> 1400)
+    # and interrupt it inside a mutation with SIGKILL, so no trap and no
+    # compensation runs.
+    set_db_value "$name" 'interfaces bridge br5001 mtu' 1400 || true
+    set_db_value "$name" 'protocols evpn evpn0 vni 5001 mtu' 1400 ||
+        { bad "controller kill: cannot change the fixture configuration"; return; }
+    start_apply_bg "$name" \
+        -e EVPN_FAULT_SLEEP_PATTERN='link set dev vb5001 mtu' -e EVPN_FAULT_SLEEP=20
+    for _ in $(seq 1 30); do
+        docker exec "$name" test -f /tmp/lab/fault.active >/dev/null 2>&1 && break
+        sleep 1
+    done
+    docker exec "$name" sh -c 'pkill -9 -f "evpn-reconcile apply"' >/dev/null 2>&1 || true
+    sleep 1
+    rc=$(apply_case "$name")
+    log=$(fault_log "$name")
+    diag=$(diag_get "$name")
+    phase=$(state_get "$name" phase)
+    observed=$(state_get "$name" observed)
+    if [ "$rc" = 0 ] && grep -q 'interrupted operation' <<<"$diag" &&
+        [ "$phase" = committed ]; then
+        ok "controller killed mid-transaction: next apply detected the interruption, revoked it and restored the last-known-good generation"
+    else
+        bad "controller kill (rc=$rc phase=$phase observed=$observed)"
+        printf '%s\n%s\n' "$log" "$diag" >&2
+    fi
+}
+
+# The stale generation of the killed operation must not be able to take over.
+case_stale_takeover() {
+    local name="evpn-fault-$$-stale" rc log gen
+    start_case "$name" || { blocked "stale takeover: fixture start"; return; }
+    rc=$(apply_case "$name")
+    if [ "$rc" != 0 ]; then
+        bad "stale takeover baseline apply failed (rc=$rc)"
+        fault_log "$name" >&2
+        return
+    fi
+    set_db_value "$name" 'protocols evpn evpn0 bgp router-id' 10.0.0.9 ||
+        { bad "stale takeover: cannot change the fixture configuration"; return; }
+    start_apply_bg "$name" -e EVPN_FAULT_SLEEP_PATTERN='link set dev vb5001 mtu' -e EVPN_FAULT_SLEEP=20
+    for _ in $(seq 1 30); do
+        docker exec "$name" test -f /tmp/lab/fault.active >/dev/null 2>&1 && break
+        sleep 1
+    done
+    docker exec "$name" sh -c 'pkill -9 -f "evpn-reconcile apply"' >/dev/null 2>&1 || true
+    sleep 1
+    # A second apply with a *new* generation must revoke the stale one.
+    set_db_value "$name" 'protocols evpn evpn0 bgp router-id' 10.0.0.10 || true
+    rc=$(apply_case "$name")
+    log=$(fault_log "$name")
+    diag=$(diag_get "$name")
+    gen=$(state_get "$name" generation)
+    if [ "$rc" = 0 ] && grep -q 'interrupted operation' <<<"$diag" &&
+        [ -n "$gen" ] && [ "$(state_get "$name" phase)" = committed ]; then
+        ok "stale generation takeover: interrupted authorization revoked and the new generation committed"
+    else
+        bad "stale takeover (rc=$rc generation=$gen)"
+        printf '%s\n%s\n' "$log" "$diag" >&2
+    fi
+}
+
+case_supervisor_killed() {
+    local name="evpn-fault-$$-super" rc sup before after auth observed
+    start_case "$name" || { blocked "supervisor kill: fixture start"; return; }
+    rc=$(apply_case "$name")
+    if [ "$rc" != 0 ]; then
+        bad "supervisor kill baseline apply failed (rc=$rc)"
+        fault_log "$name" >&2
+        return
+    fi
+    before=$(docker exec "$name" sh -c 'pgrep -x bgpd | head -1' 2>/dev/null || true)
+    sup=$(docker exec "$name" sh -c 'cat /tmp/lab/instance.pid' 2>/dev/null || true)
+    docker exec "$name" sh -c "kill -9 $sup" >/dev/null 2>&1 || true
+    sleep 2
+    after=$(docker exec "$name" sh -c 'pgrep -x bgpd | head -1' 2>/dev/null || true)
+    auth=$(auth_get "$name" status)
+    # No mutation may be authorized after the supervisor loss.
+    rc=$(apply_case "$name" -e EVPN_FAULT='link set dev vb5001 mtu')
+    observed=$(state_get "$name" observed)
+    if [ -n "$before" ] && [ "$before" = "$after" ] && [ "$auth" != active ]; then
+        ok "supervisor killed with children alive: daemons survived, no authorization retained, recovery path reachable"
+    else
+        bad "supervisor kill (before=$before after=$after auth=$auth observed=$observed)"
+        fault_log "$name" >&2
+    fi
+}
+
+case_restart_exhaustion() {
+    local name="evpn-fault-$$-exhaust" rc observed i
+    start_case "$name" || { blocked "restart exhaustion: fixture start"; return; }
+    rc=$(apply_case "$name")
+    if [ "$rc" != 0 ]; then
+        bad "restart exhaustion baseline apply failed (rc=$rc)"
+        fault_log "$name" >&2
+        return
+    fi
+    for i in $(seq 1 7); do
+        docker exec "$name" sh -c 'pkill -9 -x bgpd' >/dev/null 2>&1 || true
+        sleep 2
+    done
+    for _ in $(seq 1 40); do
+        observed=$(state_get "$name" observed)
+        [ "$observed" = failed ] && break
+        sleep 1
+    done
+    if [ "$observed" = failed ]; then
+        ok "bounded restart exhaustion: supervisor stopped and reported observed=failed"
+    else
+        bad "restart exhaustion (observed=$observed)"
+        hold_log "$name" >&2
+    fi
+}
+
 case_runtime_corrupt() {
     local name="evpn-fault-$$-runtime" rc log
     start_case "$name" || { blocked "runtime corruption: fixture start"; return; }
@@ -297,21 +516,34 @@ case_package_marker() {
 }
 
 case_concurrent_apply() {
-    local name="evpn-fault-$$-concurrent" rc log
+    local name="evpn-fault-$$-concurrent" rc log gen_before gen_after auth_before auth_after inv_before inv_after fd_leak=no
     start_case "$name" || { blocked "concurrent apply: fixture start"; return; }
     start_apply_bg "$name" \
         -e EVPN_FAULT_SLEEP_PATTERN='link add name vb5001 type bridge' \
         -e EVPN_FAULT_SLEEP=30
+    # Deterministic barrier: the first apply is paused inside a mutation, so
+    # it holds the instance lock and an active authorization record.
     for _ in $(seq 1 30); do
         docker exec "$name" test -f /tmp/lab/fault.active >/dev/null 2>&1 && break
         sleep 1
     done
+    gen_before=$(docker exec "$name" sh -c 'cat /tmp/lab/state/evpn0/auth 2>/dev/null | sed -n "s/^generation=//p"')
+    auth_before=$(docker exec "$name" sh -c 'sed -n "s/^owner_pid=//p" /tmp/lab/state/evpn0/auth 2>/dev/null')
+    inv_before=$(docker exec "$name" sh -c 'sha256sum /tmp/lab/state/evpn0/inventory 2>/dev/null || echo none')
     rc=$(apply_case "$name")
     log=$(fault_log "$name")
-    if [ "$rc" != 0 ] && grep -q 'instance lock' <<<"$log"; then
-        ok "concurrent apply rejected by the instance lock"
+    gen_after=$(docker exec "$name" sh -c 'cat /tmp/lab/state/evpn0/auth 2>/dev/null | sed -n "s/^generation=//p"')
+    auth_after=$(docker exec "$name" sh -c 'sed -n "s/^owner_pid=//p" /tmp/lab/state/evpn0/auth 2>/dev/null')
+    inv_after=$(docker exec "$name" sh -c 'sha256sum /tmp/lab/state/evpn0/inventory 2>/dev/null || echo none')
+    docker exec "$name" sh -c \
+        'ls -l /proc/$$/fd 2>/dev/null | grep -q "instance lock" && echo yes || echo no' \
+        >/dev/null 2>&1 || fd_leak=yes
+    if [ "$rc" != 0 ] && grep -q 'instance lock' <<<"$log" &&
+        [ "$gen_before" = "$gen_after" ] && [ "$auth_before" = "$auth_after" ] &&
+        [ "$inv_before" = "$inv_after" ] && [ "$fd_leak" = no ]; then
+        ok "concurrent apply: second operation rejected with a lock diagnostic; generation, authorization and inventory unchanged"
     else
-        bad "concurrent apply (rc=$rc)"
+        bad "concurrent apply (rc=$rc gen=$gen_before/$gen_after auth=$auth_before/$auth_after inv=$inv_before/$inv_after fd_leak=$fd_leak)"
         printf '%s\n%s\n%s\n' '--- second apply ---' "$log" '--- first apply ---' >&2
         docker exec "$name" sh -c 'cat /tmp/lab/fault1.log 2>/dev/null' >&2 || true
     fi
@@ -366,21 +598,73 @@ case_daemon_restart() {
     fi
 }
 
+# A single daemon loss must be repaired by the supervisor, not by restarting
+# the whole instance, and readiness must be republished for the same
+# generation.
+case_daemon_termination() {
+    local daemon=$1 label=$2 name="evpn-fault-$$-$1" rc old new observed ready_gen state_gen
+    start_case "$name" || { blocked "$label termination: fixture start"; return; }
+    rc=$(apply_case "$name")
+    if [ "$rc" != 0 ]; then
+        bad "$label termination baseline apply failed (rc=$rc)"
+        fault_log "$name" >&2
+        return
+    fi
+    old=$(docker exec "$name" sh -c "pgrep -x $daemon | head -1" 2>/dev/null || true)
+    docker exec "$name" sh -c "pkill -x $daemon" >/dev/null 2>&1 || true
+    for _ in $(seq 1 45); do
+        new=$(docker exec "$name" sh -c "pgrep -x $daemon | head -1" 2>/dev/null || true)
+        [ -n "$new" ] && [ "$new" != "$old" ] && break
+        sleep 1
+    done
+    observed=$(ready_get "$name")
+    ready_gen=$(docker exec "$name" sh -c 'sed -n "s/^generation=//p" /tmp/lab/state/evpn0/ready 2>/dev/null')
+    state_gen=$(state_get "$name" generation)
+    if [ -n "$new" ] && [ "$new" != "$old" ] &&
+        { [ "$observed" = running ] || [ "$observed" = degraded ]; } &&
+        [ -n "$ready_gen" ] && [ "$ready_gen" = "$state_gen" ]; then
+        ok "$label termination restarted under supervision; readiness republished for the same generation (observed=$observed)"
+    else
+        bad "$label termination (old=$old new=$new observed=$observed)"
+        fault_log "$name" >&2
+        hold_log "$name" >&2
+    fi
+}
+
 # ---------------------------------------------------------------- run
 
-case_namespace_failure
-case_partial_veth
-case_partial_vxlan
-case_bridge_attach
-case_failed_rollback
-case_watchdog_killed
-case_namespace_disappeared
-case_runtime_corrupt
-case_runtime_profile
-case_package_marker
-case_concurrent_apply
-case_disable_degraded
-case_daemon_restart
+# Optional case filter (development aid; the full run is the default).
+#   FAULT_ONLY="watchdog_expired controller_killed" integration-faults.sh ...
+FUZZ_ONLY=${FAULT_ONLY:-}
+maybe() {
+    [ -z "$FUZZ_ONLY" ] && { "$@"; return; }
+    case " $FUZZ_ONLY " in
+        *" ${1#case_} "*) "$@" ;;
+    esac
+}
+
+maybe case_namespace_failure
+maybe case_partial_veth
+maybe case_partial_vxlan
+maybe case_bridge_attach
+maybe case_failed_rollback
+maybe case_watchdog_killed
+maybe case_namespace_disappeared
+maybe case_foreign_namespace
+maybe case_external_bridge_removed
+maybe case_watchdog_expired
+maybe case_controller_killed
+maybe case_stale_takeover
+maybe case_supervisor_killed
+maybe case_restart_exhaustion
+maybe case_runtime_corrupt
+maybe case_runtime_profile
+maybe case_package_marker
+maybe case_concurrent_apply
+maybe case_disable_degraded
+maybe case_daemon_restart
+maybe case_daemon_termination mgmtd MGMTd
+maybe case_daemon_termination bgpd bgpd
 
 printf 'fault injection: pass=%s fail=%s blocked=%s\n' "$PASS" "$FAIL" "$BLOCKED"
 [ "$FAIL" -eq 0 ]

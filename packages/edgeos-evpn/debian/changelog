@@ -1,3 +1,29 @@
+edgeos-evpn (0.5.2+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Bind the last-known-good generation to its own content: the snapshot now
+    preserves its trailing newline and the loader accepts an unterminated final
+    line, so a restore no longer drops the last VNI's tenant bridge.
+  * Verify a generation's external prerequisites (the EdgeOS-owned tenant
+    bridge and its live MTU) against the live system instead of the new
+    configuration; when one is gone, preserve the remaining owned resources
+    and report recovery-required rather than destroying them.
+  * Recover an owned namespace that disappeared: replace its ownership record
+    with the new identity, rebuild the owned topology, and refuse a foreign
+    namespace that carries the expected name.
+  * Never let a child process inherit the instance-lock descriptor, and reload
+    the requested configuration after interrupted-operation recovery so an
+    apply cannot silently short-circuit on the restored generation.
+  * Report the failing reconciliation step, the readiness timeout detail and
+    the lock-rejection diagnostic instead of a bare failure.
+  * Bound the instance-restart retry by the mutation authorization window.
+  * Add deterministic failure injection for watchdog expiry, controller
+    termination, stale-generation takeover, MGMTd/bgpd termination, bounded
+    restart exhaustion, supervisor loss and foreign-namespace refusal; extend
+    the two-VNI qualification with individual VNI removal, idempotent reapply
+    and VNI reintroduction.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Tue, 01 Dec 2026 00:30:00 +0000
+
 edgeos-evpn (0.5.1+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Correct the guard unit SyslogIdentifier key found by static unit

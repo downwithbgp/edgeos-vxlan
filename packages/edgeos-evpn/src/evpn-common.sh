@@ -118,10 +118,14 @@ evpn_reexec_root() {
 }
 
 evpn_run_priv() {
+    # Never let a child inherit the instance-lock descriptor.  A child that
+    # outlives the controller (a paced mutation, a helper that ignores
+    # SIGTERM) would otherwise keep holding the lock and block the recovery
+    # path that has to run after the controller is gone.
     if [ "$EVPN_TEST_MODE" = 1 ] || [ "$(id -u)" -eq 0 ]; then
-        "$@"
+        "$@" 9>&-
     else
-        sudo -n -- "$@"
+        sudo -n -- "$@" 9>&-
     fi
 }
 
@@ -515,7 +519,10 @@ evpn_lock_acquire() {
     evpn_secure_dir "$EVPN_INSTANCE_DIR" 0750 || evpn_die "cannot create state directory"
     exec 9>>"$EVPN_LOCK_FILE" || evpn_die "cannot open $EVPN_LOCK_FILE"
     if ! flock -w "$EVPN_LOCK_WAIT" -x 9; then
-        exec 9>&- 2>/dev/null || true
+        # Close the probe descriptor.  Do not redirect stderr here: the
+        # redirect would apply to the whole shell and silently discard the
+        # rejection diagnostic that follows.
+        exec 9>&-
         evpn_die "another EVPN operation holds the instance lock"
     fi
     EVPN_LOCK_HELD=1
@@ -523,7 +530,7 @@ evpn_lock_acquire() {
 
 evpn_lock_release() {
     if [ "$EVPN_LOCK_HELD" = 1 ]; then
-        exec 9>&- 2>/dev/null || true
+        exec 9>&-
         EVPN_LOCK_HELD=0
     fi
 }
@@ -648,6 +655,21 @@ evpn_watchdog_stop() {
         return 1
     fi
     return 0
+}
+
+# Remaining seconds in the mutation authorization window, minus a reserve.
+# Returns 1 when less than the reserve is left, so callers can stop a bounded
+# retry loop *before* the independent watchdog terminates the owner.
+evpn_mutation_window_remaining() {
+    local reserve=${1:-0} now hard_stop
+    [ "${EVPN_RESTORE_MODE:-0}" = 1 ] && return 0
+    [ -r "$EVPN_AUTH_FILE" ] || return 1
+    hard_stop=$(evpn_auth_get mutation_hard_stop 2>/dev/null || true)
+    case "$hard_stop" in
+        '' | *[!0-9]*) return 1 ;;
+    esac
+    now=$(date +%s)
+    [ $((hard_stop - now)) -gt "$reserve" ]
 }
 
 evpn_auth_begin() {
@@ -1144,10 +1166,21 @@ evpn_inventory_reset() {
 }
 
 evpn_inventory_add() {
-    local line=$1 current content
-    current=$(cat "$EVPN_INVENTORY_FILE" 2>/dev/null || true)
-    if [ -n "$current" ]; then
-        content=$(printf '%s\n%s' "$current" "$line")
+    local line=$1 kind name current filtered content
+    kind=${line%%|*}
+    name=${line#*|}
+    name=${name%%|*}
+    # One record per resource: re-recording a resource must replace its
+    # previous identity (a recreated namespace has a new inode), never append
+    # a second, ambiguous record for the same kind and name.
+    if [ -r "$EVPN_INVENTORY_FILE" ]; then
+        filtered=$(awk -F'|' -v k="$kind" -v n="$name" '!($1 == k && $2 == n)' \
+            "$EVPN_INVENTORY_FILE" 2>/dev/null || true)
+    else
+        filtered=
+    fi
+    if [ -n "$filtered" ]; then
+        content=$(printf '%s\n%s' "$filtered" "$line")
     else
         content=$line
     fi
@@ -1330,6 +1363,15 @@ evpn_wait_ready() {
         fi
         sleep 1
     done
+    # Report what the supervisor actually published, so a timeout is
+    # attributable instead of a bare "wait-ready" failure.
+    if [ -r "$EVPN_READY_FILE" ]; then
+        generation=$(evpn_kv_get "$EVPN_READY_FILE" generation 2>/dev/null || true)
+        observed=$(evpn_kv_get "$EVPN_READY_FILE" observed 2>/dev/null || true)
+        evpn_diag "readiness timeout: expected generation $want_generation; ready file has generation ${generation:-missing} observed ${observed:-missing}; unit $(evpn_unit_active && echo active || echo inactive)"
+    else
+        evpn_diag "readiness timeout: expected generation $want_generation; no readiness record was published; unit $(evpn_unit_active && echo active || echo inactive)"
+    fi
     return 1
 }
 
