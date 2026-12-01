@@ -1302,26 +1302,26 @@ evpn_link_address_ns() {
 
 evpn_addr_present_ns() {
     local ns=$1 dev=$2 addr=$3
-    evpn_ip_json -n "$ns" addr show dev "$dev" 2>/dev/null |
+    evpn_ip -n "$ns" addr show dev "$dev" 2>/dev/null |
         "$EVPN_ADDR" json-addr-present "$addr" >/dev/null 2>&1
 }
 
 evpn_addr_list_ns() {
     local ns=$1 dev=$2
-    evpn_ip_json -n "$ns" addr show dev "$dev" 2>/dev/null |
+    evpn_ip -n "$ns" -6 addr show dev "$dev" 2>/dev/null |
         "$EVPN_ADDR" json-addr-list 2>/dev/null || true
 }
 
 evpn_addr_present_default() {
     local addr=$1
-    evpn_ip_json -6 addr show 2>/dev/null |
+    evpn_ip -6 addr show 2>/dev/null |
         "$EVPN_ADDR" json-addr-any "$addr" >/dev/null 2>&1
 }
 
 evpn_route_dev_ns() {
     local ns=$1 addr=$2
-    evpn_ip_json -n "$ns" -6 route get "$addr" 2>/dev/null |
-        "$EVPN_ADDR" json-route-dev 2>/dev/null || true
+    evpn_ip -n "$ns" -6 route get "$addr" 2>/dev/null |
+        "$EVPN_ADDR" json-route-dev "$addr" 2>/dev/null || true
 }
 
 # --------------------------------------------------------------- systemd

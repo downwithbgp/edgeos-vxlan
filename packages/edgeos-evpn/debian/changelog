@@ -1,3 +1,16 @@
+edgeos-evpn (0.5.4+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Correct the dependency to the qualified vendor iproute package
+    (1:0.1.18+t5862411.er.3.0.1.7989d4f0); iproute2 is not installed and has no
+    candidate on EdgeOS 3.0.1.
+  * Use the vendor iproute text output for IPv6 address and route reads.  The
+    vendor iproute2-ss171113 JSON output is incomplete for `ip -j addr show`
+    (per-link objects without ifindex/ifname and empty addr_info) and `ip -j
+    route get` (plain text).  Link JSON remains supported and is still used for
+    link identity; address and route reads use the supported text form.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Tue, 01 Dec 2026 05:30:00 +0000
+
 edgeos-evpn (0.5.3+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Record observed=degraded and phase=recovery-required when a restore finds

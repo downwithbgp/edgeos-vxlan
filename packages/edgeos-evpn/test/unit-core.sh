@@ -28,6 +28,12 @@ expect_ok "accepts safe interface name" "$SRC/evpn-addr" validate-ifname eth1.10
 expect_fail "rejects long interface name" "$SRC/evpn-addr" validate-ifname 1234567890123456
 expect_ok "parses iproute2 link JSON" bash -c \
     "printf '%s' '[{\"ifindex\":7,\"ifname\":\"x\",\"mtu\":1430,\"linkinfo\":{\"info_kind\":\"vxlan\"}}]' | '$SRC/evpn-addr' json-link-kind | grep -qx vxlan"
+expect_ok "parses iproute2 address text" bash -c \
+    "printf '%s\n' '    inet6 2001:db8::2/64 scope global' | '$SRC/evpn-addr' json-addr-list | grep -qx '2001:db8::2/64'"
+expect_ok "matches a text iproute2 address" bash -c \
+    "printf '%s\n' '    inet6 2001:db8::2/64 scope global' | '$SRC/evpn-addr' json-addr-present 2001:db8::2/64"
+expect_ok "parses iproute2 route text" bash -c \
+    "printf '%s\n' '2001:db8::1 from :: dev vxlan100 proto kernel src 2001:db8::2' | '$SRC/evpn-addr' json-route-dev 2001:db8::1 | grep -qx vxlan100"
 
 # ---------------------------------------------------------- config fixture
 setup_case() {
@@ -83,7 +89,7 @@ expect_case_fails() {
 }
 
 setup_case vtep_owned
-sed -i 's/"local":"2001:db8:10::a","prefixlen":64/"local":"2001:db8:10::1","prefixlen":64/' "$CASE/ip"
+sed -i 's#2001:db8:10::a/64#2001:db8:10::1/64#' "$CASE/ip"
 if run_config >/dev/null 2>&1; then bad "rejects a VTEP address owned in the default namespace"; else ok; fi
 
 setup_case linklocal
