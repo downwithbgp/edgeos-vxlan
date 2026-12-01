@@ -313,6 +313,12 @@ case_external_bridge_removed() {
         return
     fi
     lastgood=$(state_get "$name" last_good_generation)
+    # The guard is an independent recovery actor: it may start its own bounded
+    # restore as soon as the bridge disappears, which holds the instance lock
+    # and races the apply.  This case is about the reconciler's compensation,
+    # so stop the guard first and leave the guard path to its own cases.
+    docker exec "$name" sh -c 'pkill -f "evpn-guard evpn0"' >/dev/null 2>&1 || true
+    sleep 1
     docker exec "$name" sh -c 'ip link del br5001' >/dev/null 2>&1 || true
     # Force a mutation so compensation runs against the previous generation.
     rc=$(apply_case "$name" -e EVPN_FAULT='link set dev vb5001 mtu')
@@ -322,6 +328,7 @@ case_external_bridge_removed() {
     failure=$(state_get "$name" failure)
     if [ "$rc" != 0 ] && [ "$phase" = recovery-required ] &&
         grep -q 'recovery required' <<<"$failure" &&
+        grep -q 'last-good tenant bridge br5001 is not present' <<<"$log" &&
         [ "$(state_get "$name" last_good_generation)" = "$lastgood" ] &&
         ! has_link "$name" br5001; then
         ok "external tenant bridge removed: recovery-required reported, last-good retained, bridge not recreated"
