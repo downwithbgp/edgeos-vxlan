@@ -5,7 +5,8 @@ Date: 2026-12-01
 Repository baseline: origin/main 98e74d3c71a41e1bd00ca5f849d0160b8e237613
 Accepted IX-B head cdc6315deb0050de8de02b9683c82a74667f4e5e is an ancestor.
 Implementation branch: feat/native-edgeos-evpn
-Product package: edgeos-evpn 0.5.2+edgeos3.0.1.e50 (Architecture: all)
+Product package: edgeos-evpn 0.5.3+edgeos3.0.1.e50 (Architecture: all)
+Release source commit: 7caedb65f943fb2bc922fea574c538c068488746
 Runtime dependency: edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
                     SHA-256 a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de
 Static dependency: edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50); static source unchanged.
@@ -15,7 +16,7 @@ Dispositions
 PASS  Off-device suite: 598 checks (447 unchanged static + 151 EVPN).
 PASS  edgeos-evpn package build and metadata; Architecture all; exact dependencies.
 PASS  Two independent clean package builds, byte-identical:
-      b331a8553cff8a8efee53181d88370e20f37d638f3f3823dadde4173a22e3450
+      30d18a005d3a1bfbafc97976ac9e4b582b44ed59bf853d585acdae57c76042ec
 PASS  Two-site native-reference EVPN: BGP EVPN Established, type 2 remote MACs,
       extern_learn FDB, tenant A->B IPv6 forwarding 0% loss, second-apply lock
       acquisition and IPv6-unicast-negativity (19/19 checks).
@@ -33,8 +34,10 @@ PASS  Runtime-hold lifetime: global and per-instance locks held, duplicate
       SIGKILL child survival with locks retained, and explicit stop cleanup
       (16 checks). See runtime-hold-lifetime.txt.
 PASS  Reconciliation corrections: the last-known-good generation is bound to
-      its own content and prerequisites, an owned namespace that disappeared is
-      rebuilt, and a foreign namespace with the expected name is refused.
+      its own content and prerequisites, a restore with a missing external
+      prerequisite preserves owned resources and records recovery-required, an
+      owned namespace that disappeared is rebuilt, and a foreign namespace with
+      the expected name is refused.
 PASS  Individual VNI removal: VNI 5002 removed on both sites with local devices
       and advertisements withdrawn, VNI 5001 retained and forwarding, idempotent
       reapply and successful reintroduction (42/42, three independent fresh

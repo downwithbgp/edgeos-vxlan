@@ -1,16 +1,13 @@
-Phase IX-C evidence checksums (files in this directory, excluding this file)
-============================================================================
-
 054c8c50bc92986660d3afc1360f2e5af20c88fe10c6a4fadf0e0515fde0198c  bridge-qualification-schema.txt
 0331653f6d83a3d17e8c749cd65734460be737c3706d2cc7374852d674b5342c  failure-injection-and-coexistence.txt
 28c7ce2f783c0b1e872d5698d403448d44cd18246550c4f5d704963e25882f61  fault-injection-matrix.txt
-ca5f8114403ddb71bd05dcad479d86a7d263a36fad119b7cd9091a50ecd0f5c9  four-package-candidate.txt
+5360ba0c71ee77cc749c1f8382d8a3ad61e5d6104c71796c5deaaab20439ce98  four-package-candidate.txt
 03caccfc8a90efd4e0fc87a61d53e09968f44b3d1a901c30bb23a238996782c5  ipv6-unicast-af.txt
 de495d6763b3ef51c932bb0075387adca97c82a75ca5227c5a79957ed4f5f58e  multi-vni-isolation.txt
-0177ac022baeb89758b74687aa6919b0186f9ac7225915890f870c6753f2115c  package-and-reproducibility.txt
-ad7beebe668188a675b7c15f7535adb493d0db2b0abb44b554fcb008cdc4f581  qualification-summary.txt
-7bc557b6ee0bc56be9524cb4e7ab26c75c6e566ff5f3772021e495b2024fa1fd  resource-accounting.txt
+7e9590155bbdfe117f9d416cf5afd6bd218dc7bc5b053a6b3a3b4396c7e71031  package-and-reproducibility.txt
+cf0592922c199cf362f74d10fbd374144926645133948d96b1ffee6e30d6c3cc  qualification-summary.txt
+8207f63b17f32bbf202b43705b01c357dd34e3e10b807226a33ec54524b09126  resource-accounting.txt
 142d314741e515d336bdce3796bedabc68909a199dd67ec1c568d8eee53cf656  runtime-hold-lifetime.txt
-c8f7c94b28f29685939371502def1091d01656913d5cbdd9f3239a3d09bdcab4  service-lifecycle.txt
+6a463d187aadbf5a4a9a5ba18549dade04aef2e776f1ff820424ad34bb278fc0  service-lifecycle.txt
 56cb0702bf3e7871889028602a7ae1d9e573e70783a9895dfd7ab1be7505e574  three-site-rr-integration.txt
 ff1333bd916d423004cfca89de20b0970d77cbd02a53dcad7e3a8ae4a64e0f22  two-site-integration.txt

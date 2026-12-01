@@ -654,7 +654,7 @@ Proposed initial versioning (final assignment at IX-E):
 
 | Package | Proposed version | Note |
 |---|---|---|
-| `edgeos-vxlan`, `edgeos-vxlan-kmod`, `edgeos-evpn` | `0.5.2+edgeos3.0.1.e50` | Coordinated product release; static payload unchanged. |
+| `edgeos-evpn` | `0.5.3+edgeos3.0.1.e50` | Product package; static dependencies remain `0.3.1+edgeos3.0.1.e50`. |
 | `edgeos-frr-runtime` | `10.7.1+edgeos3.0.1.e50-1` | Upstream FRR version + target suffix + Debian revision. |
 
 `edgeos-evpn` pins the exact product and runtime versions for the first release. A future ABI

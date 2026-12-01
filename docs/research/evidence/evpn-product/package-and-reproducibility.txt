@@ -2,16 +2,17 @@ Package and reproducibility evidence
 ====================================
 
 EdgeOS EVPN package
-  Path:      edgeos-evpn_0.5.2+edgeos3.0.1.e50_all.deb
-  SHA-256:   b331a8553cff8a8efee53181d88370e20f37d638f3f3823dadde4173a22e3450
-  Size:      51,254 bytes compressed
+  Path:      edgeos-evpn_0.5.3+edgeos3.0.1.e50_all.deb
+  SHA-256:   30d18a005d3a1bfbafc97976ac9e4b582b44ed59bf853d585acdae57c76042ec
+  Size:      51,570 bytes compressed
   Installed: 277 KiB
   Depends:   edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50),
              edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1),
              vyatta-cfg-system, perl, iproute2, procps, util-linux, systemd,
              coreutils
   Architecture: all
-  Source:    46c326eb16de7514fc7e7e1cb57c67f5f6b2823f
+  Source:    7caedb65f943fb2bc922fea574c538c068488746
+  SOURCE_DATE_EPOCH: 1796088000 (2026-12-01 01:20:00 UTC)
 
 Static dependency packages (unchanged; byte-identical to the retained set)
   edgeos-vxlan_0.3.1+edgeos3.0.1.e50_all.deb
@@ -34,15 +35,20 @@ Reproducibility procedure
   and staging mtimes to the changelog timestamp, sets SOURCE_DATE_EPOCH and
   builds with dpkg-buildpackage -us -uc -b.
   Build A and Build B were run from the same committed source tree
-  (46c326eb16de7514fc7e7e1cb57c67f5f6b2823f) in separate empty output
+  (7caedb65f943fb2bc922fea574c538c068488746) in separate empty output
   directories.
   Both .deb files are byte-identical:
-  b331a8553cff8a8efee53181d88370e20f37d638f3f3823dadde4173a22e3450
+  30d18a005d3a1bfbafc97976ac9e4b582b44ed59bf853d585acdae57c76042ec
+  The corresponding .buildinfo/.changes records are retained in the
+  IXD-CAND-20261201-02 candidate under build-a/ and build-b/. They differ only
+  in Build-Date (and therefore in the buildinfo hash inside .changes).
 
 Notes
   The buildinfo/changes host architecture is amd64; the binary package is
   Architecture: all. The package payload is architecture-independent.
-  The 0.5.1 package (1c5c4fd9...) is superseded by the reconciliation
-  corrections; it is retained only in IXD-CAND-20261130-03.
+  The 0.5.2 package (b331a855...) is superseded by the restore
+  recovery-required correction and the 0.5.3 version bump; it is retained only
+  in IXD-CAND-20261201-01.
+  The 0.5.1 package (1c5c4fd9...) is retained only in IXD-CAND-20261130-03.
   The pre-MAC-fix package (3d302c08...) and the 0.5.0 (520aca92...) and 0.4.0
   (a74ac3ff...) packages are superseded.

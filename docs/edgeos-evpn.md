@@ -5,7 +5,7 @@ physically qualified and not release-ready. The implementation record and eviden
 [`architecture/evpn-implementation.md`](architecture/evpn-implementation.md).
 **Supported platform:** Ubiquiti EdgeRouter X (`ER-e50`), EdgeOS 3.0.1 build 5862409, Linux
 `4.14.54-UBNT`, `mipsel`.
-**Package:** `edgeos-evpn 0.5.2+edgeos3.0.1.e50` (Architecture `all`), depending on the exact
+**Package:** `edgeos-evpn 0.5.3+edgeos3.0.1.e50` (Architecture `all`), depending on the exact
 qualified `edgeos-frr-runtime 10.7.1+edgeos3.0.1.e50-1` and the existing
 `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`.
 
@@ -194,20 +194,23 @@ preservation, reboot, physical resource thresholds and upgrade/downgrade remain 
 [`architecture/evpn-implementation.md`](architecture/evpn-implementation.md) and
 [`research/evidence/evpn-product/`](research/evidence/evpn-product/).
 
-**Blocking pre-integration item:** the two-VNI reference lab passes two-VNI
-isolation, VTEP withdrawal, fresh-VTEP recovery and FDB cleanup, but
-individual VNI removal currently fails on the apply/compensation path and can
-lose the surviving VNI. See
-[`multi-vni-isolation.txt`](research/evidence/evpn-product/multi-vni-isolation.txt).
+**Pre-integration blocker resolved:** the two-VNI reference lab now passes
+individual VNI-5002 removal with VNI 5001 retained and forwarding, idempotent
+reapply and reintroduction in three independent fresh environments. The
+last-known-good generation/prerequisite, namespace-recovery and lock defects
+are corrected; see
+[`multi-vni-isolation.txt`](research/evidence/evpn-product/multi-vni-isolation.txt)
+and
+[`fault-injection-matrix.txt`](research/evidence/evpn-product/fault-injection-matrix.txt).
 
 The units pass a static `systemd-analyze verify` on the fixed files; the
 remaining messages are the expected missing executable paths in an uninstalled
 source tree. Actual systemd-232 execution, EdgeOS boot reconstruction and the
 four-package target transaction remain IX-D gates.
 
-The final 0.5.2 regression: 598 checks PASS; two-site 19/19; three-site/RR
+The final 0.5.3 regression: 598 checks PASS; two-site 19/19; three-site/RR
 31/31; runtime-hold 16/16; fault matrix 23/23; multi-VNI 42/42 (three
 independent fresh environments, including individual VNI removal, idempotent
 reapply and reintroduction); namespace recovery 4/4 (three environments). The
-0.5.2 package is `b331a855…`; the final local candidate is
-`IXD-CAND-20261201-01`.
+0.5.3 package is `30d18a00…`; the final local candidate is
+`IXD-CAND-20261201-02`.

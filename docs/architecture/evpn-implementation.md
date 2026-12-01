@@ -5,7 +5,7 @@ This is not a physical/hardware qualification and not a release candidate.
 **Baseline:** `origin/main` `98e74d3c71a41e1bd00ca5f849d0160b8e237613`; accepted IX-B head
 `cdc6315deb0050de8de02b9683c82a74667f4e5e` is an ancestor.
 **Branch:** `feat/native-edgeos-evpn`.
-**Product package:** `edgeos-evpn` `0.5.2+edgeos3.0.1.e50`, Architecture `all`.
+**Product package:** `edgeos-evpn` `0.5.3+edgeos3.0.1.e50`, Architecture `all`.
 **Runtime:** `edgeos-frr-runtime` `10.7.1+edgeos3.0.1.e50-1`, artifact SHA-256
 `a88bc35189b5f34be7ce7028bcafa76e67297b0de0068b92fb2adafb8ab6d1de`.
 **Static dependency:** `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`; the static source and payload are
@@ -38,12 +38,12 @@ workflows are untouched. EVPN is an additive optional package.
 | Item | Value |
 |---|---|
 | Package | `edgeos-evpn` |
-| Version | `0.5.2+edgeos3.0.1.e50` |
+| Version | `0.5.3+edgeos3.0.1.e50` |
 | Architecture | `all` |
 | Depends | `edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)`, `edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1)`, `vyatta-cfg-system`, `perl`, `iproute2`, `procps`, `util-linux`, `systemd`, `coreutils` |
-| Compressed size | 51,254 bytes |
+| Compressed size | 51,570 bytes |
 | Installed size | 277 KiB |
-| SHA-256 | `b331a8553cff8a8efee53181d88370e20f37d638f3f3823dadde4173a22e3450` |
+| SHA-256 | `30d18a005d3a1bfbafc97976ac9e4b582b44ed59bf853d585acdae57c76042ec` |
 
 The EVPN package is a separate source subtree so the static canonical build, its metadata validator,
 SBOM/release policy and publication workflows are not changed by IX-C. The exact static pin is the
@@ -190,7 +190,7 @@ unqualified activation is visible.
 | Test | Result | Evidence |
 |---|---|---|
 | Off-device suite | **PASS** 598 checks (447 static + 151 EVPN) | `test/run.sh`, `packages/edgeos-evpn/test/run.sh` |
-| Package build/metadata/confinement | **PASS** | `unit-package.sh` 38 checks; package SHA `b331a855…` |
+| Package build/metadata/confinement | **PASS** | `unit-package.sh` 38 checks; package SHA `30d18a00…` |
 | Two clean builds | **PASS** byte-identical | `package-and-reproducibility.txt` |
 | Two-site native-reference EVPN | **PASS** 19/19 | `two-site-integration.txt` |
 | Three-site + external RR | **PASS** 31/31 | `three-site-rr-integration.txt` |
