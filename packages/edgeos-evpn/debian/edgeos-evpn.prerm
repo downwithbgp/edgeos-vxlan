@@ -4,7 +4,9 @@ set -e
 
 ROOT=${DPKG_ROOT:-}
 CONFIG_API="$ROOT/opt/vyatta/sbin/my_cli_shell_api"
+SAVED_CONFIG="$ROOT/config/config.boot"
 RECONCILER="$ROOT/opt/edgeos-evpn/libexec/evpn-reconcile"
+LIFECYCLE_LOCK="$ROOT/run/edgeos-frr/.lifecycle.lock"
 
 refuse()
 {
@@ -12,46 +14,194 @@ refuse()
     exit 1
 }
 
-stop_instances()
+# Print configured, absent or unknown:<diagnostic> for the committed
+# configuration.  existsActive is the vendor's session-independent read of
+# the active configuration; the session-bound `exists` verb must not be used
+# here because dpkg runs maintainer scripts outside an administrator's
+# configuration session.
+query_active_evpn()
 {
-    [ -x "$RECONCILER" ] || return 0
-    [ -x "$CONFIG_API" ] || return 0
-    list=$("$CONFIG_API" returnValues protocols evpn 2>/dev/null) || return 0
-    for inst in $list; do
-        case "$inst" in
-            evpn[0-9]*) "$RECONCILER" stop "$inst" || true ;;
-        esac
-    done
+    err=
+    rc=0
+    if [ ! -x "$CONFIG_API" ]; then
+        printf 'unknown:configuration API %s is missing or not executable\n' "$CONFIG_API"
+        return 0
+    fi
+    err=$("$CONFIG_API" existsActive protocols evpn 2>&1 >/dev/null) || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        printf 'configured\n'
+        return 0
+    fi
+    if [ -n "$err" ]; then
+        printf 'unknown:existsActive: %s\n' "$err"
+        return 0
+    fi
+    case "$rc" in
+        1) printf 'absent\n' ;;
+        *) printf 'unknown:existsActive returned %s without a diagnostic\n' "$rc" ;;
+    esac
 }
 
+# Print configured, absent or unknown:<diagnostic> for the saved startup
+# configuration.  This is deliberately a separate query: a configuration
+# that was deleted and committed but not saved would still be loaded at the
+# next boot and would leave an unusable startup configuration after removal.
+# cfExists reads the named configuration file through the vendor API; it is
+# not a text parse of the file.
+query_saved_evpn()
+{
+    err=
+    rc=0
+    if [ ! -x "$CONFIG_API" ]; then
+        printf 'unknown:configuration API %s is missing or not executable\n' "$CONFIG_API"
+        return 0
+    fi
+    if [ ! -r "$SAVED_CONFIG" ]; then
+        printf 'unknown:saved configuration %s is missing or unreadable\n' "$SAVED_CONFIG"
+        return 0
+    fi
+    err=$("$CONFIG_API" cfExists "$SAVED_CONFIG" protocols evpn 2>&1 >/dev/null) || rc=$?
+    if [ ! -r "$SAVED_CONFIG" ]; then
+        printf 'unknown:saved configuration %s disappeared during the query\n' "$SAVED_CONFIG"
+        return 0
+    fi
+    if [ "$rc" -eq 0 ]; then
+        printf 'configured\n'
+        return 0
+    fi
+    if [ -n "$err" ]; then
+        printf 'unknown:cfExists: %s\n' "$err"
+        return 0
+    fi
+    case "$rc" in
+        1) printf 'absent\n' ;;
+        *) printf 'unknown:cfExists returned %s without a diagnostic\n' "$rc" ;;
+    esac
+}
+
+# Return 0 when a runtime consumer holds the shared lifecycle lock, 1 when
+# the lock is free or absent, and 2 when the lock cannot be inspected.
+runtime_consumer_active()
+{
+    if [ ! -e "$LIFECYCLE_LOCK" ]; then
+        return 1
+    fi
+    if ! command -v flock >/dev/null 2>&1; then
+        printf 'flock is required to verify the FRR lifecycle lock\n' >&2
+        return 2
+    fi
+    if ! ( exec 8>>"$LIFECYCLE_LOCK" ) 2>/dev/null; then
+        printf 'cannot open %s to verify consumer state\n' "$LIFECYCLE_LOCK" >&2
+        return 2
+    fi
+    if ! ( exec 8>>"$LIFECYCLE_LOCK" && flock -n -x 8 ) 2>/dev/null; then
+        return 0
+    fi
+    return 1
+}
+
+# Print the live EVPN namespaces.  A failure to enumerate them is an error,
+# not an empty result: removal must not proceed when consumer state cannot be
+# established.
 live_namespaces()
 {
-    command -v ip >/dev/null 2>&1 || return 0
-    if ! list=$(ip netns list 2>/dev/null); then
-        refuse "cannot list network namespaces; refusing removal"
+    list=
+    if ! command -v ip >/dev/null 2>&1; then
+        printf 'ip is required to verify live EVPN namespaces\n' >&2
+        return 1
+    fi
+    if ! list=$(ip netns list 2>&1); then
+        printf 'cannot list network namespaces: %s\n' "$list" >&2
+        return 1
     fi
     printf '%s\n' "$list" | awk '{print $1}' | grep -E '^evpn[0-9]+$' || true
+    return 0
+}
+
+stop_instances()
+{
+    list=
+    err=
+    rc=0
+    if [ ! -x "$CONFIG_API" ]; then
+        printf 'edgeos-evpn: cannot enumerate configured instances: configuration API %s is missing\n' "$CONFIG_API" >&2
+        return 1
+    fi
+    # listActiveNodes is the session-independent enumeration of the active
+    # configuration's child nodes; returnValues is session-bound.
+    err=$("$CONFIG_API" listActiveNodes protocols evpn 2>&1 >/dev/null) || rc=$?
+    if [ "$rc" -ne 0 ] || [ -n "$err" ]; then
+        printf 'edgeos-evpn: cannot enumerate configured instances: %s\n' "${err:-listActiveNodes returned $rc}" >&2
+        return 1
+    fi
+    list=$("$CONFIG_API" listActiveNodes protocols evpn 2>/dev/null) || {
+        printf 'edgeos-evpn: cannot enumerate configured instances\n' >&2
+        return 1
+    }
+    if [ -z "$list" ]; then
+        return 0
+    fi
+    if [ ! -x "$RECONCILER" ]; then
+        printf 'edgeos-evpn: configured instances exist but %s is missing; refusing\n' "$RECONCILER" >&2
+        return 1
+    fi
+    # shellcheck disable=SC2086  # instance names are whitespace-separated
+    for inst in $list; do
+        case "$inst" in
+            evpn[0-9]*)
+                if ! "$RECONCILER" stop "$inst"; then
+                    printf 'edgeos-evpn: could not stop %s; refusing while a runtime consumer may remain\n' "$inst" >&2
+                    return 1
+                fi
+                ;;
+        esac
+    done
+    return 0
 }
 
 case "$1" in
     remove)
-        if [ -x "$CONFIG_API" ]; then
-            rc=0
-            err=$("$CONFIG_API" exists protocols evpn 2>&1 >/dev/null) || rc=$?
-            if [ "$rc" -eq 0 ]; then
+        state=$(query_active_evpn)
+        case "$state" in
+            configured)
                 refuse "protocols evpn is still configured; delete it and commit before removal"
-            fi
-            if [ -n "$err" ]; then
-                refuse "cannot verify protocols evpn: $err"
-            fi
+                ;;
+            absent)
+                ;;
+            *)
+                refuse "cannot verify the committed protocols evpn state: ${state#unknown:}"
+                ;;
+        esac
+
+        state=$(query_saved_evpn)
+        case "$state" in
+            configured)
+                refuse "saved configuration still contains protocols evpn; delete it, commit and save before removal"
+                ;;
+            absent)
+                ;;
+            *)
+                refuse "cannot verify the saved protocols evpn state: ${state#unknown:}"
+                ;;
+        esac
+
+        if ! live=$(live_namespaces); then
+            refuse "cannot verify live EVPN namespaces; refusing removal"
         fi
-        live=$(live_namespaces)
         if [ -n "$live" ]; then
             refuse "live EVPN namespace(s): $live; disable the instance and commit before removal"
         fi
+
+        rc=0
+        runtime_consumer_active || rc=$?
+        case "$rc" in
+            0) refuse "an active FRR consumer holds the lifecycle lock; stop it before removal" ;;
+            1) ;;
+            *) refuse "cannot verify the FRR lifecycle consumer state; refusing removal" ;;
+        esac
         ;;
     upgrade)
-        stop_instances
+        stop_instances || exit 1
         ;;
 esac
 exit 0

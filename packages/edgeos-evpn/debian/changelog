@@ -1,3 +1,21 @@
+edgeos-evpn (0.5.6+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Query the committed configuration through the vendor's session-independent
+    `existsActive` verb and the saved startup configuration through `cfExists`.
+    Ordinary `dpkg -r edgeos-evpn` no longer requires an administrator to
+    enter configure mode, and an API diagnostic is not treated as absence.
+  * Refuse removal while the saved configuration still contains
+    `protocols evpn`, a live EVPN namespace exists, or a runtime consumer holds
+    the FRR lifecycle lock.  Namespace and lock query failures are fail-closed
+    with actionable diagnostics.
+  * Enumerate configured instances for upgrade stop with `listActiveNodes`
+    instead of the session-bound `returnValues` verb.  A failed instance query
+    or stop blocks the upgrade rather than leaving a consumer unguarded.
+  * No configuration commit or save is performed by any maintainer script.
+    The static VXLAN, FRR runtime and vendor iproute dependencies are unchanged.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Tue, 01 Dec 2026 18:00:00 +0000
+
 edgeos-evpn (0.5.5+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Harden the vendor text fallback for IPv6 address and route reads:

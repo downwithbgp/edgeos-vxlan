@@ -74,8 +74,8 @@ perl -c src/vyatta-vxlan-addr
 git diff --check
 ```
 
-The off-device baseline is **574 checks** (11 build + 64 helper + 122 firewall + 93 templates +
-70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 127 EVPN). Keep it green. If you add or remove checks, update the count in the current docs, not in
+The off-device baseline is **632 checks** (11 build + 64 helper + 122 firewall + 93 templates +
+70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 185 EVPN). Keep it green. If you add or remove checks, update the count in the current docs, not in
 historical release records.
 
 Privileged namespace suites:
