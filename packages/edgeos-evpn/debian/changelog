@@ -1,3 +1,14 @@
+edgeos-evpn (0.5.3+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Record observed=degraded and phase=recovery-required when a restore finds
+    a last-known-good prerequisite missing, so the guard or a manual restore
+    does not leave the instance reporting an apply that is no longer running.
+    The namespace-disappearance fault case accepts the guard or the apply as
+    the repairing actor and asserts the converged state; a refused apply is
+    never accepted as a repair on its own.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Tue, 01 Dec 2026 01:20:00 +0000
+
 edgeos-evpn (0.5.2+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Bind the last-known-good generation to its own content: the snapshot now

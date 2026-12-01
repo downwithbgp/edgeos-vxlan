@@ -138,7 +138,7 @@ cat >/usr/local/bin/dpkg-query <<'EOF'
 for a in "$@"; do
     case "$a" in
         *edgeos-frr-runtime*) echo "install ok installed"; exit 0 ;;
-        *edgeos-evpn*) echo "0.5.2+edgeos3.0.1.e50"; exit 0 ;;
+        *edgeos-evpn*) echo "0.5.3+edgeos3.0.1.e50"; exit 0 ;;
     esac
 done
 exit 1
@@ -335,7 +335,7 @@ export EVPN_CLI_API="$LAB/api"
 export EVPN_SYSTEMCTL="$LAB/systemctl"
 export EVPN_STATE_ROOT="$LAB/state"
 export EVPN_RUNTIME_CURRENT=/usr/lib/edgeos-frr/current
-export EVPN_PACKAGE_VERSION_OVERRIDE=0.5.2+edgeos3.0.1.e50
+export EVPN_PACKAGE_VERSION_OVERRIDE=0.5.3+edgeos3.0.1.e50
 export EVPN_MTU_LIMIT=8024
 export EVPN_ADDR="$REPO/packages/edgeos-evpn/src/evpn-addr"
 export EVPN_LIBEXEC_DIR="$REPO/packages/edgeos-evpn/src"
