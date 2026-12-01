@@ -1359,6 +1359,14 @@ evpn_action_restore() {
     local restore_rc=0
     evpn_restore_inner || restore_rc=$?
     if [ "$restore_rc" = 2 ]; then
+        # The previous generation is intact but an EdgeOS-owned prerequisite
+        # it needs is gone.  Record recovery-required before exiting: a caller
+        # that only sees the nonzero status (the guard, a manual restore) must
+        # not be left with the pre-restore state, which claims an apply is in
+        # progress.
+        EVPN_FAILURE="recovery required: last-known-good prerequisites are missing; owned resources preserved"
+        evpn_write_state running degraded recovery-required "$(evpn_state_generation)"
+        evpn_failure_record "$EVPN_FAILURE"
         evpn_auth_end revoked
         evpn_lock_release
         evpn_die "restore from $reason requires recovery: a last-known-good prerequisite is missing"

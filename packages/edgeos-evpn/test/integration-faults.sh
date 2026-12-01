@@ -235,7 +235,7 @@ case_watchdog_killed() {
 }
 
 case_namespace_disappeared() {
-    local name="evpn-fault-$$-disappear" rc
+    local name="evpn-fault-$$-disappear" rc repaired_by=
     start_case "$name" || { blocked "namespace disappearance: fixture start"; return; }
     rc=$(apply_case "$name")
     if [ "$rc" != 0 ]; then
@@ -244,12 +244,32 @@ case_namespace_disappeared() {
         return
     fi
     docker exec "$name" sh -c 'ip netns delete evpn0' >/dev/null 2>&1 || true
+    # The independent guard also watches the owned resources and may begin its
+    # own bounded restore as soon as it notices the missing namespace; that
+    # restore holds the instance lock, so an apply arriving at the same moment
+    # is refused with a lock diagnostic.  Both actors converge on the same
+    # generation, so the case asserts the *end state* and records which one
+    # repaired it.  A refused apply is not accepted as a repair on its own.
     rc=$(apply_case "$name")
     if [ "$rc" = 0 ] && has_ns "$name" && has_bridge "$name"; then
-        ok "namespace disappearance detected and repaired by a second apply"
+        repaired_by=apply
+    else
+        for _ in $(seq 1 60); do
+            has_ns "$name" && has_bridge "$name" &&
+                [ "$(ready_get "$name")" != "" ] && break
+            sleep 1
+        done
+        if has_ns "$name" && has_bridge "$name" &&
+            grep -q 'guard attempting bounded restore' <<<"$(diag_get "$name")"; then
+            repaired_by=guard
+        fi
+    fi
+    if [ -n "$repaired_by" ]; then
+        ok "namespace disappearance repaired ($repaired_by); namespace present, tenant bridge preserved"
     else
         bad "namespace disappearance (rc=$rc ns=$(has_ns "$name" && echo yes || echo no))"
         fault_log "$name" >&2
+        diag_get "$name" >&2
     fi
 }
 
