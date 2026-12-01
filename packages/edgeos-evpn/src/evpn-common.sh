@@ -1303,13 +1303,13 @@ evpn_link_address_ns() {
 evpn_addr_present_ns() {
     local ns=$1 dev=$2 addr=$3
     evpn_ip -n "$ns" addr show dev "$dev" 2>/dev/null |
-        "$EVPN_ADDR" json-addr-present "$addr" >/dev/null 2>&1
+        "$EVPN_ADDR" json-addr-present "$addr" "$dev" >/dev/null 2>&1
 }
 
 evpn_addr_list_ns() {
     local ns=$1 dev=$2
     evpn_ip -n "$ns" -6 addr show dev "$dev" 2>/dev/null |
-        "$EVPN_ADDR" json-addr-list 2>/dev/null || true
+        "$EVPN_ADDR" json-addr-list "$dev" 2>/dev/null || true
 }
 
 evpn_addr_present_default() {

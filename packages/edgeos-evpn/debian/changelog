@@ -1,3 +1,15 @@
+edgeos-evpn (0.5.5+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Harden the vendor text fallback for IPv6 address and route reads:
+    interface-scoped parsing rejects an address attributed to another
+    interface, tentative/dadfailed addresses are not reported as present,
+    and route lookup verifies the requested destination and a valid output
+    device.  This is a corrective follow-up to the 0.5.4 vendor iproute
+    support; it does not change the dependency pins or the static VXLAN/FRR
+    package identities.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Tue, 01 Dec 2026 12:00:00 +0000
+
 edgeos-evpn (0.5.4+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Correct the dependency to the qualified vendor iproute package

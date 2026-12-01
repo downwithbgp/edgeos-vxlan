@@ -34,6 +34,24 @@ expect_ok "matches a text iproute2 address" bash -c \
     "printf '%s\n' '    inet6 2001:db8::2/64 scope global' | '$SRC/evpn-addr' json-addr-present 2001:db8::2/64"
 expect_ok "parses iproute2 route text" bash -c \
     "printf '%s\n' '2001:db8::1 from :: dev vxlan100 proto kernel src 2001:db8::2' | '$SRC/evpn-addr' json-route-dev 2001:db8::1 | grep -qx vxlan100"
+expect_ok "selects the requested interface's text address" bash -c \
+    "printf '%s\n' '2: eth1: <BROADCAST,UP>' '    inet6 2001:db8::1/64 scope global' '3: eth2: <BROADCAST,UP>' '    inet6 2001:db8::2/64 scope global' | '$SRC/evpn-addr' json-addr-list eth2 | grep -qx '2001:db8::2/64'"
+expect_fail "does not accept another interface's text address" bash -c \
+    "printf '%s\n' '2: eth1: <BROADCAST,UP>' '    inet6 2001:db8::1/64 scope global' '3: eth2: <BROADCAST,UP>' '    inet6 2001:db8::2/64 scope global' | '$SRC/evpn-addr' json-addr-present 2001:db8::2/64 eth1"
+expect_fail "rejects a tentative text address" bash -c \
+    "printf '%s\n' '2: eth1: <BROADCAST,UP>' '    inet6 2001:db8::1/64 scope global tentative' | '$SRC/evpn-addr' json-addr-present 2001:db8::1/64 eth1"
+expect_fail "rejects a dadfailed text address" bash -c \
+    "printf '%s\n' '2: eth1: <BROADCAST,UP>' '    inet6 2001:db8::1/64 scope global dadfailed' | '$SRC/evpn-addr' json-addr-present 2001:db8::1/64 eth1"
+expect_fail "rejects a tentative address in the any-address check" bash -c \
+    "printf '%s\n' '2: eth1: <BROADCAST,UP>' '    inet6 2001:db8::1/64 scope global tentative' | '$SRC/evpn-addr' json-addr-any 2001:db8::1/64"
+expect_fail "rejects a route for a different destination" bash -c \
+    "printf '%s\n' '2001:db8::9 from :: dev vxlan100 proto kernel src 2001:db8::2' | '$SRC/evpn-addr' json-route-dev 2001:db8::1"
+expect_fail "rejects unreachable route text" bash -c \
+    "printf '%s\n' 'unreachable 2001:db8::1 dev vxlan100' | '$SRC/evpn-addr' json-route-dev 2001:db8::1"
+expect_fail "rejects route text without an output device" bash -c \
+    "printf '%s\n' '2001:db8::1 from :: proto kernel src 2001:db8::2' | '$SRC/evpn-addr' json-route-dev 2001:db8::1"
+expect_ok "parses a route gateway" bash -c \
+    "printf '%s\n' '2001:db8::1 from :: via fe80::1 dev vxlan100 proto static' | '$SRC/evpn-addr' json-route-gateway | grep -qx 'fe80::1'"
 
 # ---------------------------------------------------------- config fixture
 setup_case() {

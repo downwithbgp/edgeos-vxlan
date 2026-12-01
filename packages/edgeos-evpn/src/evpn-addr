@@ -153,14 +153,26 @@ sub read_raw {
     return $raw;
 }
 
-sub text_addrs {
-    my ($raw) = @_;
+# Parse the supported text form.  When an interface is supplied, only lines
+# inside that interface's section are accepted; this is a fail-closed guard
+# against a vendor `ip` that ignores the `dev` filter.  Tentative and
+# dadfailed addresses are not usable and are not reported as present.
+sub text_addr_entries {
+    my ($raw, $want_dev) = @_;
     my @out;
+    my $current = '';
     for my $line (split /\n/, $raw) {
-        next unless $line =~ /\binet6\s+([0-9a-fA-F:]+)\/(\d{1,3})\b/;
-        my ($addr, $len) = ($1, $2);
-        my ($packed, $canon) = eval { canon6($addr) };
-        next if $@;
+        if ($line =~ /^\s*\d+:\s+([^:@\s]+)(?:@[^:\s]+)?:/) {
+            $current = $1;
+            next;
+        }
+        next if defined($want_dev) && $want_dev ne '' && $current ne $want_dev;
+        next unless $line =~ /\binet6\s+([0-9a-fA-F:]+)(?:%[^\/\s]+)?\/(\d{1,3})\b(.*)$/;
+        my ($addr, $len, $rest) = ($1, $2, $3);
+        next if $rest =~ /\b(?:tentative|dadfailed)\b/;
+        my $packed = eval { inet_pton(AF_INET6, $addr) };
+        next if $@ || !defined $packed;
+        my $canon = inet_ntop(AF_INET6, $packed);
         next if $len < 1 || $len > 128;
         push @out, "$canon/$len";
     }
@@ -273,12 +285,19 @@ if ($cmd eq 'json-link-kind' || $cmd eq 'json-link-master' || $cmd eq 'json-link
 
 if ($cmd eq 'json-addr-present' || $cmd eq 'json-addr-list' || $cmd eq 'json-addr-any') {
     my $raw = read_raw();
+    my $want_dev = '';
     if ($cmd eq 'json-addr-list') {
-        print "$_\n" for text_addrs($raw);
+        $want_dev = $ARGV[0] // '';
+    } elsif ($cmd eq 'json-addr-present') {
+        $want_dev = $ARGV[1] // '';
+    }
+    my @found = text_addr_entries($raw, $want_dev);
+    if ($cmd eq 'json-addr-list') {
+        print "$_\n" for @found;
         exit 0;
     }
     my ($want_packed, $want_text, $want_len) = parse_prefixed($ARGV[0] // '');
-    for my $item (text_addrs($raw)) {
+    for my $item (@found) {
         my ($addr, $len) = split m{/}, $item;
         my ($packed, $canon) = canon6($addr);
         exit 0 if $canon eq $want_text && $len == $want_len;
@@ -287,10 +306,17 @@ if ($cmd eq 'json-addr-present' || $cmd eq 'json-addr-list' || $cmd eq 'json-add
 }
 
 if ($cmd eq 'json-route-dev') {
-    canon6($ARGV[0] // '');
+    my (undef, $want_text) = canon6($ARGV[0] // '');
     my $raw = read_raw();
+    my @tok = split /\s+/, $raw;
+    shift @tok while @tok && $tok[0] eq '';
+    exit 1 if !@tok;
+    my (undef, $got_text) = canon6($tok[0]);
+    exit 1 if $got_text ne $want_text;
     if ($raw =~ /\bdev\s+(\S+)/) {
-        print "$1\n";
+        my $dev = $1;
+        exit 1 if !valid_ifname($dev);
+        print "$dev\n";
         exit 0;
     }
     exit 1;
@@ -298,8 +324,9 @@ if ($cmd eq 'json-route-dev') {
 
 if ($cmd eq 'json-route-gateway') {
     my $raw = read_raw();
-    if ($raw =~ /\bvia\s+(\S+)/) {
-        print "$1\n";
+    if ($raw =~ /\bvia\s+(?:inet6\s+)?(\S+)/) {
+        my (undef, $text) = canon6($1);
+        print "$text\n";
         exit 0;
     }
     exit 1;

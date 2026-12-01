@@ -169,7 +169,7 @@ evpn_test_env() {
     export EVPN_STATE_ROOT="$dir/state"
     export EVPN_NETNS_DIR="$dir/netns"
     export EVPN_RUNTIME_CURRENT="$dir/runtime/current"
-    export EVPN_PACKAGE_VERSION_OVERRIDE=0.5.4+edgeos3.0.1.e50
+    export EVPN_PACKAGE_VERSION_OVERRIDE=0.5.5+edgeos3.0.1.e50
     export EVPN_MTU_LIMIT=8024
     export EVPN_BRIDGE_GATE_FILE="$dir/gate"
     mkdir -p "$EVPN_STATE_ROOT" "$EVPN_NETNS_DIR"
