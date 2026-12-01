@@ -28,8 +28,8 @@ fi
 ok
 
 expect_ok "package architecture is all" test "$(dpkg-deb -f "$DEB" Architecture)" = all
-expect_ok "package version is the Phase IX-C version" \
-    test "$(dpkg-deb -f "$DEB" Version)" = 0.5.3+edgeos3.0.1.e50
+expect_ok "package version is the D2 corrective version" \
+    test "$(dpkg-deb -f "$DEB" Version)" = 0.5.5+edgeos3.0.1.e50
 deps=$(dpkg-deb -f "$DEB" Depends)
 expect_ok "package depends on the exact static VXLAN package" \
     grep -q 'edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)' <<<"$deps"
@@ -37,6 +37,10 @@ expect_ok "package depends on the exact qualified FRR runtime" \
     grep -q 'edgeos-frr-runtime (= 10.7.1+edgeos3.0.1.e50-1)' <<<"$deps"
 expect_ok "package declares the stock EdgeOS config dependency" \
     grep -q 'vyatta-cfg-system' <<<"$deps"
+expect_ok "package depends on the qualified vendor iproute" \
+    grep -q 'iproute (= 1:0.1.18+t5862411.er.3.0.1.7989d4f0)' <<<"$deps"
+expect_ok "package does not require iproute2" \
+    bash -c "! grep -q 'iproute2' <<<\"$deps\""
 
 contents=$(dpkg-deb -c "$DEB")
 for path in \

@@ -127,10 +127,25 @@ make_fake_ip() {
 #!/bin/bash
 case "$*" in
     "netns list") exit 0 ;;
-    "-j -6 addr show")
-        printf '%s\n' '[{"ifindex":1,"ifname":"lo","addr_info":[{"family":"inet6","local":"::1","prefixlen":128}]},{"ifindex":2,"ifname":"eth1","addr_info":[{"family":"inet6","local":"2001:db8:10::a","prefixlen":64}]}]'
-        exit 0
-        ;;
+    "-6 addr show")
+        printf '%s\n' \
+            '1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536' \
+            '    inet6 ::1/128 scope host' \
+            '2: eth1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500' \
+            '    inet6 2001:db8:10::a/64 scope global'
+        exit 0 ;;
+    "-6 route get 2001:db8:10::1")
+        printf '%s\n' '2001:db8:10::1 from :: dev eth1 proto kernel src 2001:db8:10::a metric 256'
+        exit 0 ;;
+    "-n evpn0 addr show dev eth1")
+        printf '%s\n' '2: eth1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500' '    inet6 2001:db8:10::a/64 scope global'
+        exit 0 ;;
+    "-n evpn0 -6 addr show dev eth1")
+        printf '%s\n' '2: eth1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500' '    inet6 2001:db8:10::a/64 scope global'
+        exit 0 ;;
+    "-n evpn0 -6 route get 2001:db8:10::1")
+        printf '%s\n' '2001:db8:10::1 from :: dev eth1 proto kernel src 2001:db8:10::a metric 256'
+        exit 0 ;;
     "-j -d link show dev eth1")
         printf '%s\n' '[{"ifindex":2,"ifname":"eth1","mtu":1500,"link_type":"ether"}]'
         exit 0
@@ -154,7 +169,7 @@ evpn_test_env() {
     export EVPN_STATE_ROOT="$dir/state"
     export EVPN_NETNS_DIR="$dir/netns"
     export EVPN_RUNTIME_CURRENT="$dir/runtime/current"
-    export EVPN_PACKAGE_VERSION_OVERRIDE=0.5.3+edgeos3.0.1.e50
+    export EVPN_PACKAGE_VERSION_OVERRIDE=0.5.5+edgeos3.0.1.e50
     export EVPN_MTU_LIMIT=8024
     export EVPN_BRIDGE_GATE_FILE="$dir/gate"
     mkdir -p "$EVPN_STATE_ROOT" "$EVPN_NETNS_DIR"
