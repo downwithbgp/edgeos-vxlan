@@ -12,7 +12,7 @@ what has actually been exercised.
 |---|---|---|
 | **I** | Implementation | Code, templates, or configuration grammar supports the combination. |
 | **L** | Inferred from Linux VXLAN | Expected from the Linux VXLAN dataplane where no direct hardware dataplane result exists. It is not a substitute for **H**; use it only with the corresponding note. |
-| **A** | Automated off-device | Unit, template, or mocked-reconciler tests in `test/` (632 checks on the current suite: 11 build + 64 helper + 122 firewall + 93 templates + 70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 185 EVPN). |
+| **A** | Automated off-device | Unit, template, or mocked-reconciler tests in `test/` (693 checks on the current suite: 11 build + 64 helper + 122 firewall + 93 templates + 70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 246 EVPN).  With the retained vendor rootfs, the native-template suite adds 31 actual vendor-parser checks (724 total). |
 | **S** | Simulated EdgeOS | The vendor EdgeOS 3.0.1 configuration engine under qemu, or the documented emulated-engine scenarios. Not hardware. |
 | **N** | Linux network namespace | General-Linux dataplane semantics in `test/integration-netns.sh`. Not EdgeOS. |
 | **N6** | Isolated IPv6-only Linux network namespace | The Level B topology in `test/ipv6-only-netns.sh`: no usable external IPv4 connectivity in the workload namespaces. General Linux, not EdgeOS. |
