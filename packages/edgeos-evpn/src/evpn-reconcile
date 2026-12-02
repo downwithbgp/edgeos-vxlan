@@ -1190,11 +1190,12 @@ evpn_apply_plan() {
         old="$EVPN_LASTGOOD_DIR/desired"
     fi
     evpn_plan_diff "$old"
-    if evpn_namespace_lost; then
-        # The owned namespace vanished.  An incremental repair cannot work:
-        # the host-side veth peers lived in the destroyed namespace, and the
-        # inventory still describes that dead generation.  Rebuild the owned
-        # topology from the requested configuration generation instead.
+    if evpn_namespace_lost || ! evpn_ns_exists; then
+        # The owned namespace vanished, or a clean teardown removed it along
+        # with the inventory (for example disable followed by re-enable).  An
+        # incremental repair cannot create a namespace without an ownership
+        # record.  Rebuild the owned topology from the requested
+        # configuration generation instead.
         evpn_failure_record "owned namespace $EVPN_NS is missing; rebuilding the owned topology"
         EVPN_FULL_REBUILD=1
     fi

@@ -1,3 +1,24 @@
+edgeos-evpn (0.5.7+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Correct the native EdgeOS template tree: remove the unsupported
+    `type: empty` declaration from the `protocols evpn ... disable` and
+    `bgp neighbor ... route-reflector-client` flag nodes, matching the vendor
+    bare-flag convention.  The malformed node made the whole `protocols evpn`
+    tree unparseable on EdgeOS 3.0.1 and blocked all native EVPN configuration.
+  * Pass the tagged VNI to the operational `show evpn vni` and
+    `show evpn mac vni` commands positionally, matching the vendor operational
+    run contract; `$VAR(@)` is config-mode syntax and reached evpn-show as the
+    literal string "(@)".
+  * Rebuild the owned topology from the requested configuration when a clean
+    teardown removed both the namespace and its inventory record, so a native
+    disable followed by re-enable recovers instead of failing at
+    ensure-namespace.
+  * Add vendor-parser-backed template compatibility coverage (22 configuration
+    and 11 operational templates), native flag-node behaviour tests and a
+    disable/re-enable integration case.  Dependency pins are unchanged.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Wed, 02 Dec 2026 21:00:00 +0000
+
 edgeos-evpn (0.5.6+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Query the committed configuration through the vendor's session-independent

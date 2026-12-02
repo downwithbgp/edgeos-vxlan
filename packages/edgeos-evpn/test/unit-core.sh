@@ -95,6 +95,39 @@ OUT3=$(run_config)
 GEN3=$(awk -F= '/^GENERATION=/{print $2}' <<<"$OUT3")
 expect_ok "generation changes with desired state" test "$GEN1" != "$GEN3"
 
+# ---------------------------------------------------------- flag nodes
+setup_case flags
+printf 'protocols evpn evpn0 disable|\n' >>"$CASE/db"
+OUT=$(run_config)
+expect_ok "disable flag is present in the committed configuration" \
+    grep -qx 'disabled=1' <<<"$OUT"
+expect_ok "disable flag is recorded in the canonical desired state" \
+    grep -qx 'disabled=1' "$CASE/state/evpn0/desired"
+sed -i '/^protocols evpn evpn0 disable|$/d' "$CASE/db"
+OUT=$(run_config)
+expect_ok "removing the disable flag clears the disabled state" \
+    grep -qx 'disabled=0' <<<"$OUT"
+
+printf 'protocols evpn evpn0 bgp neighbor 2001:db8:10::2 route-reflector-client|\n' >>"$CASE/db"
+OUT=$(run_config)
+expect_ok "route-reflector-client flag is detected" \
+    grep -qx 'neighbor.2001:db8:10::2.rr-client=1' <<<"$OUT"
+sed -i '/^protocols evpn evpn0 bgp neighbor 2001:db8:10::2 route-reflector-client|$/d' "$CASE/db"
+OUT=$(run_config)
+expect_ok "removing route-reflector-client clears the RR state" \
+    grep -qx 'neighbor.2001:db8:10::2.rr-client=0' <<<"$OUT"
+
+OUT=$( ( . "$SRC/evpn-common.sh"; . "$SRC/evpn-config.sh"; evpn_state_init evpn0; evpn_config_instance_count ) 2>&1 )
+expect_ok "instance enumeration remains correct with flag nodes" grep -qx '1' <<<"$OUT"
+
+setup_case invalid_local_as
+sed -i 's/^protocols evpn evpn0 bgp local-as|65010$/protocols evpn evpn0 bgp local-as|0/' "$CASE/db"
+if run_config >/dev/null 2>&1; then
+    bad "rejects an out-of-range BGP local-as"
+else
+    ok
+fi
+
 # ---------------------------------------------------------- negative cases
 expect_case_fails() {
     local name=$1 desc=$2

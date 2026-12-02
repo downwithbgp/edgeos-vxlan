@@ -1,2 +1,1 @@
-type: empty
 help: Administratively disable the EVPN instance and remove its owned resources
