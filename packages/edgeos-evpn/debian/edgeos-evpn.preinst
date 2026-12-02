@@ -6,21 +6,51 @@ ROOT=${DPKG_ROOT:-}
 CONFIG_API="$ROOT/opt/vyatta/sbin/my_cli_shell_api"
 RECONCILER="$ROOT/opt/edgeos-evpn/libexec/evpn-reconcile"
 
+# Stop the configured instances before an upgrade replaces the payload.  The
+# query uses the vendor's session-independent child-node enumeration; the
+# session-bound returnValues verb is not valid in a maintainer script.
 stop_instances()
 {
-    [ -x "$RECONCILER" ] || return 0
-    [ -x "$CONFIG_API" ] || return 0
-    list=$("$CONFIG_API" returnValues protocols evpn 2>/dev/null) || return 0
+    list=
+    err=
+    rc=0
+    if [ ! -x "$CONFIG_API" ]; then
+        printf 'edgeos-evpn: cannot enumerate configured instances: configuration API %s is missing\n' "$CONFIG_API" >&2
+        return 1
+    fi
+    err=$("$CONFIG_API" listActiveNodes protocols evpn 2>&1 >/dev/null) || rc=$?
+    if [ "$rc" -ne 0 ] || [ -n "$err" ]; then
+        printf 'edgeos-evpn: cannot enumerate configured instances: %s\n' "${err:-listActiveNodes returned $rc}" >&2
+        return 1
+    fi
+    list=$("$CONFIG_API" listActiveNodes protocols evpn 2>/dev/null) || {
+        printf 'edgeos-evpn: cannot enumerate configured instances\n' >&2
+        return 1
+    }
+    if [ -z "$list" ]; then
+        return 0
+    fi
+    if [ ! -x "$RECONCILER" ]; then
+        printf 'edgeos-evpn: configured instances exist but %s is missing; refusing\n' "$RECONCILER" >&2
+        return 1
+    fi
+    # shellcheck disable=SC2086  # instance names are whitespace-separated
     for inst in $list; do
         case "$inst" in
-            evpn[0-9]*) "$RECONCILER" stop "$inst" || true ;;
+            evpn[0-9]*)
+                if ! "$RECONCILER" stop "$inst"; then
+                    printf 'edgeos-evpn: could not stop %s; refusing while a runtime consumer may remain\n' "$inst" >&2
+                    return 1
+                fi
+                ;;
         esac
     done
+    return 0
 }
 
 case "$1" in
     upgrade)
-        stop_instances
+        stop_instances || exit 1
         ;;
 esac
 exit 0

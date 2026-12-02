@@ -29,7 +29,7 @@ ok
 
 expect_ok "package architecture is all" test "$(dpkg-deb -f "$DEB" Architecture)" = all
 expect_ok "package version is the D2 corrective version" \
-    test "$(dpkg-deb -f "$DEB" Version)" = 0.5.5+edgeos3.0.1.e50
+    test "$(dpkg-deb -f "$DEB" Version)" = 0.5.6+edgeos3.0.1.e50
 deps=$(dpkg-deb -f "$DEB" Depends)
 expect_ok "package depends on the exact static VXLAN package" \
     grep -q 'edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)' <<<"$deps"
@@ -68,60 +68,192 @@ expect_ok "maintainer scripts do not enable a generic service" \
 
 # ------------------------------------------------------ maintainer fixture
 ROOT="$EVPN_TEST_TMP/root"
+STATE="$EVPN_TEST_TMP/state"
+LOG="$EVPN_TEST_TMP/reconciler.log"
 mkdir -p "$ROOT/opt/vyatta/sbin" "$ROOT/opt/edgeos-evpn/libexec" \
-    "$ROOT/run/edgeos-evpn/evpn0" "$ROOT/etc/edgeos-evpn" "$EVPN_TEST_TMP/bin"
+    "$ROOT/run/edgeos-frr" "$ROOT/run/edgeos-evpn/evpn0" \
+    "$ROOT/config" "$ROOT/etc/edgeos-evpn" "$EVPN_TEST_TMP/bin" "$STATE"
+printf 'protocols {\n}\n' >"$ROOT/config/config.boot"
+chmod 600 "$ROOT/config/config.boot"
+: >"$STATE/session-calls"
+: >"$LOG"
+
+# Target-faithful API fixture.  The session-bound verbs report the exact
+# diagnostic seen on EdgeOS 3.0.1 outside a configuration session; the
+# session-independent verbs are the supported read path used by the package.
 cat >"$ROOT/opt/vyatta/sbin/my_cli_shell_api" <<'EOF'
 #!/bin/sh
-case "$1" in
-    exists)
-        if [ "${EVPN_TEST_CONFIG:-0}" = 1 ]; then exit 0; fi
+set -u
+state=${EVPN_TEST_STATE:?}
+cmd=${1:-}
+shift || true
+case "$cmd" in
+    existsActive)
+        if [ -n "${EVPN_TEST_ACTIVE_ERR:-}" ]; then
+            printf '%s\n' "$EVPN_TEST_ACTIVE_ERR" >&2
+            exit 2
+        fi
+        [ "${EVPN_TEST_ACTIVE:-0}" = 1 ] && exit 0
         exit 1
         ;;
-    returnValues)
-        if [ "${EVPN_TEST_CONFIG:-0}" = 1 ]; then echo evpn0; fi
+    cfExists)
+        file=${1:-}
+        shift || true
+        if [ -n "${EVPN_TEST_SAVED_ERR:-}" ]; then
+            printf '%s\n' "$EVPN_TEST_SAVED_ERR" >&2
+            exit 2
+        fi
+        [ -r "$file" ] || exit 1
+        [ "${EVPN_TEST_SAVED:-0}" = 1 ] && exit 0
+        exit 1
+        ;;
+    listActiveNodes)
+        if [ -n "${EVPN_TEST_LIST_ERR:-}" ]; then
+            printf '%s\n' "$EVPN_TEST_LIST_ERR" >&2
+            exit 2
+        fi
+        [ -n "${EVPN_TEST_INSTANCES:-}" ] && printf '%s\n' "$EVPN_TEST_INSTANCES"
         exit 0
         ;;
+    exists|returnValues|getSessionEnv|setupSession|teardownSession)
+        printf '%s\n' "$cmd" >>"$state/session-calls"
+        [ "$cmd" = exists ] && printf 'calling cfgPathExists() without config session\n' >&2
+        [ "$cmd" = returnValues ] && printf 'calling cfgPathGetValues() without config session\n' >&2
+        exit 1
+        ;;
+    *)
+        exit 2
+        ;;
 esac
-exit 1
 EOF
 chmod +x "$ROOT/opt/vyatta/sbin/my_cli_shell_api"
+
 cat >"$ROOT/opt/edgeos-evpn/libexec/evpn-reconcile" <<'EOF'
 #!/bin/sh
-echo "$*" >>"${EVPN_TEST_RECONCILER_LOG:-/dev/null}"
+printf '%s\n' "$*" >>"${EVPN_TEST_RECONCILER_LOG:-/dev/null}"
 exit 0
 EOF
 chmod +x "$ROOT/opt/edgeos-evpn/libexec/evpn-reconcile"
+
 cat >"$EVPN_TEST_TMP/bin/ip" <<'EOF'
 #!/bin/sh
 if [ "$*" = "netns list" ]; then
-    [ "${EVPN_TEST_LIVE_NS:-0}" = 1 ] && echo evpn0
+    if [ "${EVPN_TEST_IP_FAIL:-0}" = 1 ]; then
+        printf 'simulated namespace enumeration failure\n' >&2
+        exit 1
+    fi
+    [ "${EVPN_TEST_LIVE_NS:-0}" = 1 ] && printf 'evpn0\n'
     exit 0
 fi
 exit 1
 EOF
 chmod +x "$EVPN_TEST_TMP/bin/ip"
-LOG="$EVPN_TEST_TMP/reconciler.log"
-: >"$LOG"
 
 run_script() {
     env DPKG_ROOT="$ROOT" PATH="$EVPN_TEST_TMP/bin:$PATH" \
+        EVPN_TEST_STATE="$STATE" \
         EVPN_TEST_RECONCILER_LOG="$LOG" \
-        EVPN_TEST_CONFIG="${EVPN_TEST_CONFIG:-0}" \
+        EVPN_TEST_ACTIVE="${EVPN_TEST_ACTIVE:-0}" \
+        EVPN_TEST_SAVED="${EVPN_TEST_SAVED:-0}" \
+        EVPN_TEST_INSTANCES="${EVPN_TEST_INSTANCES:-}" \
+        EVPN_TEST_ACTIVE_ERR="${EVPN_TEST_ACTIVE_ERR:-}" \
+        EVPN_TEST_SAVED_ERR="${EVPN_TEST_SAVED_ERR:-}" \
+        EVPN_TEST_LIST_ERR="${EVPN_TEST_LIST_ERR:-}" \
         EVPN_TEST_LIVE_NS="${EVPN_TEST_LIVE_NS:-0}" \
+        EVPN_TEST_IP_FAIL="${EVPN_TEST_IP_FAIL:-0}" \
         sh "$PKG/debian/edgeos-evpn.$1" "$2"
 }
 
-EVPN_TEST_CONFIG=1 expect_fail "prerm remove refuses configured EVPN" run_script prerm remove
-EVPN_TEST_CONFIG=0 EVPN_TEST_LIVE_NS=0 expect_ok \
-    "prerm remove allows a stale state directory without a live namespace" run_script prerm remove
-EVPN_TEST_CONFIG=0 EVPN_TEST_LIVE_NS=1 expect_fail \
-    "prerm remove refuses a live EVPN namespace" run_script prerm remove
-EVPN_TEST_CONFIG=1 EVPN_TEST_LIVE_NS=0 : >"$LOG"
-EVPN_TEST_CONFIG=1 expect_ok "preinst upgrade stops a configured instance" run_script preinst upgrade
-expect_ok "preinst upgrade called stop evpn0" grep -q 'stop evpn0' "$LOG"
+expect_refusal() {
+    local desc=$1 want=$2
+    shift 2
+    local out rc=0
+    out=$("$@" 2>&1) || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        bad "$desc (unexpected success)"
+        return
+    fi
+    if printf '%s' "$out" | grep -qF -- "$want"; then
+        ok
+    else
+        bad "$desc (missing '$want'; got: $out)"
+    fi
+}
 
+# Ordinary, unconfigured removal must work from a normal shell.
+EVPN_TEST_ACTIVE=0 EVPN_TEST_SAVED=0 expect_ok \
+    "prerm remove succeeds without a configuration session" run_script prerm remove
+EVPN_TEST_ACTIVE=0 EVPN_TEST_SAVED=0 expect_ok \
+    "prerm remove is repeatable" run_script prerm remove
+
+EVPN_TEST_ACTIVE=1 expect_refusal \
+    "prerm remove refuses a configured instance" 'still configured' run_script prerm remove
+EVPN_TEST_ACTIVE=1 EVPN_TEST_LIVE_NS=0 expect_refusal \
+    "prerm remove refuses a disabled-but-configured instance" 'still configured' run_script prerm remove
+EVPN_TEST_ACTIVE=0 EVPN_TEST_SAVED=1 expect_refusal \
+    "prerm remove refuses a saved startup configuration" 'saved configuration still contains' run_script prerm remove
+EVPN_TEST_ACTIVE=0 EVPN_TEST_SAVED=0 EVPN_TEST_LIVE_NS=1 expect_refusal \
+    "prerm remove refuses a live EVPN namespace" 'live EVPN namespace' run_script prerm remove
+EVPN_TEST_ACTIVE=0 EVPN_TEST_SAVED=0 EVPN_TEST_IP_FAIL=1 expect_refusal \
+    "prerm remove refuses on namespace enumeration failure" 'cannot verify live EVPN namespaces' run_script prerm remove
+
+# A surviving runtime consumer holds the shared lifecycle lock.
+: >"$ROOT/run/edgeos-frr/.lifecycle.lock"
+flock -x "$ROOT/run/edgeos-frr/.lifecycle.lock" -c 'sleep 30' &
+HOLDER=$!
+for _ in $(seq 1 50); do
+    flock -n -x "$ROOT/run/edgeos-frr/.lifecycle.lock" true 2>/dev/null || break
+    sleep 0.1
+done
+EVPN_TEST_ACTIVE=0 EVPN_TEST_SAVED=0 expect_refusal \
+    "prerm remove refuses a surviving runtime consumer" 'active FRR consumer' run_script prerm remove
+kill "$HOLDER" 2>/dev/null || true
+wait "$HOLDER" 2>/dev/null || true
+rm -f "$ROOT/run/edgeos-frr/.lifecycle.lock"
+
+# Missing API and API diagnostics are fail-closed, never absence.
+chmod -x "$ROOT/opt/vyatta/sbin/my_cli_shell_api"
+EVPN_TEST_ACTIVE=0 EVPN_TEST_SAVED=0 expect_refusal \
+    "prerm remove refuses a missing configuration API" 'configuration API' run_script prerm remove
+chmod +x "$ROOT/opt/vyatta/sbin/my_cli_shell_api"
+EVPN_TEST_ACTIVE_ERR='simulated existsActive failure' expect_refusal \
+    "prerm remove refuses an existsActive diagnostic" 'cannot verify the committed' run_script prerm remove
+EVPN_TEST_ACTIVE=0 EVPN_TEST_SAVED_ERR='simulated cfExists failure' expect_refusal \
+    "prerm remove refuses a cfExists diagnostic" 'cannot verify the saved' run_script prerm remove
+mv "$ROOT/config/config.boot" "$ROOT/config/config.boot.missing"
+EVPN_TEST_ACTIVE=0 expect_refusal \
+    "prerm remove refuses a missing saved configuration" 'saved configuration' run_script prerm remove
+mv "$ROOT/config/config.boot.missing" "$ROOT/config/config.boot"
+
+# An unrelated administrator session must not be adopted or modified.
+mkdir -p "$ROOT/opt/vyatta/config"
+printf '1234\n' >"$ROOT/opt/vyatta/config/.sid"
+EVPN_TEST_ACTIVE=0 EVPN_TEST_SAVED=0 expect_ok \
+    "prerm remove leaves an unrelated configuration session untouched" run_script prerm remove
+expect_ok "administrator session marker unchanged" \
+    test "$(cat "$ROOT/opt/vyatta/config/.sid")" = 1234
+
+# Upgrade stop uses the session-independent active-node enumeration.
 : >"$LOG"
-EVPN_TEST_CONFIG=1 expect_ok "postinst configure is inert without a was-running marker" \
+EVPN_TEST_INSTANCES='evpn0 evpn1' expect_ok \
+    "preinst upgrade stops every configured instance" run_script preinst upgrade
+expect_ok "preinst upgrade stopped evpn0" grep -q 'stop evpn0' "$LOG"
+expect_ok "preinst upgrade stopped evpn1" grep -q 'stop evpn1' "$LOG"
+: >"$LOG"
+EVPN_TEST_INSTANCES='' expect_ok \
+    "preinst upgrade is inert without configured instances" run_script preinst upgrade
+expect_ok "preinst upgrade made no stop call" bash -c "! grep -q 'stop ' '$LOG'"
+EVPN_TEST_LIST_ERR='simulated list failure' expect_refusal \
+    "preinst upgrade refuses an instance-query diagnostic" 'cannot enumerate configured instances' run_script preinst upgrade
+chmod -x "$ROOT/opt/vyatta/sbin/my_cli_shell_api"
+EVPN_TEST_INSTANCES='evpn0' expect_refusal \
+    "preinst upgrade refuses a missing configuration API" 'configuration API' run_script preinst upgrade
+chmod +x "$ROOT/opt/vyatta/sbin/my_cli_shell_api"
+
+# Post-install refresh remains inert for an unmarked instance and refreshes a
+# previously running instance through the reconciler.
+: >"$LOG"
+expect_ok "postinst configure is inert without a was-running marker" \
     run_script postinst configure
 expect_ok "postinst created the inert qualification evidence directory" \
     test -d "$ROOT/etc/edgeos-evpn/evidence"
@@ -131,7 +263,7 @@ expect_ok "postinst did not start or refresh an unmarked instance" \
     bash -c "! grep -q 'package-refresh' '$LOG'"
 printf 'running=1\n' >"$ROOT/run/edgeos-evpn/evpn0/package-was-running"
 : >"$LOG"
-EVPN_TEST_CONFIG=1 expect_ok "postinst refreshes a previously running instance" \
+expect_ok "postinst refreshes a previously running instance" \
     run_script postinst configure
 expect_ok "postinst called package-refresh evpn0" grep -q 'package-refresh evpn0' "$LOG"
 
@@ -146,10 +278,19 @@ expect_ok "postrm remove preserved the bridge gate record" \
 expect_ok "postrm remove preserved qualification evidence" \
     test -f "$ROOT/etc/edgeos-evpn/evidence/hw.txt"
 expect_fail "postrm remove cleared the runtime state directory" test -d "$ROOT/run/edgeos-evpn"
-expect_ok "postrm purge removes the gate record" run_script postrm purge
+EVPN_TEST_LIVE_NS=1 mkdir -p "$ROOT/run/edgeos-evpn/evpn0"
+EVPN_TEST_LIVE_NS=1 expect_ok "postrm remove preserves state for a live namespace" run_script postrm remove
+expect_ok "postrm remove retained the live runtime state" test -d "$ROOT/run/edgeos-evpn/evpn0"
+EVPN_TEST_LIVE_NS=0 expect_ok "postrm purge removes the gate record" run_script postrm purge
 expect_fail "postrm purge left the gate record" \
     test -e "$ROOT/etc/edgeos-evpn/bridge-preservation.qualified"
 expect_ok "postrm purge preserved qualification evidence" \
     test -f "$ROOT/etc/edgeos-evpn/evidence/hw.txt"
+expect_ok "postrm purge is repeatable" run_script postrm purge
+
+# The corrected package must never invoke a session-bound verb or a session
+# lifecycle operation on any of these paths.
+expect_ok "no session-bound API calls or session lifecycle operations" \
+    test ! -s "$STATE/session-calls"
 
 finish

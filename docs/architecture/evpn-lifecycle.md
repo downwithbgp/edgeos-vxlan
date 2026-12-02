@@ -678,15 +678,24 @@ the owned state.
 
 ### 9.5 Uninstall
 
-1. `preinst remove`/`prerm` refuse if `protocols evpn` exists in `config.boot` or if an owned
-   namespace/device is live.
-2. The operator deletes `protocols evpn`, commits and saves; the disable/removal path stops the
-   service and removes owned objects.
-3. `dpkg -r edgeos-evpn` removes helpers, templates, units and state. EdgeOS bridges, static VXLAN
+1. The removal guard queries the committed configuration with the vendor's session-independent
+   `existsActive` verb and the saved startup configuration with `cfExists`. `preinst remove`/`prerm`
+   refuse if either contains `protocols evpn`, if an owned namespace is live, or if a runtime
+   consumer holds the `/run/edgeos-frr` lifecycle lock. An API diagnostic, a missing API, an
+   unreadable saved configuration, a namespace-enumeration failure or an unopenable lock is a
+   refusal, not absence. The guard creates no configuration session and performs no commit or save.
+2. The saved-configuration query is deliberately separate: deleting and committing `protocols
+   evpn` without saving would otherwise leave a startup configuration that references a removed
+   package. The operator must delete `protocols evpn`, commit and save; the disable/removal path
+   stops the service and removes owned objects.
+3. The upgrade stop path enumerates instances with the session-independent `listActiveNodes` verb
+   and refuses the upgrade when the query or a stop fails. The package postinst refresh remains
+   best-effort and leaves the instance stopped when it cannot read the desired state.
+4. `dpkg -r edgeos-evpn` removes helpers, templates, units and state. EdgeOS bridges, static VXLAN
    and the default namespace are untouched.
-4. `edgeos-frr-runtime` remains installed until no package depends on it; then it can be removed.
-5. `edgeos-vxlan` removal remains gated by the static VXLAN rules; EVPN does not weaken them.
-6. The existing exact `edgeos-vxlan` → `edgeos-vxlan-kmod` dependency and `install.sh` static
+5. `edgeos-frr-runtime` remains installed until no package depends on it; then it can be removed.
+6. `edgeos-vxlan` removal remains gated by the static VXLAN rules; EVPN does not weaken them.
+7. The existing exact `edgeos-vxlan` → `edgeos-vxlan-kmod` dependency and `install.sh` static
    semantics are unchanged.
 
 ## 10. Test and evidence plan
