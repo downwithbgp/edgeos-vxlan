@@ -599,6 +599,84 @@ case_disable_degraded() {
     fi
 }
 
+run_hook() {
+    local name=$1 action=$2
+    docker exec "$name" sh -c \
+        "sed 's#apply evpn0#end $action evpn0#' /tmp/lab/apply > /tmp/lab/hook && chmod 0755 /tmp/lab/hook && /tmp/lab/hook > /tmp/lab/hook.log 2>&1; echo \$? > /tmp/lab/hook.rc" \
+        >/dev/null 2>&1 || true
+    docker exec "$name" sh -c 'cat /tmp/lab/hook.rc 2>/dev/null || echo missing' 2>/dev/null || echo missing
+}
+
+run_precheck() {
+    local name=$1
+    docker exec "$name" sh -c \
+        "sed 's#exec .*evpn-reconcile.*#exec \"/workspace/packages/edgeos-evpn/src/evpn-service-precheck\" evpn0#' /tmp/lab/apply > /tmp/lab/precheck && chmod 0755 /tmp/lab/precheck && /tmp/lab/precheck > /tmp/lab/precheck.log 2>&1; echo \$? > /tmp/lab/precheck.rc" \
+        >/dev/null 2>&1 || true
+    docker exec "$name" sh -c 'cat /tmp/lab/precheck.rc 2>/dev/null || echo missing' 2>/dev/null || echo missing
+}
+
+case_native_hooks() {
+    local name="evpn-fault-$$-hooks" rc desired
+    start_case "$name" || { blocked "native hooks: fixture start"; return; }
+    rc=$(run_hook "$name" SET)
+    if [ "$rc" = 0 ] && has_ns "$name"; then
+        ok "native end SET hook creates the owned instance"
+    else
+        bad "native end SET hook (rc=$rc ns=$(has_ns "$name" && echo yes || echo no))"
+        fault_log "$name" >&2
+        return
+    fi
+    rc=$(run_precheck "$name")
+    if [ "$rc" = 0 ]; then
+        ok "installed service precheck accepts the committed instance"
+    else
+        bad "installed service precheck (rc=$rc)"
+        docker exec "$name" sh -c 'cat /tmp/lab/precheck.log 2>/dev/null' >&2 || true
+    fi
+    docker exec "$name" sh -c \
+        "grep -v '^protocols evpn' /tmp/lab/db > /tmp/lab/db.new && mv /tmp/lab/db.new /tmp/lab/db" \
+        >/dev/null 2>&1 || true
+    rc=$(run_hook "$name" DELETE)
+    desired=$(state_get "$name" desired)
+    if [ "$rc" = 0 ] && ! has_ns "$name" && [ "$desired" = absent ]; then
+        ok "native end DELETE hook removes the owned instance"
+    else
+        bad "native end DELETE hook (rc=$rc desired=$desired ns=$(has_ns "$name" && echo yes || echo no))"
+        fault_log "$name" >&2
+    fi
+}
+
+case_disable_reenable() {
+    local name="evpn-fault-$$-reenable" rc desired
+    start_case "$name" || { blocked "disable/re-enable: fixture start"; return; }
+    rc=$(apply_case "$name")
+    if [ "$rc" != 0 ] || ! has_ns "$name"; then
+        bad "disable/re-enable baseline apply failed (rc=$rc)"
+        fault_log "$name" >&2
+        return
+    fi
+    docker exec "$name" sh -c \
+        'printf "protocols evpn evpn0 disable|\n" >> /tmp/lab/db' >/dev/null 2>&1 || true
+    rc=$(apply_case "$name")
+    desired=$(state_get "$name" desired)
+    if [ "$rc" != 0 ] || [ "$desired" != disabled ] || has_ns "$name"; then
+        bad "disablement before re-enable (rc=$rc desired=$desired ns=$(has_ns "$name" && echo yes || echo no))"
+        fault_log "$name" >&2
+        return
+    fi
+    docker exec "$name" sh -c \
+        "grep -v '^protocols evpn evpn0 disable|\$' /tmp/lab/db > /tmp/lab/db.new && mv /tmp/lab/db.new /tmp/lab/db" \
+        >/dev/null 2>&1 || true
+    rc=$(apply_case "$name")
+    desired=$(state_get "$name" desired)
+    if [ "$rc" = 0 ] && [ "$desired" = running ] && has_ns "$name"; then
+        ok "disablement stops/removes owned resources; re-enable restores the instance"
+    else
+        bad "re-enable after disable (rc=$rc desired=$desired ns=$(has_ns "$name" && echo yes || echo no))"
+        fault_log "$name" >&2
+    fi
+}
+
 case_daemon_restart() {
     local name="evpn-fault-$$-daemon" rc old new observed
     start_case "$name" || { blocked "daemon restart: fixture start"; return; }
@@ -689,6 +767,8 @@ maybe case_runtime_profile
 maybe case_package_marker
 maybe case_concurrent_apply
 maybe case_disable_degraded
+maybe case_native_hooks
+maybe case_disable_reenable
 maybe case_daemon_restart
 maybe case_daemon_termination mgmtd MGMTd
 maybe case_daemon_termination bgpd bgpd
