@@ -698,6 +698,28 @@ the owned state.
 7. The existing exact `edgeos-vxlan` → `edgeos-vxlan-kmod` dependency and `install.sh` static
    semantics are unchanged.
 
+### 9.6 Native template compatibility
+
+The `protocols evpn` templates are parsed by the vendor `vyatta-cfg`
+implementation, and the operational templates by the vendor operational
+wrapper.  A template file that the vendor grammar rejects invalidates its whole
+parent tree: `type: empty` on the `disable` child made every
+`set protocols evpn ...` fail with "The specified configuration node is not
+valid" on EdgeOS 3.0.1.  Valueless flag nodes therefore use the vendor
+bare-`help:` convention, with no `type:` line, and both `disable` and
+`route-reflector-client` follow it.
+
+Operational tagged commands receive their value positionally from the vendor
+wrapper (`$4`, `$5`, ...), not through configuration-mode `$VAR(@)`.  The
+latter expands to the literal string `(@)` in the operational shell.
+
+The product regression suite exercises every shipped configuration and
+operational template.  When a retained EdgeOS 3.0.1 rootfs is available
+(`EVPN_VENDOR_ROOTFS`), it executes the actual vendor `check_tmpl` and the
+actual operational wrapper against the package tree, with negative controls.
+Without that rootfs it reports the vendor-parser checks as skipped and does not
+represent the static grammar checks as vendor-parser qualification.
+
 ## 10. Test and evidence plan
 
 ### 10.1 Test layers
@@ -705,6 +727,7 @@ the owned state.
 | Layer | What it proves | Evidence class |
 |---|---|---|
 | Template/unit tests | Grammar, ranges, required leaves, RD/RT parsing, naming, generation hash | `A` |
+| Vendor parser compatibility | Actual vendor `check_tmpl` and operational wrapper against every shipped template, plus negative controls | `A` (retained rootfs); static grammar checks otherwise |
 | Mock EdgeOS API tests | Working-vs-effective reads, partial configuration, commit failure, API diagnostics, bridge port handling | `A` |
 | Authorization tests | Missing/expired/revoked generation, stale heartbeat, dead watchdog, lock contention, post-restore mutation rejection | `A` |
 | State-machine tests | Every transition, compensation order, last-known-good restore, disable/uninstall gates | `A` |

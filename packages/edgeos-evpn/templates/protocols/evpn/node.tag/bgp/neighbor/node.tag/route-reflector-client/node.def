@@ -1,2 +1,1 @@
-type: empty
 help: This local instance reflects EVPN routes to this peer (route-reflector side only)

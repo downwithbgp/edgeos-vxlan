@@ -1,3 +1,3 @@
 help: Show EVPN MAC learning state for one VNI
 allowed: /opt/edgeos-evpn/sbin/evpn-show --list-vnis
-run: /opt/edgeos-evpn/sbin/evpn-show mac "$VAR(@)"
+run: /opt/edgeos-evpn/sbin/evpn-show mac "$5"
