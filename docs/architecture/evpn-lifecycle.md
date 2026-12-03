@@ -208,7 +208,9 @@ with recorded evidence.
 | `RESOURCE_STOP_RSS` | 96 MiB | Aggregate RSS stop. |
 | `MEMAVAILABLE_FLOOR` | 40 MiB | System memory floor. |
 | `NAND_FLOOR` | 50 MiB | Flash free floor. |
-| `CPU_STOP` | >50% for 60 s | Sustained CPU stop. |
+| `CPU_STOP` | >50% of online-CPU capacity for 60 s | Sustained product-process CPU stop. |
+| `CPU_STARTUP_SETTLE` | 60 s | Post-readiness steady-state CPU settle. |
+| `CPU_STARTUP_STOP` | >95% for 30 s | Startup hard cap during the settle. |
 | `LOG_GROWTH_STOP` | >1 MiB/min | Log-growth stop. |
 
 The resource values are derived from the Phase VI physical research configuration, not from a
@@ -574,13 +576,23 @@ container.
 | Aggregate RSS | — | 96 MiB | Same. |
 | `MemAvailable` | — | <40 MiB | Same; do not touch EdgeOS processes. |
 | NAND free | — | <50 MiB | Stop EVPN; report; do not delete unrelated files. |
-| CPU | — | >50% for 60 s | Stop EVPN; report. |
+| CPU (product supervisor+daemons) | — | >50% of online-CPU capacity for 60 s after a 60 s settle | Stop EVPN; report; >95% for 30 s is a startup hard cap. |
 | Log growth | — | >1 MiB/min | Stop EVPN; report; preserve a bounded diagnostic. |
 
-The guard samples every 5 s. It never kills an EdgeOS process, deletes a non-EVPN file, reboots the
-router or changes kernel modules. If a metric cannot be read (for example no `smaps_rollup`), the
-guard records the limitation and does not claim the threshold was enforced; IX-D records the exact
-measurement method.
+The guard samples every 5 s. The CPU metric is the sum of `utime+stime` for the instance's
+supervisor and `mgmtd`/`zebra`/`bgpd`, read from `/proc/<pid>/stat` with the process start time as
+identity; a restart or a reused pid starts a new baseline. The interval uses the monotonic
+`/proc/uptime`; the percentage is normalized by the online CPU count and the 100 Hz USER_HZ, so
+50% means 50% of the device's CPU capacity, not one core. The reference peer, the qualification
+driver, vendor processes and iowait are outside the metric. The first 60 s after readiness is a
+bounded settle: the 50%/60 s stop is not applied, but a >95%/30 s hard cap and the memory, storage
+and log-growth stops remain active. After the settle the 60 s window starts fresh. Each
+guard-triggered stop records one bounded decision line (metric, value, threshold, window, capacity,
+process identities, phase and timestamp) in the instance state and
+`/etc/edgeos-evpn/evidence/guard-decisions.log`. The guard never kills an EdgeOS process, deletes a
+non-EVPN file, reboots the router or changes kernel modules. If a metric cannot be read (for example
+no `smaps_rollup`), the guard records the limitation and does not claim the threshold was enforced;
+IX-D records the exact measurement method.
 
 The exact log-growth measurement is an IX-C/IX-D gate. The preferred source is the systemd journal's
 per-unit output rate. If the target journal cannot provide a per-unit rate, the product uses a

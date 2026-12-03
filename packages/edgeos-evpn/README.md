@@ -142,6 +142,12 @@ These commands are read-only. They validate the instance and use fixed
 instance-scoped FRR queries inside the owned namespace; they do not accept
 arbitrary shell or vtysh fragments.
 
+The instance is resolved from the active configuration without a
+configuration session. A configured instance that is starting, disabled,
+stopped by the resource guard or degraded is reported with that state and
+reason; it is not reported as "not configured". A deleted instance with stale
+runtime state is reported as not configured.
+
 ## Lifecycle and recovery
 
 * Installation is inert: no namespace, daemon, unit enable or FRR service.

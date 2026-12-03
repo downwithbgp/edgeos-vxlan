@@ -393,7 +393,8 @@ is a package downgrade, not a second installed copy.
 
 Resource guard thresholds are provisional and derived from the Phase VI physical run: aggregate PSS
 warning 48 MiB, aggregate PSS stop 64 MiB, aggregate RSS stop 96 MiB, `MemAvailable` floor 40 MiB,
-NAND free floor 50 MiB, sustained CPU stop >50% for 60 s, and log-growth stop >1 MiB/min. The target
+NAND free floor 50 MiB, product-attributed CPU stop >50% of online-CPU capacity for 60 s after a
+60 s settle (with a >95%/30 s startup hard cap), and log-growth stop >1 MiB/min. The target
 kernel exposes no cgroup memory controller, so these are monitoring-and-termination guards, not hard
 aggregate containment. IX-D must re-measure them for the product topology; they are not a product
 qualification.
