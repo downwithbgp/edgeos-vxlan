@@ -29,7 +29,7 @@ ok
 
 expect_ok "package architecture is all" test "$(dpkg-deb -f "$DEB" Architecture)" = all
 expect_ok "package version is the corrective version" \
-    test "$(dpkg-deb -f "$DEB" Version)" = 0.5.8+edgeos3.0.1.e50
+    test "$(dpkg-deb -f "$DEB" Version)" = 0.5.9+edgeos3.0.1.e50
 deps=$(dpkg-deb -f "$DEB" Depends)
 expect_ok "package depends on the exact static VXLAN package" \
     grep -q 'edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)' <<<"$deps"

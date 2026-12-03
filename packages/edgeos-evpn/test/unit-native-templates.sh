@@ -67,8 +67,10 @@ supported_config_types() {
 
 expect_ok "all 22 configuration templates are shipped" \
     test "$(config_files | wc -l)" -eq 22
-expect_ok "all 11 operational templates are shipped" \
-    test "$(op_files | wc -l)" -eq 11
+expect_ok "all 12 operational templates are shipped" \
+    test "$(op_files | wc -l)" -eq 12
+expect_ok "the bgp intermediate operational node is shipped" \
+    test -f "$OP/bgp/node.def"
 expect_ok "no template declares the unsupported type empty" bash -c \
     "! grep -R -q '^type: empty' '$CFG'"
 expect_ok "only vendor-supported configuration types are used" \
@@ -184,6 +186,18 @@ EOS
         _vyatta_op_run show evpn mac vni 5101 >/dev/null 2>&1
         expect_ok "vendor op wrapper passes the MAC VNI argument" \
             grep -qx 'mac 5101' "$STUB_LOG"
+
+        for spec in "status:status" "vni:vni" "mac:mac" \
+            "bgp summary:bgp-summary" "routes:routes" \
+            "resources:resources" "reconciliation:reconciliation"; do
+            cmd=${spec%%:*}
+            want=${spec#*:}
+            : >"$STUB_LOG"
+            # shellcheck disable=SC2086  # the bgp summary path is two words
+            _vyatta_op_run show evpn $cmd >/dev/null 2>&1
+            expect_ok "vendor op wrapper dispatches show evpn $cmd" \
+                grep -qx "$want" "$STUB_LOG"
+        done
 
         op_rc=0
         op_out=$(_vyatta_op_run show evpn bogus 2>&1) || op_rc=$?
