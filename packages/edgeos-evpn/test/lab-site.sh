@@ -239,12 +239,21 @@ case "$cmd" in
         ;;
     returnValues)
         awk -F'|' -v p="$path" '
-            $1 == p { if ($2 != "") { print $2; found=1 } next }
+            $1 == p && $2 != "" {
+                printf "%c%s%c ", 39, $2, 39; found=1
+            }
+            END { if (!found) exit 1; print "" }
+        ' "$DB"
+        ;;
+    listNodes)
+        awk -F'|' -v p="$path" '
             index($1, p " ") == 1 {
                 rest = substr($1, length(p) + 2); split(rest, a, " ")
-                if (a[1] != "" && !seen[a[1]]++) { print a[1]; found=1 }
+                if (a[1] != "" && !seen[a[1]]++) {
+                    printf "%c%s%c ", 39, a[1], 39; found=1
+                }
             }
-            END { if (!found) exit 1 }
+            END { if (!found) exit 1; print "" }
         ' "$DB"
         ;;
     *) exit 2 ;;

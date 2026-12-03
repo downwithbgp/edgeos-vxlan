@@ -15,7 +15,7 @@ EVPN_SBIN_DIR=${EVPN_SBIN_DIR:-/opt/edgeos-evpn/sbin}
 mode=${1:-}
 instance=${EVPN_INSTANCE:-}
 if [ -z "$instance" ]; then
-    list=$(evpn_cfg_values protocols evpn 2>/dev/null) || evpn_die "EVPN is not configured"
+    list=$(evpn_cfg_children protocols evpn 2>/dev/null) || evpn_die "EVPN is not configured"
     count=$(awk 'NF { n++ } END { print n + 0 }' <<<"$list")
     [ "$count" -eq 1 ] || evpn_die "exactly one EVPN instance is required"
     instance=$(awk 'NF { print; exit }' <<<"$list")

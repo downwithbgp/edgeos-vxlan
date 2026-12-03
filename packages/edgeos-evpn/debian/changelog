@@ -1,3 +1,22 @@
+edgeos-evpn (0.5.8+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Enumerate tagged EVPN children with the vendor `listNodes` API instead of
+    `returnValues`.  On EdgeOS 3.0.1 `returnValues` returns only multi-value
+    leaf values; for a tagged node it returns nothing, so a valid staged
+    neighbor/VNI was reported as missing and the native commit failed with
+    "at least one bgp neighbor is required" / "at least one vni is required"
+    (ENG-IPV6-23).  The parent template commit expressions were already
+    correct and are unchanged.
+  * Strip and split the vendor's single-quoted multi-value output from
+    `returnValues`, so route-target and route-distinguisher values are
+    validated without literal quote characters.
+  * Add native-configuration regressions covering one and multiple
+    neighbors/VNIs, missing and incomplete leaves, invalid values, disable,
+    re-enable, neighbor/VNI changes, the route-reflector-client flag,
+    complete deletion and last-known-good preservation.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Wed, 02 Dec 2026 00:00:00 +0000
+
 edgeos-evpn (0.5.7+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Correct the native EdgeOS template tree: remove the unsupported

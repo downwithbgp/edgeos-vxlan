@@ -256,7 +256,10 @@ evpn_cfg_values() {
     err=$(mktemp "${TMPDIR:-/tmp}/evpn-api.XXXXXX") || return 1
     if value=$("$EVPN_CLI_API" returnValues "$@" 2>"$err"); then
         rm -f "$err"
-        printf '%s' "$value"
+        # The vendor API prints each multi-value leaf as a single-quoted
+        # token, space-separated on one line.  Strip the quoting and emit one
+        # value per line so callers can parse it like listNodes output.
+        printf '%s\n' "$value" | tr -d "'" | tr ' ' '\n' | awk 'NF'
         return 0
     fi
     if [ -s "$err" ]; then
@@ -272,6 +275,40 @@ evpn_cfg_values() {
 evpn_cfg_values_optional() {
     local value rc=0
     value=$(evpn_cfg_values "$@") || rc=$?
+    case "$rc" in
+        0) printf '%s' "$value" ;;
+        1) : ;;
+        *) return 2 ;;
+    esac
+    return 0
+}
+
+# Enumerate tagged child nodes in the working configuration.  The vendor
+# returnValues API returns the values of multi-value leaves only; a tagged
+# node has no scalar value, so returnValues returns nothing for it.  The
+# vendor listNodes API (cfgPathGetChildNodes) is the correct child/tag
+# enumeration primitive.  It prints single-quoted tag values separated by
+# spaces.
+evpn_cfg_children() {
+    local err out rc=0
+    err=$(mktemp "${TMPDIR:-/tmp}/evpn-api.XXXXXX") || return 1
+    if out=$("$EVPN_CLI_API" listNodes "$@" 2>"$err"); then
+        rm -f "$err"
+        printf '%s\n' "$out" | tr -d "'" | tr ' ' '\n' | awk 'NF'
+        return 0
+    fi
+    if [ -s "$err" ]; then
+        evpn_log "configuration API failure: $(cat "$err")"
+        rm -f "$err"
+        return 2
+    fi
+    rm -f "$err"
+    return 1
+}
+
+evpn_cfg_children_optional() {
+    local value rc=0
+    value=$(evpn_cfg_children "$@") || rc=$?
     case "$rc" in
         0) printf '%s' "$value" ;;
         1) : ;;

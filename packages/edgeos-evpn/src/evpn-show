@@ -33,7 +33,7 @@ fi
 
 instance=${EVPN_INSTANCE:-}
 if [ -z "$instance" ]; then
-    if ! list=$(evpn_cfg_values protocols evpn 2>/dev/null); then
+    if ! list=$(evpn_cfg_children protocols evpn 2>/dev/null); then
         list=
     fi
     count=$(awk 'NF { n++ } END { print n + 0 }' <<<"$list")

@@ -44,7 +44,7 @@ evpn_config_reset() {
 
 evpn_config_instance_count() {
     local list count
-    list=$(evpn_cfg_values protocols evpn) || return $?
+    list=$(evpn_cfg_children protocols evpn) || return $?
     count=$(printf '%s\n' "$list" | awk 'NF { n++ } END { print n + 0 }')
     printf '%s\n' "$count"
 }
@@ -98,7 +98,7 @@ evpn_config_read() {
     DESIRED_LOCAL_AS=$(evpn_cfg_optional protocols evpn "$instance" bgp local-as)
     DESIRED_ROUTER_ID=$(evpn_cfg_optional protocols evpn "$instance" bgp router-id)
 
-    list=$(evpn_cfg_values_optional protocols evpn "$instance" bgp neighbor) || {
+    list=$(evpn_cfg_children_optional protocols evpn "$instance" bgp neighbor) || {
         rc=$?
         [ "$rc" -eq 2 ] && evpn_die "configuration API failure reading bgp neighbors"
         list=
@@ -116,7 +116,7 @@ evpn_config_read() {
         evpn_config_validate_text "neighbor $n description" "${NEIGHBOR_DESCRIPTION[$n]}"
     done <<<"$list"
 
-    list=$(evpn_cfg_values_optional protocols evpn "$instance" vni) || {
+    list=$(evpn_cfg_children_optional protocols evpn "$instance" vni) || {
         rc=$?
         [ "$rc" -eq 2 ] && evpn_die "configuration API failure reading VNIs"
         list=
