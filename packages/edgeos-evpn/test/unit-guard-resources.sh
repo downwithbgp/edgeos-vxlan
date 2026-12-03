@@ -267,19 +267,47 @@ run_guard() {
         >"$CASE/guard.log" 2>&1; printf '%s\n' "$?" >"$CASE/guard.rc")
 }
 
-# 1. Idle FRR-equivalent workload.
+# 1. Idle FRR-equivalent workload.  Use the target's four-core capacity so the
+#    guard's own (now accounted) CPU is compared to device capacity, not one
+#    compressed test core.
 setup_case idle
+export EVPN_TEST_CPU_CAPACITY=4
 write_daemons "$(start_sleep)" "$(start_sleep)" "$(start_sleep)" "$(start_sleep)"
 run_guard 6
 assert_no_stop "idle FRR-equivalent workload is not stopped"
 assert_value observed running "idle instance remains running"
 assert_present guard.cpu_percent "idle sample records a product CPU percentage"
 assert_cpu_below "idle product CPU stays below the stop threshold" 50
+if state_value guard.cpu_processes | grep -q 'guard:'; then
+    ok
+else
+    bad "the guard's own process and reaped-child CPU identity is missing"
+fi
+
+# 1b. RSS is an independent measurement, not a value that happens to be zero
+#     whenever PSS is available.  The real sleep processes have a nonzero
+#     VmRSS in /proc/<pid>/status.
+setup_case rss-independent
+export EVPN_TEST_CPU_CAPACITY=4
+write_daemons "$(start_sleep)" "$(start_sleep)" "$(start_sleep)"
+run_guard 6
+assert_no_stop "RSS measurement does not stop an idle instance"
+rss=$(state_value guard.rss_kb)
+if [ -n "$rss" ] && [ "$rss" -gt 0 ]; then
+    ok
+else
+    bad "guard.rss_kb is zero or absent while VmRSS is available (got '$rss')"
+fi
+assert_value guard.rss_missing 0 "RSS measurement records no missing process"
 
 # 2. Short startup CPU burst.  The burst is visible to the metric but ends
 #    before the bounded startup settle has elapsed.
 setup_case startup-burst
 export EVPN_TEST_CPU_STARTUP_SETTLE=3
+# The guard's own CPU is part of the metric; keep the steady threshold above
+# the harness overhead so this case measures the short burst, not the test
+# host.
+export EVPN_TEST_CPU_STOP_PERCENT=95
 busy=$(start_busy)
 write_daemons "$(start_sleep)" "$(start_sleep)" "$busy"
 start_helper bash -c "sleep 1; kill -TERM $busy 2>/dev/null || true; sleep 300" >/dev/null
@@ -370,6 +398,9 @@ assert_value observed running "initial sample leaves the instance running"
 setup_case short-interval
 export EVPN_TEST_GUARD_INTERVAL=0
 export EVPN_TEST_CPU_STOP_SECONDS=0
+# The zero guard interval makes the guard itself spin; keep the threshold out
+# of reach so this case tests the zero-interval arithmetic, not host speed.
+export EVPN_TEST_CPU_STOP_PERCENT=1000
 write_daemons "$(start_sleep)" "$(start_sleep)" "$(start_sleep)"
 run_guard 2
 assert_no_stop "an abnormally short sampling interval does not stop"
@@ -406,6 +437,7 @@ assert_cpu_at_least "supervisor plus child exceeds one core" 100
 #     deterministic R10 reproduction: the host-wide fixture reports 78% busy
 #     while the product daemons are idle, so the old metric stops the instance.
 setup_case unrelated-cpu
+export EVPN_TEST_CPU_CAPACITY=4
 write_daemons "$(start_sleep)" "$(start_sleep)" "$(start_sleep)"
 unrelated=$(start_busy)
 kill -0 "$unrelated" 2>/dev/null && ok || bad "unrelated CPU workload did not start"
@@ -447,5 +479,40 @@ grep -q 'Failure:           guard: resource stop threshold: cpu' "$CASE/status.o
     bad "show evpn status omits the guard failure"
 grep -q 'configured but not running' "$CASE/status.out" && ok ||
     bad "show evpn status does not diagnose the stopped runtime"
+
+# 13b. A PSS stop must be recorded as a PSS decision with its own value and
+#      threshold, not mislabelled with the CPU metric.  The guard's decision
+#      record is persistent evidence; its permissions are bounded.
+setup_case pss-stop
+enable_fake_proc
+pss_pids=()
+for _ in 1 2 3; do
+    p=$(start_sleep)
+    write_fake_stat "$p" 0 0 100
+    printf 'Pss: 23000 kB\n' >"$CASE/procroot/$p/smaps_rollup"
+    printf 'VmRSS: 24000 kB\n' >"$CASE/procroot/$p/status"
+    pss_pids+=("$p")
+done
+write_daemons "${pss_pids[0]}" "${pss_pids[1]}" "${pss_pids[2]}"
+run_guard 8
+assert_value guard.stop pss "PSS stop threshold is recorded"
+if grep -q 'metric=pss' "$CASE/evidence/guard-decisions.log" &&
+    grep -q 'value=69000' "$CASE/evidence/guard-decisions.log" &&
+    grep -q 'threshold=65536' "$CASE/evidence/guard-decisions.log"; then
+    ok
+else
+    bad "the PSS decision does not carry the PSS metric/value/threshold"
+fi
+if grep -q 'metric=cpu' "$CASE/evidence/guard-decisions.log"; then
+    bad "the PSS decision is mislabelled as a CPU decision"
+else
+    ok
+fi
+if [ "$(stat -c %a "$CASE/evidence/guard-decisions.log")" = 640 ]; then
+    ok
+else
+    bad "the guard decision record is not mode 0640"
+fi
+
 
 finish

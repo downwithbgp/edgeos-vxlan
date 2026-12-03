@@ -142,6 +142,16 @@ These commands are read-only. They validate the instance and use fixed
 instance-scoped FRR queries inside the owned namespace; they do not accept
 arbitrary shell or vtysh fragments.
 
+The resource guard attributes CPU to the supervisor, mgmtd/zebra/bgpd, and
+the guard itself plus the short-lived helpers it reaps (including the periodic
+vtysh query). It records PSS and RSS independently and writes one bounded
+decision line naming the actual stop metric, observed value and threshold to
+`/etc/edgeos-evpn/evidence/guard-decisions.log` (mode 0640). That file is
+separate from the D1 bridge-preservation marker and hardware-qualification
+evidence. FRR pathspace cleanup requires the product ownership record inside
+the pathspace; a foreign resource at an `evpn<N>` path is preserved and
+refused.
+
 The instance is resolved from the active configuration without a
 configuration session. A configured instance that is starting, disabled,
 stopped by the resource guard or degraded is reported with that state and

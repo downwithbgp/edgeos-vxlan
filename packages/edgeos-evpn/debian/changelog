@@ -1,3 +1,25 @@
+edgeos-evpn (0.5.10+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Account the guard's own CPU and the CPU of the short-lived children it
+    reaps (the periodic vtysh query and helpers) in product-attributed CPU.
+    The supervisor's reaped-child CPU is still excluded so daemon time is
+    not double-counted.
+  * Record PSS and RSS as independent measurements.  RSS was previously
+    accumulated only when PSS was unavailable, so guard.rss_kb was zero on
+    the target despite a nonzero VmRSS.  PSS remains the 64 MiB stop metric;
+    RSS is recorded and enforced against its existing 96 MiB ceiling.
+  * Record the actual stop metric, observed value and threshold in the
+    bounded guard decision: CPU, CPU startup, PSS, RSS, MemAvailable, NAND,
+    log growth or lifecycle.  A non-CPU stop is no longer mislabelled as a
+    CPU decision, the startup decision carries its 95 % threshold, and the
+    decision file is created mode 0640.
+  * Require a positive ownership record inside an FRR pathspace before the
+    product removes it.  A foreign resource at an evpn<N> path is preserved
+    and refused; instance startup claims a fresh empty pathspace and refuses
+    a non-empty unowned one.  The package postrm applies the same rule.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Thu, 03 Dec 2026 00:00:00 +0000
+
 edgeos-evpn (0.5.9+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Correct the resource-guard CPU metric.  It now sums the product's own

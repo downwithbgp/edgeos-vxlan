@@ -355,6 +355,8 @@ trap on_exit EXIT
 
 require_state
 EVPN_GENERATION=$(evpn_state_generation)
+evpn_frr_runtime_claim "$INSTANCE" "$EVPN_GENERATION" ||
+    evpn_die "cannot claim the owned FRR pathspace for $INSTANCE"
 start_mgmtd || evpn_die "mgmtd failed to start; coherent MGMTd mode is mandatory"
 start_zebra || evpn_die "zebra failed to start"
 start_bgpd || evpn_die "bgpd failed to start"

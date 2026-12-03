@@ -101,11 +101,12 @@ case "$mode" in
         show_state
         echo
         echo "Resource sample (from the guard):"
-        for key in guard.pss_kb guard.rss_kb guard.memavailable_kb guard.nand_free_kb \
-            guard.cpu_metric guard.cpu_percent guard.cpu_window_seconds \
-            guard.cpu_threshold guard.cpu_capacity guard.cpu_processes \
-            guard.cpu_missing guard.cpu_phase guard.cpu_samples guard.stop_at \
-            guard.last_valid guard.warning guard.stop; do
+        for key in guard.pss_kb guard.pss_fallback guard.rss_kb guard.rss_missing \
+            guard.memory_processes guard.memavailable_kb guard.nand_free_kb \
+            guard.log_growth_bytes guard.cpu_metric guard.cpu_percent \
+            guard.cpu_window_seconds guard.cpu_threshold guard.cpu_capacity \
+            guard.cpu_processes guard.cpu_missing guard.cpu_phase \
+            guard.cpu_samples guard.stop_at guard.last_valid guard.warning guard.stop; do
             printf '%-24s %s\n' "$key" "$(evpn_state_get "$key" 2>/dev/null || true)"
         done
         if [ -r "$EVPN_INSTANCE_DIR/daemons" ]; then

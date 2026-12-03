@@ -605,8 +605,59 @@ evpn_state_init() {
     EVPN_INSTANCE_LOCK_HELD=0
 }
 
-# Remove only one instance's FRR pathspace.  The shared /run/edgeos-frr root,
-# its lifecycle lock/consumer records and every foreign pathspace are
+# Positive ownership record for one FRR pathspace.  A directory name alone is
+# not ownership: a foreign resource can occupy an evpn<N> path, and removing
+# it would destroy evidence or another consumer's state.  The product writes
+# this record before starting the instance's daemons and removes the
+# pathspace only when the record names this instance and this product.
+EVPN_FRR_OWNERSHIP_FILE=${EVPN_FRR_OWNERSHIP_FILE:-.edgeos-evpn-owned}
+
+evpn_frr_runtime_owned() {
+    local instance=${1:-${EVPN_INSTANCE:-}} root dir marker name product
+    evpn_valid_instance "$instance" || return 1
+    root=${EVPN_FRR_RUNTIME_ROOT:-/run/edgeos-frr/frr}
+    [ -d "$root" ] && [ ! -L "$root" ] || return 1
+    dir="$root/$instance"
+    [ -d "$dir" ] && [ ! -L "$dir" ] || return 1
+    marker="$dir/$EVPN_FRR_OWNERSHIP_FILE"
+    [ -f "$marker" ] && [ ! -L "$marker" ] || return 1
+    name=$(evpn_kv_get "$marker" instance 2>/dev/null) || return 1
+    [ "$name" = "$instance" ] || return 1
+    product=$(evpn_kv_get "$marker" product 2>/dev/null) || return 1
+    [ "$product" = edgeos-evpn ] || return 1
+    return 0
+}
+
+# Claim the pathspace created by edgeos-frr-runtime-hold.  A fresh empty
+# directory is claimable; an existing marker is claimable only when it is
+# already ours; a non-empty unowned directory or a foreign marker is a
+# refusal.  The marker is written atomically before daemon startup.
+evpn_frr_runtime_claim() {
+    local instance=${1:-${EVPN_INSTANCE:-}} generation=${2:-} root dir marker
+    evpn_valid_instance "$instance" || return 1
+    root=${EVPN_FRR_RUNTIME_ROOT:-/run/edgeos-frr/frr}
+    [ -d "$root" ] && [ ! -L "$root" ] || return 1
+    dir="$root/$instance"
+    [ -d "$dir" ] && [ ! -L "$dir" ] || return 1
+    marker="$dir/$EVPN_FRR_OWNERSHIP_FILE"
+    if [ -e "$marker" ] && ! evpn_frr_runtime_owned "$instance"; then
+        printf 'edgeos-evpn: refusing to claim a foreign FRR pathspace marker: %s\n' "$marker" >&2
+        return 1
+    fi
+    if [ ! -e "$marker" ] && [ -n "$(find "$dir" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
+        printf 'edgeos-evpn: refusing to claim a non-empty unowned FRR pathspace: %s\n' "$dir" >&2
+        return 1
+    fi
+    evpn_atomic_write "$marker" 0640 "instance=$instance
+product=edgeos-evpn
+generation=$generation
+claimed=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+" || return 1
+    return 0
+}
+
+# Remove only one instance's *owned* FRR pathspace.  The shared /run/edgeos-frr
+# root, its lifecycle lock/consumer records and every foreign pathspace are
 # preserved.  The caller must have stopped the instance's daemons first.
 evpn_frr_runtime_cleanup() {
     local instance=${1:-${EVPN_INSTANCE:-}} root dir
@@ -620,6 +671,10 @@ evpn_frr_runtime_cleanup() {
     esac
     [ -L "$dir" ] && return 0
     [ -d "$dir" ] || return 0
+    if ! evpn_frr_runtime_owned "$instance"; then
+        printf 'edgeos-evpn: refusing to remove unowned FRR pathspace %s\n' "$dir" >&2
+        return 1
+    fi
     rm -rf -- "$dir"
 }
 

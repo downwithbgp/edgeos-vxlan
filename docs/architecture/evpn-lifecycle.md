@@ -205,10 +205,10 @@ with recorded evidence.
 | `RECOVERY_ATTEMPTS` | 3 | Namespace/device rebuild attempts before `failed`. |
 | `RESOURCE_WARN_PSS` | 48 MiB | Aggregate PSS warning. |
 | `RESOURCE_STOP_PSS` | 64 MiB | Aggregate PSS stop. |
-| `RESOURCE_STOP_RSS` | 96 MiB | Aggregate RSS stop. |
+| `RESOURCE_STOP_RSS` | 96 MiB | Aggregate RSS stop; RSS is recorded independently of PSS. |
 | `MEMAVAILABLE_FLOOR` | 40 MiB | System memory floor. |
 | `NAND_FLOOR` | 50 MiB | Flash free floor. |
-| `CPU_STOP` | >50% of online-CPU capacity for 60 s | Sustained product-process CPU stop. |
+| `CPU_STOP` | >50% of online-CPU capacity for 60 s | Sustained product-process CPU stop (supervisor, mgmtd/zebra/bgpd, guard self and reaped helpers). |
 | `CPU_STARTUP_SETTLE` | 60 s | Post-readiness steady-state CPU settle. |
 | `CPU_STARTUP_STOP` | >95% for 30 s | Startup hard cap during the settle. |
 | `LOG_GROWTH_STOP` | >1 MiB/min | Log-growth stop. |
@@ -506,7 +506,8 @@ FRR process remains host root unless the dedicated-user/capability variant is ad
 therefore adds defense-in-depth controls, not privilege separation:
 
 * a private runtime prefix and private filesystem paths;
-* a private FRR pathspace/run directory;
+* a private FRR pathspace/run directory, with a product ownership record that is checked before
+  any cleanup; a foreign resource at an `evpn<N>` path is preserved and refused;
 * systemd filesystem and capability hardening where the target supports it;
 * private Unix VTY sockets, no TCP VTY;
 * no EdgeOS daemon replacement;
@@ -573,23 +574,30 @@ container.
 | Metric | Warning | Stop | Action |
 |---|---:|---:|---|
 | Aggregate PSS of mgmtd/zebra/bgpd | 48 MiB | 64 MiB | Stop EVPN target; owned VXLAN ports down; report. |
-| Aggregate RSS | — | 96 MiB | Same. |
+| Aggregate RSS | — | 96 MiB | Same; independent of PSS and recorded always. |
 | `MemAvailable` | — | <40 MiB | Same; do not touch EdgeOS processes. |
 | NAND free | — | <50 MiB | Stop EVPN; report; do not delete unrelated files. |
-| CPU (product supervisor+daemons) | — | >50% of online-CPU capacity for 60 s after a 60 s settle | Stop EVPN; report; >95% for 30 s is a startup hard cap. |
+| CPU (product supervisor, daemons, guard and its reaped helpers) | — | >50% of online-CPU capacity for 60 s after a 60 s settle | Stop EVPN; report; >95% for 30 s is a startup hard cap. |
 | Log growth | — | >1 MiB/min | Stop EVPN; report; preserve a bounded diagnostic. |
 
 The guard samples every 5 s. The CPU metric is the sum of `utime+stime` for the instance's
-supervisor and `mgmtd`/`zebra`/`bgpd`, read from `/proc/<pid>/stat` with the process start time as
-identity; a restart or a reused pid starts a new baseline. The interval uses the monotonic
-`/proc/uptime`; the percentage is normalized by the online CPU count and the 100 Hz USER_HZ, so
-50% means 50% of the device's CPU capacity, not one core. The reference peer, the qualification
-driver, vendor processes and iowait are outside the metric. The first 60 s after readiness is a
-bounded settle: the 50%/60 s stop is not applied, but a >95%/30 s hard cap and the memory, storage
-and log-growth stops remain active. After the settle the 60 s window starts fresh. Each
-guard-triggered stop records one bounded decision line (metric, value, threshold, window, capacity,
-process identities, phase and timestamp) in the instance state and
-`/etc/edgeos-evpn/evidence/guard-decisions.log`. The guard never kills an EdgeOS process, deletes a
+supervisor and `mgmtd`/`zebra`/`bgpd`, plus the guard's own `utime+stime+cutime+cstime`, read from
+`/proc/<pid>/stat` with the process start time as identity; a restart or a reused pid starts a new
+baseline. The guard's reaped-child fields include the periodic `vtysh` query and the short-lived
+helpers it runs. The supervisor's reaped-child fields are deliberately not included: the supervisor
+reaps daemons, so charging that CPU would double-count daemon time already sampled. The process stat
+aggregates all threads of the thread group, so a main-pid read does not double-count threads. The
+interval uses the monotonic `/proc/uptime`; the percentage is normalized by the online CPU count and
+the 100 Hz USER_HZ, so 50% means 50% of the device's CPU capacity, not one core. The reference peer,
+the qualification driver, vendor processes and iowait are outside the metric. The first 60 s after
+readiness is a bounded settle: the 50%/60 s stop is not applied, but a >95%/30 s hard cap and the
+memory, storage and log-growth stops remain active. After the settle the 60 s window starts fresh.
+Each guard-triggered stop records one bounded decision line (metric, observed value, threshold,
+window, capacity, process identities, phase and timestamp) in the instance state and
+`/etc/edgeos-evpn/evidence/guard-decisions.log`; the line names the actual stop metric (CPU, CPU
+startup, PSS, RSS, MemAvailable, NAND, log growth or lifecycle), so a memory or storage stop is not
+mislabelled as a CPU stop. The decision file is mode 0640 and is separate from the D1 marker and
+hardware-qualification evidence. The guard never kills an EdgeOS process, deletes a
 non-EVPN file, reboots the router or changes kernel modules. If a metric cannot be read (for example
 no `smaps_rollup`), the guard records the limitation and does not claim the threshold was enforced;
 IX-D records the exact measurement method.

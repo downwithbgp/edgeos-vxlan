@@ -9,6 +9,27 @@ if [ -z "$ROOT" ] && command -v systemctl >/dev/null 2>&1; then
     systemctl reset-failed 'edgeos-evpn-guard@*.service' >/dev/null 2>&1 || true
 fi
 
+# A pathspace is removable only when the product ownership record inside it
+# names this instance and this product.  The directory name alone is not
+# ownership: a foreign resource at an evpn<N> path must remain a refusal.
+remove_owned_pathspace() {
+    dir=$1
+    [ -d "$dir" ] || return 0
+    [ -L "$dir" ] && return 0
+    marker="$dir/.edgeos-evpn-owned"
+    if [ ! -f "$marker" ] || [ -L "$marker" ]; then
+        echo "edgeos-evpn: preserving unowned FRR pathspace $dir" >&2
+        return 0
+    fi
+    name=$(awk -F= '$1 == "instance" { print $2; exit }' "$marker" 2>/dev/null)
+    product=$(awk -F= '$1 == "product" { print $2; exit }' "$marker" 2>/dev/null)
+    if [ "$name" = "${dir##*/}" ] && [ "$product" = "edgeos-evpn" ]; then
+        rm -rf "$dir"
+    else
+        echo "edgeos-evpn: preserving foreign FRR pathspace $dir" >&2
+    fi
+}
+
 case "$1" in
     remove)
         if command -v ip >/dev/null 2>&1 &&
@@ -18,18 +39,14 @@ case "$1" in
         else
             rm -rf "$ROOT"/run/edgeos-evpn
             for dir in "$ROOT"/run/edgeos-frr/frr/evpn[0-9]*; do
-                [ -d "$dir" ] || continue
-                [ -L "$dir" ] && continue
-                rm -rf "$dir"
+                remove_owned_pathspace "$dir"
             done
         fi
         ;;
     purge)
         rm -rf "$ROOT"/run/edgeos-evpn
         for dir in "$ROOT"/run/edgeos-frr/frr/evpn[0-9]*; do
-            [ -d "$dir" ] || continue
-            [ -L "$dir" ] && continue
-            rm -rf "$dir"
+            remove_owned_pathspace "$dir"
         done
         rm -f "$ROOT"/etc/edgeos-evpn/bridge-preservation.qualified
         if [ -d "$ROOT"/etc/edgeos-evpn/evidence ]; then
