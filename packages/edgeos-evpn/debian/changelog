@@ -1,3 +1,28 @@
+edgeos-evpn (0.5.9+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Correct the resource-guard CPU metric.  It now sums the product's own
+    supervisor and daemons (mgmtd, zebra, bgpd) from /proc/<pid>/stat, using
+    per-process utime/stime and start-time identity, a monotonic /proc/uptime
+    interval and the online-CPU capacity normalization.  The previous
+    host-wide /proc/stat calculation counted the reference peer, the
+    qualification driver, vendor processes and iowait as product CPU.
+  * Add a bounded 60 s post-readiness CPU settle for the steady-state 50 % /
+    60 s stop, with a 95 % / 30 s startup hard cap.  The settle removes the
+    R10 initialization misclassification without disabling CPU protection.
+  * Record a bounded guard decision (metric, value, threshold, window,
+    capacity, process identities, phase, timestamp) in the instance state and
+    /etc/edgeos-evpn/evidence/guard-decisions.log.
+  * Resolve operational instances through the session-independent active
+    configuration API; the configuration-session listNodes call is not usable
+    in op mode.  Add the missing show evpn bgp intermediate node and report
+    configured-but-disabled/stopped/degraded instances accurately instead of
+    "EVPN is not configured".
+  * Remove only the owned FRR pathspace on instance stop and package removal;
+    preserve the shared runtime root, lifecycle records and foreign
+    pathspaces.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Thu, 03 Dec 2026 00:00:00 +0000
+
 edgeos-evpn (0.5.8+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Enumerate tagged EVPN children with the vendor `listNodes` API instead of

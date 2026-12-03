@@ -153,12 +153,16 @@ stop_all() {
     stop_pid "$MGMTD_PID" mgmtd
     BGPD_PID='' ZEBRA_PID='' MGMTD_PID=''
     rm -f "$DAEMONS_FILE" "$EVPN_READY_FILE" 2>/dev/null || true
+    # The daemons are gone; remove only this instance's FRR pathspace.  The
+    # shared runtime root and foreign pathspaces are preserved.
+    evpn_frr_runtime_cleanup "$INSTANCE" || true
 }
 
 write_daemons() {
     evpn_atomic_write "$DAEMONS_FILE" 0640 "mgmtd=$MGMTD_PID
 zebra=$ZEBRA_PID
 bgpd=$BGPD_PID
+supervisor=$$
 generation=$EVPN_GENERATION
 " 2>/dev/null || true
 }

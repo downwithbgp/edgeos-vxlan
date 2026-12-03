@@ -13,13 +13,13 @@ EVPN_SBIN_DIR=${EVPN_SBIN_DIR:-/opt/edgeos-evpn/sbin}
 . "$EVPN_LIBEXEC_DIR/evpn-common.sh"
 
 mode=${1:-}
-instance=${EVPN_INSTANCE:-}
-if [ -z "$instance" ]; then
-    list=$(evpn_cfg_children protocols evpn 2>/dev/null) || evpn_die "EVPN is not configured"
-    count=$(awk 'NF { n++ } END { print n + 0 }' <<<"$list")
-    [ "$count" -eq 1 ] || evpn_die "exactly one EVPN instance is required"
-    instance=$(awk 'NF { print; exit }' <<<"$list")
+if ! evpn_resolve_instance; then
+    evpn_die "EVPN is not configured on this system"
 fi
+if [ "$EVPN_RESOLVE_SOURCE" = state_stale ]; then
+    evpn_die "EVPN is not configured on this system (stale runtime state for $EVPN_INSTANCE)"
+fi
+instance=$EVPN_INSTANCE
 evpn_state_init "$instance"
 
 case "$mode" in
@@ -27,8 +27,16 @@ case "$mode" in
     *) evpn_die "unsupported query: ${mode:-missing}" ;;
 esac
 
+if [ "$(evpn_state_desired)" = stopped ]; then
+    evpn_die "EVPN instance $instance is configured but administratively disabled"
+fi
+observed=$(evpn_state_observed 2>/dev/null || echo absent)
+if [ "$observed" = failed ] || [ "$observed" = degraded ]; then
+    reason=$(evpn_state_get failure 2>/dev/null || true)
+    evpn_die "EVPN instance $instance is configured but not running ($observed${reason:+: $reason})"
+fi
 if [ ! -r "$EVPN_FRR_DIR/bgpd.conf" ] || ! evpn_ns_exists; then
-    evpn_die "EVPN instance $instance is not running (namespace or generated configuration missing)"
+    evpn_die "EVPN instance $instance is configured but not running (namespace or generated configuration missing)"
 fi
 
 runtime_current=${EVPN_RUNTIME_CURRENT:-/usr/lib/edgeos-frr/current}
@@ -60,5 +68,5 @@ case "$mode" in
         ;;
 esac
 
-exec ip netns exec "$EVPN_NS" "$vtysh" -N "$instance" \
+exec "$EVPN_IP" netns exec "$EVPN_NS" "$vtysh" -N "$instance" \
     --config_dir "$EVPN_FRR_DIR" -c "$cmd"

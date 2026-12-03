@@ -16,14 +16,24 @@ mode=${1:-status}
 shift || true
 
 # The op-mode `allowed:` helper must run without privilege escalation.
+# Operational completion follows the active configuration; runtime state is a
+# fallback only when the active-config API is unavailable.
 if [ "$mode" = --list-vnis ]; then
-    root=${EVPN_STATE_ROOT:-/run/edgeos-evpn}
-    for dir in "$root"/evpn[0-9]*; do
-        [ -d "$dir" ] || continue
-        awk -F= '/^vni\.[0-9]+\.mtu=/ {
-            k = $1; sub(/^vni\./, "", k); sub(/\.mtu$/, "", k); print k }' \
-            "$dir/desired" 2>/dev/null
-    done | sort -n
+    if list=$(evpn_op_instances 2>/dev/null); then
+        for inst in $list; do
+            [ -r "$EVPN_STATE_ROOT/$inst/desired" ] || continue
+            awk -F= '/^vni\.[0-9]+\.mtu=/ {
+                k = $1; sub(/^vni\./, "", k); sub(/\.mtu$/, "", k); print k }' \
+                "$EVPN_STATE_ROOT/$inst/desired" 2>/dev/null
+        done | sort -n
+    else
+        for dir in "$EVPN_STATE_ROOT"/evpn[0-9]*; do
+            [ -d "$dir" ] || continue
+            awk -F= '/^vni\.[0-9]+\.mtu=/ {
+                k = $1; sub(/^vni\./, "", k); sub(/\.mtu$/, "", k); print k }' \
+                "$dir/desired" 2>/dev/null
+        done | sort -n
+    fi
     exit 0
 fi
 
@@ -31,28 +41,19 @@ if [ "$EVPN_TEST_MODE" != 1 ] && [ "$(id -u)" -ne 0 ]; then
     exec sudo -n -- "$0" "$mode" "$@"
 fi
 
-instance=${EVPN_INSTANCE:-}
-if [ -z "$instance" ]; then
-    if ! list=$(evpn_cfg_children protocols evpn 2>/dev/null); then
-        list=
-    fi
-    count=$(awk 'NF { n++ } END { print n + 0 }' <<<"$list")
-    if [ "$count" -eq 0 ]; then
-        if [ -d "$EVPN_STATE_ROOT" ]; then
-            instance=$(find "$EVPN_STATE_ROOT" -mindepth 1 -maxdepth 1 -type d \
-                -name 'evpn[0-9]*' -printf '%f\n' 2>/dev/null | head -1)
-        fi
-        [ -n "$instance" ] || evpn_die "EVPN is not configured on this system"
-    elif [ "$count" -eq 1 ]; then
-        instance=$(awk 'NF { print; exit }' <<<"$list")
-    else
-        evpn_die "more than one EVPN instance is configured; v1 supports one"
-    fi
+if ! evpn_resolve_instance; then
+    evpn_die "EVPN is not configured on this system"
 fi
-evpn_state_init "$instance"
+if [ "$EVPN_RESOLVE_SOURCE" = state_stale ]; then
+    evpn_die "EVPN is not configured on this system (stale runtime state for $EVPN_INSTANCE)"
+fi
+evpn_state_init "$EVPN_INSTANCE"
 
 show_state() {
     printf 'Instance:          %s\n' "$EVPN_INSTANCE"
+    if [ "$EVPN_RESOLVE_SOURCE" = state_unavailable ]; then
+        printf 'Configuration:     active configuration unavailable; runtime state used\n'
+    fi
     printf 'Desired:           %s\n' "$(evpn_state_desired)"
     printf 'Observed:          %s\n' "$(evpn_state_observed)"
     printf 'Phase:             %s\n' "$(evpn_state_phase)"
@@ -101,7 +102,10 @@ case "$mode" in
         echo
         echo "Resource sample (from the guard):"
         for key in guard.pss_kb guard.rss_kb guard.memavailable_kb guard.nand_free_kb \
-            guard.cpu_percent guard.warning guard.stop; do
+            guard.cpu_metric guard.cpu_percent guard.cpu_window_seconds \
+            guard.cpu_threshold guard.cpu_capacity guard.cpu_processes \
+            guard.cpu_missing guard.cpu_phase guard.cpu_samples guard.stop_at \
+            guard.last_valid guard.warning guard.stop; do
             printf '%-24s %s\n' "$key" "$(evpn_state_get "$key" 2>/dev/null || true)"
         done
         if [ -r "$EVPN_INSTANCE_DIR/daemons" ]; then

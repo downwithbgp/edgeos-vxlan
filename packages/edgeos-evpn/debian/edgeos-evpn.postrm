@@ -17,10 +17,20 @@ case "$1" in
             echo "edgeos-evpn: live EVPN namespace remains; state retained for inspection" >&2
         else
             rm -rf "$ROOT"/run/edgeos-evpn
+            for dir in "$ROOT"/run/edgeos-frr/frr/evpn[0-9]*; do
+                [ -d "$dir" ] || continue
+                [ -L "$dir" ] && continue
+                rm -rf "$dir"
+            done
         fi
         ;;
     purge)
         rm -rf "$ROOT"/run/edgeos-evpn
+        for dir in "$ROOT"/run/edgeos-frr/frr/evpn[0-9]*; do
+            [ -d "$dir" ] || continue
+            [ -L "$dir" ] && continue
+            rm -rf "$dir"
+        done
         rm -f "$ROOT"/etc/edgeos-evpn/bridge-preservation.qualified
         if [ -d "$ROOT"/etc/edgeos-evpn/evidence ]; then
             echo "edgeos-evpn: preserving hardware qualification evidence in /etc/edgeos-evpn/evidence" >&2
