@@ -6,7 +6,7 @@ SELF=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 PASS=0
 FAIL=0
 STATUS=0
-for suite in unit-core unit-templates unit-native-templates unit-auth unit-package; do
+for suite in unit-core unit-templates unit-native-templates unit-auth unit-package unit-native-config; do
     out=$(bash "$SELF/$suite.sh" 2>&1)
     rc=$?
     printf '%s\n' "$out"
