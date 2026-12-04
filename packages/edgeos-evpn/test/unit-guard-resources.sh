@@ -305,16 +305,16 @@ assert_value guard.rss_missing 0 "RSS measurement records no missing process"
 #    before the bounded startup settle has elapsed.
 setup_case startup-burst
 export EVPN_TEST_CPU_STARTUP_SETTLE=3
-# The guard's own CPU is part of the metric; keep the steady threshold above
-# the harness overhead so this case measures the short burst, not the test
-# host.
-export EVPN_TEST_CPU_STOP_PERCENT=95
+# Use the target's four-core capacity so the guard's own CPU is measured
+# against device capacity while the default 50 % steady policy remains active.
+export EVPN_TEST_CPU_CAPACITY=4
 busy=$(start_busy)
 write_daemons "$(start_sleep)" "$(start_sleep)" "$busy"
 start_helper bash -c "sleep 1; kill -TERM $busy 2>/dev/null || true; sleep 300" >/dev/null
 run_guard 8
 assert_no_stop "a short startup CPU burst is not classified as sustained overload"
 assert_value observed running "startup-burst instance remains running"
+assert_cpu_below "the short startup burst stays below the 50% steady threshold" 50
 
 # 2b. Startup hard cap: a device-saturating burst still stops during settle.
 setup_case startup-hard-cap
@@ -399,8 +399,11 @@ assert_value observed running "initial sample leaves the instance running"
 setup_case short-interval
 export EVPN_TEST_GUARD_INTERVAL=0
 export EVPN_TEST_CPU_STOP_SECONDS=0
-# The zero guard interval makes the guard itself spin; keep the threshold out
-# of reach so this case tests the zero-interval arithmetic, not host speed.
+export EVPN_TEST_CPU_CAPACITY=4
+# The zero guard interval makes the guard itself spin.  This case exists to
+# prove the zero-interval arithmetic is safe, not to judge the steady-state
+# policy; keep the stop threshold out of reach so the shell does not stop on
+# its own test workload.
 export EVPN_TEST_CPU_STOP_PERCENT=1000
 write_daemons "$(start_sleep)" "$(start_sleep)" "$(start_sleep)"
 run_guard 2
