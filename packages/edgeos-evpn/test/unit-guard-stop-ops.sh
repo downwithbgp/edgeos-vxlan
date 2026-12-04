@@ -149,8 +149,9 @@ case "$cmd" in
     *) printf 'ok\n' ;;
 esac
 EOS
+    printf '#!/bin/sh\nexit 0\n' >"$CASE/bin/sync"
     chmod +x "$CASE/bin/op-api" "$CASE/bin/ip" "$CASE/bin/systemctl" \
-        "$CASE/bin/evpn-addr" "$CASE/runtime/current/bin/vtysh"
+        "$CASE/bin/evpn-addr" "$CASE/runtime/current/bin/vtysh" "$CASE/bin/sync"
 
     export EVPN_TEST_MODE=1
     export PATH="$CASE/bin:$PATH"
@@ -189,7 +190,7 @@ EOS
 }
 
 run_guard() {
-    (cd "$CASE" && timeout 10 bash "$GUARD" evpn0 \
+    (cd "$CASE" && timeout --kill-after=5 10 bash "$GUARD" evpn0 \
         >"$CASE/guard.log" 2>&1; printf '%s\n' "$?" >"$CASE/guard.rc")
 }
 
