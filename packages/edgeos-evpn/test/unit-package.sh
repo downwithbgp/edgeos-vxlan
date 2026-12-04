@@ -29,7 +29,7 @@ ok
 
 expect_ok "package architecture is all" test "$(dpkg-deb -f "$DEB" Architecture)" = all
 expect_ok "package version is the corrective version" \
-    test "$(dpkg-deb -f "$DEB" Version)" = 0.5.10+edgeos3.0.1.e50
+    test "$(dpkg-deb -f "$DEB" Version)" = 0.5.11+edgeos3.0.1.e50
 deps=$(dpkg-deb -f "$DEB" Depends)
 expect_ok "package depends on the exact static VXLAN package" \
     grep -q 'edgeos-vxlan (= 0.3.1+edgeos3.0.1.e50)' <<<"$deps"
@@ -56,6 +56,14 @@ for path in \
     lib/systemd/system/edgeos-evpn-guard@.service; do
     expect_ok "package contains $path" grep -q "$path" <<<"$contents"
 done
+# ProtectSystem=full makes /etc read-only on the target systemd 232.  The
+# packaged guard unit must carry the narrow write exception for its persistent
+# decision record, or the record silently never lands on the device.
+mkdir -p "$BUILD/extract"
+dpkg-deb -x "$DEB" "$BUILD/extract"
+expect_ok "guard unit grants the persistent decision-log directory" \
+    grep -qx 'ReadWritePaths=/etc/edgeos-evpn/evidence' \
+    "$BUILD/extract/lib/systemd/system/edgeos-evpn-guard@.service"
 expect_ok "package does not contain the static VXLAN reconciler" \
     bash -c "! grep -q 'vyatta-vxlan' <<<'$contents'"
 expect_ok "package does not contain the static interfaces vxlan tree" \

@@ -1,3 +1,13 @@
+edgeos-evpn (0.5.11+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Grant the guard unit write access to /etc/edgeos-evpn/evidence with
+    ReadWritePaths=.  ProtectSystem=full makes /etc read-only on the target
+    systemd 232, so the persistent guard decision log could not be written on
+    the device and the failure was silent.  The narrow exception ships in the
+    unit and the package regression asserts it.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Fri, 04 Dec 2026 00:00:00 +0000
+
 edgeos-evpn (0.5.10+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Account the guard's own CPU and the CPU of the short-lived children it

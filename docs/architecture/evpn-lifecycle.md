@@ -597,7 +597,8 @@ window, capacity, process identities, phase and timestamp) in the instance state
 `/etc/edgeos-evpn/evidence/guard-decisions.log`; the line names the actual stop metric (CPU, CPU
 startup, PSS, RSS, MemAvailable, NAND, log growth or lifecycle), so a memory or storage stop is not
 mislabelled as a CPU stop. The decision file is mode 0640 and is separate from the D1 marker and
-hardware-qualification evidence. The guard never kills an EdgeOS process, deletes a
+hardware-qualification evidence. The guard unit grants the evidence directory with `ReadWritePaths=`;
+`ProtectSystem=full` otherwise makes `/etc` read-only on the target systemd 232. The guard never kills an EdgeOS process, deletes a
 non-EVPN file, reboots the router or changes kernel modules. If a metric cannot be read (for example
 no `smaps_rollup`), the guard records the limitation and does not claim the threshold was enforced;
 IX-D records the exact measurement method.
