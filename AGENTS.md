@@ -74,10 +74,10 @@ perl -c src/vyatta-vxlan-addr
 git diff --check
 ```
 
-The off-device baseline is **725 checks** (11 build + 64 helper + 122 firewall + 93 templates +
-70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 278 EVPN).  With the
+The off-device baseline is **914 checks** (11 build + 64 helper + 122 firewall + 93 templates +
+70 mock + 16 qualification-evidence contract + 71 FRR runtime contract + 467 EVPN).  With the
 retained vendor rootfs (`EVPN_VENDOR_ROOTFS`), the EVPN native-template suite additionally runs
-the actual vendor parser and operational wrapper, adding 31 checks (EVPN 309, total 756). Keep it green. If you add or remove checks, update the count in the current docs, not in
+the actual vendor parser and operational wrapper, adding 39 checks (EVPN 506, total 953). Keep it green. If you add or remove checks, update the count in the current docs, not in
 historical release records.
 
 Privileged namespace suites:

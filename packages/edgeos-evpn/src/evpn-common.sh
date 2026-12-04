@@ -60,13 +60,55 @@ EVPN_MEMAVAILABLE_FLOOR=$((40 * 1024))
 EVPN_NAND_FLOOR=$((50 * 1024))
 EVPN_CPU_STOP_PERCENT=50
 EVPN_CPU_STOP_SECONDS=60
+# Bounded post-readiness CPU settling.  The steady-state stop is not applied
+# during this window; a higher hard cap still protects against a runaway.
+EVPN_CPU_STARTUP_SETTLE=60
+EVPN_CPU_STARTUP_STOP_SECONDS=30
+EVPN_CPU_STARTUP_STOP_PERCENT=95
 EVPN_LOG_STOP_BYTES=$((1024 * 1024))
+EVPN_GUARD_DECISION_FILE=${EVPN_GUARD_DECISION_FILE:-/etc/edgeos-evpn/evidence/guard-decisions.log}
+EVPN_GUARD_DECISION_MAX_BYTES=$((64 * 1024))
+EVPN_PROC_ROOT=${EVPN_PROC_ROOT:-/proc}
+EVPN_PROC_STAT=${EVPN_PROC_STAT:-/proc/stat}
+# Linux USER_HZ on the supported 4.14.54-UBNT MIPS target is 100; keep the
+# fallback so a missing getconf cannot change the accounting basis.
+EVPN_CLK_TCK=${EVPN_CLK_TCK:-$(getconf CLK_TCK 2>/dev/null || echo 100)}
+EVPN_CPU_CAPACITY=${EVPN_CPU_CAPACITY:-$(awk '/^processor/ { n++ } END { print (n ? n : 1) }' /proc/cpuinfo 2>/dev/null)}
+[ -n "$EVPN_CPU_CAPACITY" ] || EVPN_CPU_CAPACITY=1
+# Test-only clock, accounting and time compression.  These overrides are
+# inert unless EVPN_TEST_MODE=1 was set before the file was sourced.
+if [ "$EVPN_TEST_MODE" = 1 ]; then
+    EVPN_GUARD_INTERVAL=${EVPN_TEST_GUARD_INTERVAL:-$EVPN_GUARD_INTERVAL}
+    EVPN_CPU_STOP_PERCENT=${EVPN_TEST_CPU_STOP_PERCENT:-$EVPN_CPU_STOP_PERCENT}
+    EVPN_CPU_STOP_SECONDS=${EVPN_TEST_CPU_STOP_SECONDS:-$EVPN_CPU_STOP_SECONDS}
+    EVPN_CPU_STARTUP_SETTLE=${EVPN_TEST_CPU_STARTUP_SETTLE:-$EVPN_CPU_STARTUP_SETTLE}
+    EVPN_CPU_STARTUP_STOP_SECONDS=${EVPN_TEST_CPU_STARTUP_STOP_SECONDS:-$EVPN_CPU_STARTUP_STOP_SECONDS}
+    EVPN_CPU_STARTUP_STOP_PERCENT=${EVPN_TEST_CPU_STARTUP_STOP_PERCENT:-$EVPN_CPU_STARTUP_STOP_PERCENT}
+    EVPN_CPU_CAPACITY=${EVPN_TEST_CPU_CAPACITY:-$EVPN_CPU_CAPACITY}
+    EVPN_CLK_TCK=${EVPN_TEST_CLK_TCK:-$EVPN_CLK_TCK}
+    EVPN_PROC_ROOT=${EVPN_TEST_PROC_ROOT:-$EVPN_PROC_ROOT}
+    EVPN_PROC_STAT=${EVPN_TEST_PROC_STAT:-$EVPN_PROC_STAT}
+    EVPN_GUARD_DECISION_FILE=${EVPN_TEST_GUARD_DECISION_FILE:-$EVPN_GUARD_DECISION_FILE}
+fi
+EVPN_UPTIME_FILE=${EVPN_UPTIME_FILE:-$EVPN_PROC_ROOT/uptime}
+EVPN_MEMINFO_FILE=${EVPN_MEMINFO_FILE:-$EVPN_PROC_ROOT/meminfo}
+if [ "$EVPN_TEST_MODE" = 1 ]; then
+    EVPN_UPTIME_FILE=${EVPN_TEST_UPTIME_FILE:-$EVPN_UPTIME_FILE}
+    EVPN_MEMINFO_FILE=${EVPN_TEST_MEMINFO_FILE:-$EVPN_MEMINFO_FILE}
+fi
 
 EVPN_LIBEXEC_DIR=${EVPN_LIBEXEC_DIR:-/opt/edgeos-evpn/libexec}
 EVPN_STATE_ROOT=${EVPN_STATE_ROOT:-/run/edgeos-evpn}
 EVPN_NETNS_DIR=${EVPN_NETNS_DIR:-/var/run/netns}
 EVPN_RUNTIME_CURRENT=${EVPN_RUNTIME_CURRENT:-/usr/lib/edgeos-frr/current}
+# FRR keeps each instance in its own pathspace under the shared runtime root.
+# The product owns only evpn<N> pathspaces; the root, lifecycle records and
+# foreign pathspaces must never be removed.
+EVPN_FRR_RUNTIME_ROOT=${EVPN_FRR_RUNTIME_ROOT:-/run/edgeos-frr/frr}
 EVPN_CLI_API=${EVPN_CLI_API:-/opt/vyatta/sbin/my_cli_shell_api}
+# The configuration-session API (my_cli_shell_api) cannot list tagged nodes in
+# op mode.  Operational commands use the session-independent active-config API.
+EVPN_OP_API=${EVPN_OP_API:-/bin/cli-shell-api}
 EVPN_IP=${EVPN_IP:-ip}
 EVPN_BRIDGE=${EVPN_BRIDGE:-bridge}
 EVPN_SYSTEMCTL=${EVPN_SYSTEMCTL:-systemctl}
@@ -78,6 +120,8 @@ EVPN_LOCK_HELD=0
 EVPN_OPERATION=
 EVPN_GENERATION=
 EVPN_INSTANCE=
+EVPN_RESOLVE_SOURCE=
+EVPN_CONFIG_READ=
 EVPN_INSTANCE_DIR=
 EVPN_NS=
 EVPN_MACVLAN=
@@ -317,6 +361,68 @@ evpn_cfg_children_optional() {
     return 0
 }
 
+# Enumerate EVPN instances in op mode.  The configuration-session listNodes
+# API cannot be used here, so use the session-independent active-config
+# command.  Its output is relative to the requested path ("set evpn0 ...").
+evpn_op_instances() {
+    local out
+    out=$("$EVPN_OP_API" showConfig --show-active-only --show-commands protocols evpn 2>/dev/null) || return 1
+    printf '%s\n' "$out" | awk '
+        $1 == "set" && $2 ~ /^evpn[0-9]+$/ { print $2; next }
+        $1 == "set" && $2 == "protocols" && $3 == "evpn" && $4 ~ /^evpn[0-9]+$/ { print $4 }
+    ' | sort -u
+}
+
+# Enumerate runtime state directories.  This is only a fallback for an
+# unavailable active-config API; it is not evidence that an instance is
+# configured.
+evpn_state_instances() {
+    [ -d "$EVPN_STATE_ROOT" ] || return 1
+    find "$EVPN_STATE_ROOT" -mindepth 1 -maxdepth 1 -type d -name 'evpn[0-9]*' \
+        -printf '%f\n' 2>/dev/null | sort
+}
+
+# Resolve the operational instance without requiring a config session.
+# Precedence: explicit EVPN_INSTANCE, active configuration, runtime state.
+# EVPN_CONFIG_READ distinguishes a successfully-read empty configuration
+# (deleted instance) from an unavailable API (runtime-state fallback).
+evpn_resolve_instance() {
+    local list count state
+    EVPN_RESOLVE_SOURCE=
+    EVPN_CONFIG_READ=0
+    if [ -n "${EVPN_INSTANCE:-}" ]; then
+        EVPN_RESOLVE_SOURCE=explicit
+        return 0
+    fi
+    if list=$(evpn_op_instances 2>/dev/null); then
+        EVPN_CONFIG_READ=1
+    else
+        list=
+    fi
+    count=$(awk 'NF { n++ } END { print n + 0 }' <<<"$list")
+    if [ "$count" -eq 1 ]; then
+        EVPN_INSTANCE=$(awk 'NF { print; exit }' <<<"$list")
+        EVPN_RESOLVE_SOURCE=config
+        return 0
+    fi
+    if [ "$count" -gt 1 ]; then
+        evpn_die "more than one EVPN instance is configured; v1 supports one"
+    fi
+    state=$(evpn_state_instances 2>/dev/null | awk 'NF { print; exit }')
+    if [ -n "$state" ]; then
+        EVPN_INSTANCE=$state
+        if [ "$EVPN_CONFIG_READ" = 1 ]; then
+            # The active configuration was read and has no EVPN instance;
+            # this is stale runtime state for a deleted instance.
+            EVPN_RESOLVE_SOURCE=state_stale
+        else
+            EVPN_RESOLVE_SOURCE=state_unavailable
+        fi
+        return 0
+    fi
+    return 1
+}
+
 # Read a required value; an API failure aborts, absence returns 1.
 evpn_cfg_required() {
     local value rc=0
@@ -497,6 +603,79 @@ evpn_state_init() {
     EVPN_DIAG_FILE="$EVPN_INSTANCE_DIR/diagnostics"
     EVPN_STOPPED_MARKER="$EVPN_INSTANCE_DIR/package-was-running"
     EVPN_INSTANCE_LOCK_HELD=0
+}
+
+# Positive ownership record for one FRR pathspace.  A directory name alone is
+# not ownership: a foreign resource can occupy an evpn<N> path, and removing
+# it would destroy evidence or another consumer's state.  The product writes
+# this record before starting the instance's daemons and removes the
+# pathspace only when the record names this instance and this product.
+EVPN_FRR_OWNERSHIP_FILE=${EVPN_FRR_OWNERSHIP_FILE:-.edgeos-evpn-owned}
+
+evpn_frr_runtime_owned() {
+    local instance=${1:-${EVPN_INSTANCE:-}} root dir marker name product
+    evpn_valid_instance "$instance" || return 1
+    root=${EVPN_FRR_RUNTIME_ROOT:-/run/edgeos-frr/frr}
+    [ -d "$root" ] && [ ! -L "$root" ] || return 1
+    dir="$root/$instance"
+    [ -d "$dir" ] && [ ! -L "$dir" ] || return 1
+    marker="$dir/$EVPN_FRR_OWNERSHIP_FILE"
+    [ -f "$marker" ] && [ ! -L "$marker" ] || return 1
+    name=$(evpn_kv_get "$marker" instance 2>/dev/null) || return 1
+    [ "$name" = "$instance" ] || return 1
+    product=$(evpn_kv_get "$marker" product 2>/dev/null) || return 1
+    [ "$product" = edgeos-evpn ] || return 1
+    return 0
+}
+
+# Claim the pathspace created by edgeos-frr-runtime-hold.  A fresh empty
+# directory is claimable; an existing marker is claimable only when it is
+# already ours; a non-empty unowned directory or a foreign marker is a
+# refusal.  The marker is written atomically before daemon startup.
+evpn_frr_runtime_claim() {
+    local instance=${1:-${EVPN_INSTANCE:-}} generation=${2:-} root dir marker
+    evpn_valid_instance "$instance" || return 1
+    root=${EVPN_FRR_RUNTIME_ROOT:-/run/edgeos-frr/frr}
+    [ -d "$root" ] && [ ! -L "$root" ] || return 1
+    dir="$root/$instance"
+    [ -d "$dir" ] && [ ! -L "$dir" ] || return 1
+    marker="$dir/$EVPN_FRR_OWNERSHIP_FILE"
+    if [ -e "$marker" ] && ! evpn_frr_runtime_owned "$instance"; then
+        printf 'edgeos-evpn: refusing to claim a foreign FRR pathspace marker: %s\n' "$marker" >&2
+        return 1
+    fi
+    if [ ! -e "$marker" ] && [ -n "$(find "$dir" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
+        printf 'edgeos-evpn: refusing to claim a non-empty unowned FRR pathspace: %s\n' "$dir" >&2
+        return 1
+    fi
+    evpn_atomic_write "$marker" 0640 "instance=$instance
+product=edgeos-evpn
+generation=$generation
+claimed=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+" || return 1
+    return 0
+}
+
+# Remove only one instance's *owned* FRR pathspace.  The shared /run/edgeos-frr
+# root, its lifecycle lock/consumer records and every foreign pathspace are
+# preserved.  The caller must have stopped the instance's daemons first.
+evpn_frr_runtime_cleanup() {
+    local instance=${1:-${EVPN_INSTANCE:-}} root dir
+    evpn_valid_instance "$instance" || return 1
+    root=${EVPN_FRR_RUNTIME_ROOT:-/run/edgeos-frr/frr}
+    [ -d "$root" ] && [ ! -L "$root" ] || return 0
+    dir="$root/$instance"
+    case "$dir" in
+        "$root"/evpn[0-9]*) ;;
+        *) return 1 ;;
+    esac
+    [ -L "$dir" ] && return 0
+    [ -d "$dir" ] || return 0
+    if ! evpn_frr_runtime_owned "$instance"; then
+        printf 'edgeos-evpn: refusing to remove unowned FRR pathspace %s\n' "$dir" >&2
+        return 1
+    fi
+    rm -rf -- "$dir"
 }
 
 evpn_state_present() {

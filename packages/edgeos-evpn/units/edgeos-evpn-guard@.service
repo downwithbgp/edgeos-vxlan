@@ -15,6 +15,9 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=full
 ProtectHome=yes
+# ProtectSystem=full makes /etc read-only; the persistent guard stop record
+# lives under this directory.  systemd 232 supports this narrow exception.
+ReadWritePaths=/etc/edgeos-evpn/evidence
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=edgeos-evpn-guard-%i

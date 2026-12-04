@@ -168,6 +168,14 @@ EOF
 
 evpn_test_env() {
     local dir=$1
+    # Off-device tests do not qualify filesystem durability.  The production
+    # atomic write keeps its sync; the test fixture makes sync a no-op so a
+    # slow or busy CI filesystem cannot stall a test suite.
+    mkdir -p "$dir/bin"
+    printf '#!/bin/sh\nexit 0\n' >"$dir/bin/sync"
+    chmod +x "$dir/bin/sync"
+    PATH="$dir/bin:$PATH"
+    export PATH
     export EVPN_TEST_MODE=1
     export EVPN_CLI_API="$dir/api"
     export EVPN_TEST_DB="$dir/db"

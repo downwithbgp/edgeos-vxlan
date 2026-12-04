@@ -20,12 +20,19 @@ INSTANCE=${1:-}
 evpn_state_init "$INSTANCE"
 
 ATTEMPTS_FILE="$EVPN_INSTANCE_DIR/guard.restore-attempts"
-LAST_CPU_TOTAL=
-LAST_CPU_IDLE=
-LAST_CPU_TIME=0
 LAST_LOG_SIZE=0
 LAST_LOG_TIME=0
 STOP=0
+# Product-attributed CPU accounting.  LAST_TICKS/LAST_START are per daemon
+# role, so a restarted process or a reused pid is rebaselined instead of
+# charging its lifetime CPU to the current interval.
+GUARD_START_UPTIME=
+WINDOW_START=0
+WINDOW_TICKS=0
+WINDOW_SAMPLES=0
+WINDOW_PHASE=
+declare -A LAST_TICKS=()
+declare -A LAST_START=()
 
 trap 'STOP=1' TERM INT HUP
 
@@ -84,10 +91,23 @@ record_field() {
     fi
 }
 
+guard_now() {
+    if [ "$EVPN_TEST_MODE" = 1 ] && [ -n "${EVPN_TEST_NOW_FILE:-}" ] &&
+        [ -r "${EVPN_TEST_NOW_FILE}" ]; then
+        cat "${EVPN_TEST_NOW_FILE}"
+    else
+        date +%s
+    fi
+}
+
+guard_uptime() {
+    awk 'NR == 1 { printf "%d\n", $1 }' "$EVPN_UPTIME_FILE" 2>/dev/null || true
+}
+
 read_pss_kb() {
     local pid=$1 pss
-    if [ -r "/proc/$pid/smaps_rollup" ]; then
-        pss=$(awk '/^Pss:/ { print $2; exit }' "/proc/$pid/smaps_rollup" 2>/dev/null)
+    if [ -r "$EVPN_PROC_ROOT/$pid/smaps_rollup" ]; then
+        pss=$(awk '/^Pss:/ { print $2; exit }' "$EVPN_PROC_ROOT/$pid/smaps_rollup" 2>/dev/null)
         if [ -n "$pss" ]; then
             printf '%s\n' "$pss"
             return 0
@@ -98,14 +118,200 @@ read_pss_kb() {
 
 read_rss_kb() {
     local pid=$1 rss
-    rss=$(awk '/^VmRSS:/ { print $2; exit }' "/proc/$pid/status" 2>/dev/null)
+    rss=$(awk '/^VmRSS:/ { print $2; exit }' "$EVPN_PROC_ROOT/$pid/status" 2>/dev/null)
     [ -n "$rss" ] || return 1
     printf '%s\n' "$rss"
 }
 
+# Read one process's CPU ticks and start time from /proc/<pid>/stat.  The
+# command name can contain spaces and parentheses, so strip through the last
+# ") " before selecting fields.  After that point ${12} is utime, ${13} is
+# stime, ${14}/${15} are the reaped-child utime/stime and ${20} is starttime.
+# The process stat aggregates all threads of the thread group, so reading the
+# main pid does not double-count threads.  include_children is used only for
+# the guard itself; its children are short-lived helpers, not the daemons.
+proc_cpu_fields() {
+    local pid=$1 include_children=${2:-0} line rest
+    line=$(cat "$EVPN_PROC_ROOT/$pid/stat" 2>/dev/null) || return 1
+    rest=${line##*) }
+    [ "$rest" != "$line" ] || return 1
+    set -- $rest
+    [ "$#" -ge 20 ] || return 1
+    case "${12}${13}${14}${15}${20}" in
+        '' | *[!0-9]*) return 1 ;;
+    esac
+    if [ "$include_children" = 1 ]; then
+        printf '%s %s\n' "$(( ${12} + ${13} + ${14} + ${15} ))" "${20}"
+    else
+        printf '%s %s\n' "$(( ${12} + ${13} ))" "${20}"
+    fi
+}
+
+# Accumulate one sample of the product's own processes.  CPU_SAMPLE_TICKS is
+# the delta since the previous sample for processes whose start time is
+# unchanged; a new or reused pid contributes zero to the interval.
+cpu_sample_processes() {
+    local name pid ticks start identity delta guard_pid guard_ticks guard_start
+    CPU_SAMPLE_TICKS=0
+    CPU_SAMPLE_ERRORS=0
+    CPU_SAMPLE_MISSING=0
+    CPU_SAMPLE_IDENTITIES=
+    while IFS='=' read -r name pid; do
+        case "$name" in
+            mgmtd | zebra | bgpd | supervisor) ;;
+            *) continue ;;
+        esac
+        case "$pid" in
+            '' | *[!0-9]*) continue ;;
+        esac
+        if ! kill -0 "$pid" 2>/dev/null; then
+            CPU_SAMPLE_MISSING=$((CPU_SAMPLE_MISSING + 1))
+            LAST_START[$name]=
+            continue
+        fi
+        if ! read -r ticks start < <(proc_cpu_fields "$pid"); then
+            CPU_SAMPLE_ERRORS=$((CPU_SAMPLE_ERRORS + 1))
+            continue
+        fi
+        identity="$name:$pid:$start"
+        if [ -n "$CPU_SAMPLE_IDENTITIES" ]; then
+            CPU_SAMPLE_IDENTITIES="$CPU_SAMPLE_IDENTITIES,$identity"
+        else
+            CPU_SAMPLE_IDENTITIES=$identity
+        fi
+        if [ -n "${LAST_START[$name]:-}" ] && [ "${LAST_START[$name]}" = "$start" ] &&
+            [ -n "${LAST_TICKS[$name]:-}" ]; then
+            delta=$((ticks - LAST_TICKS[$name]))
+            [ "$delta" -lt 0 ] && delta=0
+            CPU_SAMPLE_TICKS=$((CPU_SAMPLE_TICKS + delta))
+        fi
+        LAST_TICKS[$name]=$ticks
+        LAST_START[$name]=$start
+    done <"$EVPN_INSTANCE_DIR/daemons" 2>/dev/null || true
+
+    # The guard itself and every child it has reaped are product-owned work.
+    # The periodic vtysh query is the largest such child.  cutime/cstime are
+    # included only for the guard: the supervisor reaps daemons, so charging
+    # its reaped-child CPU would double-count daemon time already sampled.
+    guard_pid=$$
+    if read -r guard_ticks guard_start < <(proc_cpu_fields "$guard_pid" 1); then
+        identity="guard:$guard_pid:$guard_start"
+        if [ -n "$CPU_SAMPLE_IDENTITIES" ]; then
+            CPU_SAMPLE_IDENTITIES="$CPU_SAMPLE_IDENTITIES,$identity"
+        else
+            CPU_SAMPLE_IDENTITIES=$identity
+        fi
+        if [ -n "${LAST_START[guard]:-}" ] && [ "${LAST_START[guard]}" = "$guard_start" ] &&
+            [ -n "${LAST_TICKS[guard]:-}" ]; then
+            delta=$((guard_ticks - LAST_TICKS[guard]))
+            [ "$delta" -lt 0 ] && delta=0
+            CPU_SAMPLE_TICKS=$((CPU_SAMPLE_TICKS + delta))
+        fi
+        LAST_TICKS[guard]=$guard_ticks
+        LAST_START[guard]=$guard_start
+    else
+        CPU_SAMPLE_ERRORS=$((CPU_SAMPLE_ERRORS + 1))
+    fi
+}
+
+# One bounded line per guard-triggered stop.  The line identifies the actual
+# stop metric, its observed value and the exact threshold, so a PSS, RSS,
+# memory, storage, log-growth or lifecycle stop is not misreported as a CPU
+# stop.  The stream is capped; it is not a continuous high-volume log and it
+# survives instance-state teardown.  It is stored under /etc/edgeos-evpn but
+# is a distinct file from the D1 marker and hardware-qualification evidence.
+record_guard_decision() {
+    local reason=$1 file=$EVPN_GUARD_DECISION_FILE
+    local metric phase value threshold window capacity processes missing last
+    [ -n "$file" ] || return 0
+    metric=$(state_get guard.stop)
+    case "$metric" in
+        cpu | cpu-startup)
+            phase=$(state_get guard.cpu_phase)
+            value=$(state_get guard.cpu_percent)
+            threshold=$(state_get guard.cpu_threshold)
+            window=$(state_get guard.cpu_window_seconds)
+            capacity=$(state_get guard.cpu_capacity)
+            processes=$(state_get guard.cpu_processes)
+            missing=$(state_get guard.cpu_missing)
+            last=$(state_get guard.last_valid)
+            ;;
+        pss)
+            phase=$(state_get guard.cpu_phase)
+            value=$(state_get guard.pss_kb)
+            threshold=$EVPN_RESOURCE_STOP_PSS
+            processes=$(state_get guard.memory_processes)
+            missing=$(state_get guard.pss_fallback)
+            last="pss_fallback=${missing:-0}"
+            ;;
+        rss)
+            phase=$(state_get guard.cpu_phase)
+            value=$(state_get guard.rss_kb)
+            threshold=$EVPN_RESOURCE_STOP_RSS
+            processes=$(state_get guard.memory_processes)
+            missing=$(state_get guard.rss_missing)
+            last="rss_missing=${missing:-0}"
+            ;;
+        memavailable)
+            phase=$(state_get guard.cpu_phase)
+            value=$(state_get guard.memavailable_kb)
+            threshold=$EVPN_MEMAVAILABLE_FLOOR
+            processes=$(state_get guard.memory_processes)
+            missing=$(state_get guard.cpu_missing)
+            ;;
+        nand)
+            phase=$(state_get guard.cpu_phase)
+            value=$(state_get guard.nand_free_kb)
+            threshold=$EVPN_NAND_FLOOR
+            processes=$(state_get guard.memory_processes)
+            missing=$(state_get guard.cpu_missing)
+            ;;
+        log-growth)
+            phase=$(state_get guard.cpu_phase)
+            value=$(state_get guard.log_growth_bytes)
+            threshold=$EVPN_LOG_STOP_BYTES
+            window=60
+            processes=$(state_get guard.cpu_processes)
+            missing=$(state_get guard.cpu_missing)
+            ;;
+        lifecycle)
+            phase=$(state_get phase)
+            value=$(attempts)
+            threshold=$EVPN_RECOVERY_ATTEMPTS
+            processes=$(state_get guard.cpu_processes)
+            missing=$(state_get guard.cpu_missing)
+            ;;
+        *)
+            phase=$(state_get phase)
+            processes=$(state_get guard.cpu_processes)
+            missing=$(state_get guard.cpu_missing)
+            ;;
+    esac
+    [ -L "$file" ] && return 1
+    evpn_secure_dir "$(dirname "$file")" 0755 2>/dev/null || mkdir -p "$(dirname "$file")" 2>/dev/null || true
+    if [ -f "$file" ] &&
+        [ "$(stat -c %s "$file" 2>/dev/null || echo 0)" -gt "$EVPN_GUARD_DECISION_MAX_BYTES" ]; then
+        # Keep the newest bounded half, dropping the partial first line so the
+        # retained records remain line-oriented.
+        if tail -c $((EVPN_GUARD_DECISION_MAX_BYTES / 2)) "$file" 2>/dev/null |
+            sed '1d' >"$file.tmp" 2>/dev/null; then
+            mv -f "$file.tmp" "$file" 2>/dev/null || rm -f "$file.tmp"
+        else
+            rm -f "$file.tmp"
+        fi
+    fi
+    printf '%s instance=%s phase=%s metric=%s value=%s threshold=%s window=%s capacity=%s processes=%s missing=%s reason=%s last=%s\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$EVPN_INSTANCE" "${phase:-unknown}" \
+        "${metric:-unknown}" "${value:-unavailable}" "${threshold:-unknown}" \
+        "${window:-}" "${capacity:-}" "${processes:-}" "${missing:-0}" \
+        "$reason" "${last:-}" >>"$file" 2>/dev/null || true
+    evpn_secure_file "$file" 0640 2>/dev/null || true
+}
+
 resource_sample() {
-    local line pid total_pss=0 total_rss=0 pss rss metric_missing=0 memavail nand_free
-    local cpu_total cpu_idle now busy percent log_size
+    local line pid total_pss=0 total_rss=0 pss rss metric_missing=0
+    local pss_fallback=0 rss_missing=0 memory_processes='' start memavail nand_free
+    local now now_up elapsed phase window_limit threshold percent log_size growth
     while IFS='=' read -r name pid; do
         case "$name" in
             mgmtd | zebra | bgpd) ;;
@@ -115,15 +321,31 @@ resource_sample() {
             '' | *[!0-9]*) continue ;;
         esac
         kill -0 "$pid" 2>/dev/null || continue
+        if read -r _ start < <(proc_cpu_fields "$pid"); then
+            memory_processes="${memory_processes:+$memory_processes,}$name:$pid:$start"
+        fi
+        # PSS and RSS are independent measurements.  PSS is the stop metric;
+        # RSS remains a separate evidence value and an independent ceiling.
+        # RSS is the fallback for the PSS total only when PSS is unavailable,
+        # which is recorded explicitly.
         if pss=$(read_pss_kb "$pid"); then
             total_pss=$((total_pss + pss))
         elif rss=$(read_rss_kb "$pid"); then
-            total_rss=$((total_rss + rss))
+            total_pss=$((total_pss + rss))
+            pss_fallback=1
         else
             metric_missing=1
         fi
+        if rss=$(read_rss_kb "$pid"); then
+            total_rss=$((total_rss + rss))
+        else
+            rss_missing=$((rss_missing + 1))
+        fi
     done <"$EVPN_INSTANCE_DIR/daemons" 2>/dev/null || true
 
+    record_field guard.memory_processes "$memory_processes"
+    record_field guard.pss_fallback "$pss_fallback"
+    record_field guard.rss_missing "$rss_missing"
     if [ "$metric_missing" = 1 ]; then
         record_field guard.pss unavailable
     else
@@ -142,7 +364,7 @@ resource_sample() {
         return 10
     fi
 
-    memavail=$(awk '/^MemAvailable:/ { print $2; exit }' /proc/meminfo 2>/dev/null || true)
+    memavail=$(awk '/^MemAvailable:/ { print $2; exit }' "$EVPN_MEMINFO_FILE" 2>/dev/null || true)
     if [ -n "$memavail" ]; then
         record_field guard.memavailable_kb "$memavail"
         if [ "$memavail" -lt "$EVPN_MEMAVAILABLE_FLOOR" ]; then
@@ -164,26 +386,64 @@ resource_sample() {
         record_field guard.nand unavailable
     fi
 
-    now=$(date +%s)
-    read -r cpu_total cpu_idle < <(awk '/^cpu / { print $2 + $3 + $4 + $5 + $6 + $7 + $8, $5; exit }' /proc/stat 2>/dev/null)
-    if [ -n "${cpu_total:-}" ] && [ -n "${cpu_idle:-}" ]; then
-        if [ "$LAST_CPU_TIME" -gt 0 ] && [ $((now - LAST_CPU_TIME)) -ge "$EVPN_CPU_STOP_SECONDS" ]; then
-            busy=$(( (cpu_total - LAST_CPU_TOTAL) - (cpu_idle - LAST_CPU_IDLE) ))
-            if [ $((cpu_total - LAST_CPU_TOTAL)) -gt 0 ]; then
-                percent=$((busy * 100 / (cpu_total - LAST_CPU_TOTAL)))
+    now=$(guard_now)
+    now_up=$(guard_uptime)
+    case "$now_up" in
+        '' | *[!0-9]*) now_up= ;;
+    esac
+    if [ -n "$now_up" ]; then
+        cpu_sample_processes
+        if [ "$CPU_SAMPLE_ERRORS" -gt 0 ] && [ -z "$CPU_SAMPLE_IDENTITIES" ]; then
+            record_field guard.cpu unavailable
+            record_field guard.cpu_missing "$CPU_SAMPLE_MISSING"
+        else
+            WINDOW_TICKS=$((WINDOW_TICKS + CPU_SAMPLE_TICKS))
+            [ "$WINDOW_START" -eq 0 ] && WINDOW_START=$now_up
+            elapsed=$((now_up - WINDOW_START))
+            phase=steady
+            window_limit=$EVPN_CPU_STOP_SECONDS
+            threshold=$EVPN_CPU_STOP_PERCENT
+            if [ "$GUARD_START_UPTIME" -gt 0 ] &&
+                [ $((now_up - GUARD_START_UPTIME)) -lt "$EVPN_CPU_STARTUP_SETTLE" ]; then
+                phase=startup
+                window_limit=$EVPN_CPU_STARTUP_STOP_SECONDS
+                threshold=$EVPN_CPU_STARTUP_STOP_PERCENT
+            fi
+            if [ "$phase" != "$WINDOW_PHASE" ]; then
+                WINDOW_TICKS=$CPU_SAMPLE_TICKS
+                WINDOW_SAMPLES=0
+                WINDOW_START=$now_up
+                elapsed=0
+            fi
+            WINDOW_PHASE=$phase
+            WINDOW_SAMPLES=$((WINDOW_SAMPLES + 1))
+            record_field guard.cpu_metric product-process
+            record_field guard.cpu_processes "$CPU_SAMPLE_IDENTITIES"
+            record_field guard.cpu_missing "$CPU_SAMPLE_MISSING"
+            record_field guard.cpu_phase "$phase"
+            record_field guard.cpu_samples "$WINDOW_SAMPLES"
+            if [ "$elapsed" -ge "$window_limit" ] && [ "$elapsed" -gt 0 ]; then
+                percent=$(awk -v t="$WINDOW_TICKS" -v e="$elapsed" \
+                    -v hz="$EVPN_CLK_TCK" -v n="$EVPN_CPU_CAPACITY" '
+                    BEGIN { d = e * hz * n; if (d <= 0) print 0; else printf "%d", (t * 100) / d }')
                 record_field guard.cpu_percent "$percent"
-                if [ "$percent" -gt "$EVPN_CPU_STOP_PERCENT" ]; then
+                record_field guard.cpu_window_seconds "$elapsed"
+                record_field guard.cpu_threshold "$threshold"
+                record_field guard.cpu_capacity "$EVPN_CPU_CAPACITY"
+                record_field guard.last_valid "percent=$percent window=$elapsed ticks=$WINDOW_TICKS"
+                if [ "$phase" = startup ]; then
+                    if [ "$percent" -gt "$EVPN_CPU_STARTUP_STOP_PERCENT" ]; then
+                        record_field guard.stop cpu-startup
+                        return 10
+                    fi
+                elif [ "$percent" -gt "$EVPN_CPU_STOP_PERCENT" ]; then
                     record_field guard.stop cpu
                     return 10
                 fi
+                WINDOW_TICKS=0
+                WINDOW_SAMPLES=0
+                WINDOW_START=$now_up
             fi
-            LAST_CPU_TIME=$now
-            LAST_CPU_TOTAL=$cpu_total
-            LAST_CPU_IDLE=$cpu_idle
-        elif [ "$LAST_CPU_TIME" -eq 0 ]; then
-            LAST_CPU_TIME=$now
-            LAST_CPU_TOTAL=$cpu_total
-            LAST_CPU_IDLE=$cpu_idle
         fi
     else
         record_field guard.cpu unavailable
@@ -191,7 +451,9 @@ resource_sample() {
 
     log_size=$(stat -c %s "$EVPN_DIAG_FILE" 2>/dev/null || echo 0)
     if [ "$LAST_LOG_TIME" -gt 0 ] && [ $((now - LAST_LOG_TIME)) -ge 60 ]; then
-        if [ $((log_size - LAST_LOG_SIZE)) -gt "$EVPN_LOG_STOP_BYTES" ]; then
+        growth=$((log_size - LAST_LOG_SIZE))
+        record_field guard.log_growth_bytes "$growth"
+        if [ "$growth" -gt "$EVPN_LOG_STOP_BYTES" ]; then
             record_field guard.stop log-growth
             return 10
         fi
@@ -222,6 +484,8 @@ disconnect_forwarding() {
 
 fail_and_stop() {
     local reason=$1
+    record_field guard.stop_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    record_guard_decision "$reason"
     evpn_diag "guard stopping EVPN: $reason"
     disconnect_forwarding
     record_field observed failed
@@ -235,6 +499,7 @@ attempt_restore() {
     local reason=$1 n
     n=$(attempts)
     if [ "$n" -ge "$EVPN_RECOVERY_ATTEMPTS" ]; then
+        record_field guard.stop lifecycle
         fail_and_stop "$reason: recovery attempts exhausted"
     fi
     increment_attempts
@@ -253,6 +518,11 @@ attempt_restore() {
     sleep 5
     [ "$(ready_generation)" = "$(state_get generation)" ] || exit 0
 }
+
+GUARD_START_UPTIME=$(guard_uptime)
+case "$GUARD_START_UPTIME" in
+    '' | *[!0-9]*) GUARD_START_UPTIME=0 ;;
+esac
 
 while [ "$STOP" = 0 ]; do
     if ! evpn_unit_active; then
