@@ -268,11 +268,20 @@ assert_unchanged "healthy verification is read-only"
 # 2. Unconfigured instance.
 new_case unconfigured
 rm -rf "$CASE/state/evpn0" "$CASE/netns/evpn0"
+rm -f "$CASE/unit-active"
 BEFORE=$(snapshot)
 run_verify
 assert_rc 0 "unconfigured instance verifies"
 assert_out "observed=absent" "unconfigured instance reports absent"
 assert_unchanged "unconfigured verification is read-only"
+# A manually started unit with no state/desired/runtime is inconsistent.
+: >"$CASE/unit-active"
+BEFORE=$(snapshot)
+run_verify
+assert_rc 1 "an active unit with an unconfigured instance fails"
+assert_err "reason=absent-instance-unit-active" \
+    "active-unit absent instance reason is identified"
+assert_unchanged "active-unit absent verification is read-only"
 
 # 3. Administratively disabled instance.
 new_case disabled
@@ -286,6 +295,14 @@ run_verify
 assert_rc 0 "disabled instance verifies"
 assert_out "observed=disabled" "disabled instance reports disabled"
 assert_unchanged "disabled verification is read-only"
+# A manually started unit on a disabled instance is inconsistent.
+: >"$CASE/unit-active"
+BEFORE=$(snapshot)
+run_verify
+assert_rc 1 "an active unit on a disabled instance fails"
+assert_err "reason=disabled-instance-unit-active" \
+    "active-unit disabled instance reason is identified"
+assert_unchanged "active-unit disabled verification is read-only"
 
 # 4. Configured but stopped instance.
 new_case stopped
@@ -335,6 +352,17 @@ assert_rc 1 "mismatched generation identity fails"
 assert_err "reason=generation-identity-mismatch" "generation mismatch reason is identified"
 assert_unchanged "mismatched-generation verification is read-only"
 
+# 8b. Ready-generation identity mismatch.
+new_case ready-generation-mismatch
+sed -i "s/^generation=$GEN1$/generation=$GEN2/" \
+    "$CASE/state/evpn0/ready"
+BEFORE=$(snapshot)
+run_verify
+assert_rc 1 "ready-generation mismatch fails"
+assert_err "reason=ready-generation-mismatch" \
+    "ready-generation mismatch reason is identified"
+assert_unchanged "ready-generation verification is read-only"
+
 # 9. Malformed or incomplete desired state.
 new_case malformed-desired
 sed -i '/^bgp.local-as=/d' "$CASE/state/evpn0/desired"
@@ -343,6 +371,15 @@ run_verify
 assert_rc 1 "malformed desired state fails"
 assert_err "reason=desired-state-invalid" "malformed desired state reason is identified"
 assert_unchanged "malformed-desired verification is read-only"
+
+# 9b. A desired record with no VNI must fail rather than pass vacuously.
+new_case no-vni
+sed -i '/^vni\./d' "$CASE/state/evpn0/desired"
+BEFORE=$(snapshot)
+run_verify
+assert_rc 1 "desired state with no VNI fails"
+assert_err "reason=desired-state-has-no-vni" "zero-VNI reason is identified"
+assert_unchanged "zero-VNI verification is read-only"
 
 # 10. Missing owned namespace.
 new_case missing-namespace
@@ -370,6 +407,36 @@ run_verify
 assert_rc 1 "incorrect VXLAN VNI fails"
 assert_err "reason=owned-resource-mismatch" "incorrect attribute reason is identified"
 assert_unchanged "bad-attribute verification is read-only"
+
+# 12b. Strict attribute checks: MAC, MTU, local, dstport, learning.
+strict_attr_case() {
+    local name=$1 expr=$2 desc=$3
+    new_case "$name"
+    sed -i "$expr" "$CASE/net"
+    BEFORE=$(snapshot)
+    run_verify
+    assert_rc 1 "$desc fails"
+    assert_err "reason=owned-resource-mismatch" "$desc reason is identified"
+    assert_unchanged "$desc verification is read-only"
+}
+strict_attr_case strict-mac \
+    's/^evpn0|evpn0-u|macvlan|10|1500||[^|]*|/evpn0|evpn0-u|macvlan|10|1500||02:00:00:00:00:99|/' \
+    "incorrect macvlan MAC"
+strict_attr_case strict-bridge-mtu \
+    's/^evpn0|vb5001|bridge|11|1500|/evpn0|vb5001|bridge|11|1400|/' \
+    "incorrect bridge MTU"
+strict_attr_case strict-vxlan-mtu \
+    's/^evpn0|vxlan5001|vxlan|12|1500|/evpn0|vxlan5001|vxlan|12|1400|/' \
+    "incorrect VXLAN MTU"
+strict_attr_case strict-local \
+    's/|5001|2001:db8:10::1|4789|1|/|5001|2001:db8:10::9|4789|1|/' \
+    "incorrect VXLAN local"
+strict_attr_case strict-dstport \
+    's/|5001|2001:db8:10::1|4789|1|/|5001|2001:db8:10::1|4788|1|/' \
+    "incorrect VXLAN dstport"
+strict_attr_case strict-learning \
+    's/|5001|2001:db8:10::1|4789|1|/|5001|2001:db8:10::1|4789|0|/' \
+    "learning enabled on the VXLAN"
 
 # 13. Foreign resource occupying an expected identity.
 new_case foreign
@@ -429,7 +496,9 @@ assert_rc 0 "second repeated verification succeeds"
 assert_out "observed=running" "second repeated verification reports running"
 assert_unchanged "second repeated verification is read-only"
 
-# 17. Both the vendor and modern iproute2 VXLAN JSON spellings are accepted.
+# 17. The target iproute2 VXLAN JSON spelling and the alternate spelling are
+# both accepted.  The target (EdgeOS 3.0.1 iproute2 v4.14.x) emits
+# local6/port/learning; local/dstport/nolearning are the alternate spelling.
 check_attr() {
     local json=$1 query=$2 want=$3 desc=$4 got
     got=$(printf '%s' "$json" | "$EVPN_ADDR" "$query" 2>/dev/null)
@@ -439,22 +508,22 @@ check_attr() {
         bad "$desc (got '$got' want '$want')"
     fi
 }
-legacy_json='[{"linkinfo":{"info_kind":"vxlan","info_data":{"id":5001,"local":"2001:db8:10::1","dstport":4789,"nolearning":true}}}]'
-modern_json='[{"linkinfo":{"info_kind":"vxlan","info_data":{"id":5001,"local6":"2001:db8:10::1","port":4789,"learning":false}}}]'
-check_attr "$legacy_json" json-vxlan-local 2001:db8:10::1 \
-    "vendor local is accepted"
-check_attr "$legacy_json" json-vxlan-dstport 4789 \
-    "vendor dstport is accepted"
-check_attr "$legacy_json" json-vxlan-nolearning 1 \
-    "vendor nolearning is accepted"
-check_attr "$modern_json" json-vxlan-local 2001:db8:10::1 \
-    "modern local6 is accepted"
-check_attr "$modern_json" json-vxlan-dstport 4789 \
-    "modern port is accepted"
-check_attr "$modern_json" json-vxlan-nolearning 1 \
-    "modern learning=false is accepted"
-modern_learning='[{"linkinfo":{"info_kind":"vxlan","info_data":{"id":5001,"local6":"2001:db8:10::1","port":4789,"learning":true}}}]'
-check_attr "$modern_learning" json-vxlan-nolearning 0 \
-    "modern learning=true is rejected"
+target_json='[{"linkinfo":{"info_kind":"vxlan","info_data":{"id":5001,"local6":"2001:db8:10::1","port":4789,"learning":false}}}]'
+alternate_json='[{"linkinfo":{"info_kind":"vxlan","info_data":{"id":5001,"local":"2001:db8:10::1","dstport":4789,"nolearning":true}}}]'
+check_attr "$target_json" json-vxlan-local 2001:db8:10::1 \
+    "target local6 is accepted"
+check_attr "$target_json" json-vxlan-dstport 4789 \
+    "target port is accepted"
+check_attr "$target_json" json-vxlan-nolearning 1 \
+    "target learning=false is accepted"
+check_attr "$alternate_json" json-vxlan-local 2001:db8:10::1 \
+    "alternate local is accepted"
+check_attr "$alternate_json" json-vxlan-dstport 4789 \
+    "alternate dstport is accepted"
+check_attr "$alternate_json" json-vxlan-nolearning 1 \
+    "alternate nolearning is accepted"
+target_learning='[{"linkinfo":{"info_kind":"vxlan","info_data":{"id":5001,"local6":"2001:db8:10::1","port":4789,"learning":true}}}]'
+check_attr "$target_learning" json-vxlan-nolearning 0 \
+    "target learning=true is rejected"
 
 finish

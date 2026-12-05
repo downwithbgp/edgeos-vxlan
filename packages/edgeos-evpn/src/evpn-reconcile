@@ -1500,13 +1500,17 @@ evpn_verify_report() {
 # mismatch.  It never calls the configuration API, takes no lock and writes
 # no product or network state.
 evpn_action_verify() {
-    local instance=$1 state_desired state_observed state_phase state_generation
+    local instance=$1 state_desired state_phase state_generation
     local current_generation rc
     evpn_state_init "$instance"
 
     if ! evpn_state_present; then
         if [ ! -r "$EVPN_DESIRED_FILE" ] && ! evpn_ns_exists &&
             ! evpn_inventory_nonempty; then
+            if evpn_unit_active; then
+                evpn_verify_report inconsistent absent-instance-unit-active
+                return 1
+            fi
             printf 'observed=absent\n'
             return 0
         fi
@@ -1515,7 +1519,6 @@ evpn_action_verify() {
     fi
 
     state_desired=$(evpn_state_desired)
-    state_observed=$(evpn_state_observed)
     state_phase=$(evpn_state_phase)
     state_generation=$(evpn_state_generation)
     case "$state_desired" in
@@ -1544,6 +1547,10 @@ evpn_action_verify() {
                 evpn_verify_report stale deleted-inventory-present
                 return 1
             fi
+            if evpn_unit_active; then
+                evpn_verify_report inconsistent absent-instance-unit-active
+                return 1
+            fi
             printf 'observed=absent\n'
             return 0
             ;;
@@ -1565,6 +1572,10 @@ evpn_action_verify() {
                 evpn_verify_report inconsistent disabled-inventory-present
                 return 1
             fi
+            if evpn_unit_active; then
+                evpn_verify_report inconsistent disabled-instance-unit-active
+                return 1
+            fi
             printf 'observed=disabled\n'
             return 0
             ;;
@@ -1583,7 +1594,7 @@ evpn_action_verify() {
     [ "${#VNIS[@]}" -gt 0 ] ||
         { evpn_verify_report failed desired-state-has-no-vni; return 1; }
 
-    current_generation=$(tr -d '\n' <"$EVPN_GENERATION_FILE" 2>/dev/null || true)
+    current_generation=$(tr -d '\n' 2>/dev/null <"$EVPN_GENERATION_FILE" || true)
     case "$current_generation" in
         '' | *[!0-9a-f]*)
             evpn_verify_report failed generation-record-missing
@@ -1664,7 +1675,7 @@ evpn_action_verify() {
 
     # A lifecycle transition that raced this read-only inspection must not be
     # reported as a stable healthy state.
-    if [ "$(tr -d '\n' <"$EVPN_GENERATION_FILE" 2>/dev/null || true)" != "$EVPN_GENERATION" ]; then
+    if [ "$(tr -d '\n' 2>/dev/null <"$EVPN_GENERATION_FILE" || true)" != "$EVPN_GENERATION" ]; then
         evpn_verify_report changed generation-changed-during-verify
         return 1
     fi

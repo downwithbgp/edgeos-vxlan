@@ -152,6 +152,11 @@ All are read-only, instance-scoped and use fixed queries inside the owned namesp
 accept arbitrary shell or vtysh fragments. `status` reports the runtime/gate state; `resources` and
 `reconciliation` expose the guard sample, readiness and recent diagnostics.
 
+`verify` re-reads the existing desired and generation records without the
+configuration API, takes no lock and writes no state. An instance with no
+state, desired or runtime record reports `observed=absent` and exits 0; use
+`status` (`configured=`) to distinguish "configured but not yet applied".
+
 ## 6. Lifecycle
 
 * **First commit:** validate; lock; create a generation-bound authorization and watchdog; create the

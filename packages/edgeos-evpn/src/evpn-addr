@@ -298,27 +298,28 @@ if ($cmd eq 'json-vxlan-id' || $cmd eq 'json-vxlan-local'
     );
     my $key = $key{$cmd};
     my $value = $info->{$key};
+    # The target iproute2 (v4.14.x, including the EdgeOS 3.0.1 vendor build)
+    # emits local6/port/learning in link JSON; the hardware capture in
+    # docs/issue-3-hardware-evidence.md uses local6 and port.  Prefer the
+    # target spelling and tolerate the alternate local/dstport/nolearning
+    # spelling used by other producers.
     if ($cmd eq 'json-vxlan-nolearning') {
-        # The vendor iproute2 reports nolearning; modern iproute2 reports the
-        # inverse learning flag.  Both mean "no learning" for the product.
-        if (exists $info->{nolearning}) {
-            print(($info->{nolearning} ? '1' : '0'), "\n");
-        } elsif (exists $info->{learning}) {
+        if (exists $info->{learning}) {
             print((!$info->{learning} ? '1' : '0'), "\n");
+        } elsif (exists $info->{nolearning}) {
+            print(($info->{nolearning} ? '1' : '0'), "\n");
         } else {
             print "0\n";
         }
         exit 0;
     }
-    if ($cmd eq 'json-vxlan-local') {
-        # local6 is the IPv6 spelling used by modern iproute2; local is the
-        # vendor spelling.  Prefer the family-specific value when present.
-        $value = $info->{local6}
-            if !defined($value) || $value eq '';
+    if ($cmd eq 'json-vxlan-local' && exists $info->{local6} &&
+        defined($info->{local6}) && "$info->{local6}" ne '') {
+        $value = $info->{local6};
     }
-    if ($cmd eq 'json-vxlan-dstport') {
-        $value = $info->{port}
-            if !defined($value) || $value eq '';
+    if ($cmd eq 'json-vxlan-dstport' && exists $info->{port} &&
+        defined($info->{port}) && "$info->{port}" ne '') {
+        $value = $info->{port};
     }
     print(defined($value) ? "$value" : '', "\n");
     exit 0;
