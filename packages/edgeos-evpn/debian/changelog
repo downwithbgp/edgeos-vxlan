@@ -1,3 +1,18 @@
+edgeos-evpn (0.5.12+edgeos3.0.1.e50) unstable; urgency=medium
+
+  * Make `evpn-reconcile verify` read-only: load the existing desired and
+    generation records, validate their identities, inspect the owned
+    runtime and classify absent/disabled/stopped/quiesced/running/stale/
+    foreign states without taking a lock or writing state.
+  * Accept both vendor (local/dstport/nolearning) and modern iproute2
+    (local6/port/learning) VXLAN JSON spellings in the strict verify check.
+  * Clear a historical apply failure after a successful commit so status
+    does not keep reporting a rebuilt namespace as a current failure.
+  * Add the verification regression matrix and the IX-G multipoint and
+    lifecycle evidence.
+
+ -- Vadim Petrov <vadim@vadimpetrov.com>  Sat, 05 Dec 2026 00:00:00 +0000
+
 edgeos-evpn (0.5.11+edgeos3.0.1.e50) unstable; urgency=medium
 
   * Grant the guard unit write access to /etc/edgeos-evpn/evidence with
