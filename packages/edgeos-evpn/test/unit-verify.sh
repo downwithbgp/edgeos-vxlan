@@ -188,6 +188,7 @@ new_case() {
     export EVPN_IP=$CASE/bin/ip
     export EVPN_SYSTEMCTL=$CASE/bin/systemctl
     export EVPN_LIBEXEC_DIR=$SRC
+    export EVPN_ADDR=$SRC/evpn-addr
     export EVPN_RUNTIME_CURRENT=$CASE/runtime/current
     export EVPN_GATE_FILE=$CASE/gate
     export EVPN_MTU_LIMIT=1500
@@ -427,5 +428,33 @@ run_verify
 assert_rc 0 "second repeated verification succeeds"
 assert_out "observed=running" "second repeated verification reports running"
 assert_unchanged "second repeated verification is read-only"
+
+# 17. Both the vendor and modern iproute2 VXLAN JSON spellings are accepted.
+check_attr() {
+    local json=$1 query=$2 want=$3 desc=$4 got
+    got=$(printf '%s' "$json" | "$EVPN_ADDR" "$query" 2>/dev/null)
+    if [ "$got" = "$want" ]; then
+        ok
+    else
+        bad "$desc (got '$got' want '$want')"
+    fi
+}
+legacy_json='[{"linkinfo":{"info_kind":"vxlan","info_data":{"id":5001,"local":"2001:db8:10::1","dstport":4789,"nolearning":true}}}]'
+modern_json='[{"linkinfo":{"info_kind":"vxlan","info_data":{"id":5001,"local6":"2001:db8:10::1","port":4789,"learning":false}}}]'
+check_attr "$legacy_json" json-vxlan-local 2001:db8:10::1 \
+    "vendor local is accepted"
+check_attr "$legacy_json" json-vxlan-dstport 4789 \
+    "vendor dstport is accepted"
+check_attr "$legacy_json" json-vxlan-nolearning 1 \
+    "vendor nolearning is accepted"
+check_attr "$modern_json" json-vxlan-local 2001:db8:10::1 \
+    "modern local6 is accepted"
+check_attr "$modern_json" json-vxlan-dstport 4789 \
+    "modern port is accepted"
+check_attr "$modern_json" json-vxlan-nolearning 1 \
+    "modern learning=false is accepted"
+modern_learning='[{"linkinfo":{"info_kind":"vxlan","info_data":{"id":5001,"local6":"2001:db8:10::1","port":4789,"learning":true}}}]'
+check_attr "$modern_learning" json-vxlan-nolearning 0 \
+    "modern learning=true is rejected"
 
 finish
