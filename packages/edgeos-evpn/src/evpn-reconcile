@@ -720,7 +720,7 @@ evpn_frr_install() {
 
 # --------------------------------------------------------------- verifying
 
-evpn_verify_owned_all() {
+evpn_verify_owned_resources() {
     local vni bridge vxlan nsveth hostveth record inode expected kind
     if ! evpn_ns_exists; then
         return 1
@@ -729,7 +729,7 @@ evpn_verify_owned_all() {
     [ -n "$record" ] || return 2
     inode=$(evpn_ns_inode)
     expected=$(evpn_inv_field "$record" inode)
-    [ "$inode" = "$expected" ] || return 2
+    [ -n "$expected" ] && [ "$inode" = "$expected" ] || return 2
     kind=$(evpn_link_kind_ns "$EVPN_NS" "$EVPN_MACVLAN" 2>/dev/null || true)
     [ "$kind" = macvlan ] || return 1
     evpn_addr_present_ns "$EVPN_NS" "$EVPN_MACVLAN" "$DESIRED_VTEP_TEXT" || return 1
@@ -748,6 +748,11 @@ evpn_verify_owned_all() {
         [ "$(evpn_link_master "$hostveth")" = "${VNI_BRIDGE[$vni]}" ] || return 1
         [ "$(evpn_link_master_ns "$EVPN_NS" "$vxlan")" = "$bridge" ] || return 1
     done
+    return 0
+}
+
+evpn_verify_owned_all() {
+    evpn_verify_owned_resources || return $?
     if evpn_unit_active; then
         [ -r "$EVPN_READY_FILE" ] || return 1
         [ "$(evpn_kv_get "$EVPN_READY_FILE" generation 2>/dev/null || true)" = "$EVPN_GENERATION" ] ||
@@ -755,6 +760,78 @@ evpn_verify_owned_all() {
     else
         return 1
     fi
+    return 0
+}
+
+# Verify-time identity check for a device recorded in the inventory.  The
+# ifindex is the kernel's identity for the object; a different ifindex under
+# the expected name is a foreign collision, not a repairable attribute.
+evpn_verify_device_identity() {
+    local name=$1 kind=$2 ns=$3 record ifindex
+    record=$(evpn_inventory_find device "$name" 2>/dev/null || true)
+    [ -n "$record" ] || return 2
+    [ "$(evpn_inv_field "$record" ns)" = "$ns" ] || return 2
+    [ "$(evpn_link_kind_ns "$ns" "$name" 2>/dev/null || true)" = "$kind" ] || return 1
+    ifindex=$(evpn_link_ifindex_ns "$ns" "$name" 2>/dev/null || true)
+    [ -n "$ifindex" ] || return 1
+    [ "$ifindex" = "$(evpn_inv_field "$record" ifindex)" ] || return 2
+    return 0
+}
+
+evpn_verify_veth_identity() {
+    local hostveth=$1 nsveth=$2 ns=$3 record host_index peer_index link_index
+    record=$(evpn_inventory_find veth "$hostveth" 2>/dev/null || true)
+    [ -n "$record" ] || return 2
+    [ "$(evpn_inv_field "$record" peer)" = "$nsveth" ] || return 2
+    [ "$(evpn_inv_field "$record" ns)" = "$ns" ] || return 2
+    host_index=$(evpn_link_ifindex "$hostveth" 2>/dev/null || true)
+    peer_index=$(evpn_link_ifindex_ns "$ns" "$nsveth" 2>/dev/null || true)
+    [ -n "$host_index" ] && [ -n "$peer_index" ] || return 1
+    [ "$host_index" = "$(evpn_inv_field "$record" host_ifindex)" ] || return 2
+    [ "$peer_index" = "$(evpn_inv_field "$record" peer_ifindex)" ] || return 2
+    link_index=$(evpn_link_peer_index_ns "$ns" "$nsveth" 2>/dev/null || true)
+    [ -n "$link_index" ] || return 1
+    [ "$link_index" = "$host_index" ] || return 2
+    return 0
+}
+
+# Strict read-only verification used by `evpn-reconcile verify`: it checks
+# the recorded ownership identity and the attributes the reconciler would
+# otherwise silently accept (VXLAN VNI/local/dstport/nolearning, MTU,
+# deterministic MAC and veth peer identity).  Apply/restore keep using the
+# bounded evpn_verify_owned_all contract.
+evpn_verify_owned_strict() {
+    local vni bridge vxlan nsveth hostveth record
+    evpn_verify_owned_resources || return $?
+    record=$(evpn_inventory_find device "$EVPN_MACVLAN" 2>/dev/null || true)
+    [ -n "$record" ] || return 2
+    [ "$(evpn_inv_field "$record" ns)" = "$EVPN_NS" ] || return 2
+    [ "$(evpn_link_ifindex_ns "$EVPN_NS" "$EVPN_MACVLAN" 2>/dev/null || true)" = \
+        "$(evpn_inv_field "$record" ifindex)" ] || return 2
+    [ "$(evpn_link_address_ns "$EVPN_NS" "$EVPN_MACVLAN" 2>/dev/null || true)" = \
+        "$(evpn_mac_for_instance)" ] || return 1
+    for vni in "${VNIS[@]}"; do
+        bridge=$(evpn_vni_bridge "$vni")
+        vxlan=$(evpn_vxlan_dev "$vni")
+        nsveth=$(evpn_veth_ns "$vni")
+        hostveth=$(evpn_veth_host "$vni")
+        evpn_verify_device_identity "$bridge" bridge "$EVPN_NS" || return $?
+        evpn_verify_device_identity "$vxlan" vxlan "$EVPN_NS" || return $?
+        evpn_verify_veth_identity "$hostveth" "$nsveth" "$EVPN_NS" || return $?
+        [ "$(evpn_link_mtu_ns "$EVPN_NS" "$bridge" 2>/dev/null || true)" = "${VNI_MTU[$vni]}" ] ||
+            return 1
+        [ "$(evpn_link_mtu_ns "$EVPN_NS" "$vxlan" 2>/dev/null || true)" = "${VNI_MTU[$vni]}" ] ||
+            return 1
+        [ "$(evpn_link_mtu_ns "$EVPN_NS" "$nsveth" 2>/dev/null || true)" = "${VNI_MTU[$vni]}" ] ||
+            return 1
+        [ "$(evpn_link_mtu "$hostveth" 2>/dev/null || true)" = "${VNI_MTU[$vni]}" ] ||
+            return 1
+        [ "$(evpn_vxlan_attr_ns "$EVPN_NS" "$vxlan" id)" = "$vni" ] || return 1
+        [ "$(evpn_vxlan_attr_ns "$EVPN_NS" "$vxlan" dstport)" = 4789 ] || return 1
+        [ "$(evpn_vxlan_attr_ns "$EVPN_NS" "$vxlan" local)" = "$DESIRED_VTEP_ADDR" ] ||
+            return 1
+        [ "$(evpn_vxlan_attr_ns "$EVPN_NS" "$vxlan" nolearning)" = 1 ] || return 1
+    done
     return 0
 }
 
@@ -857,49 +934,50 @@ evpn_desired_load_file() {
 }
 
 evpn_desired_validate_loaded() {
+    local context=${1:-last-good}
     local vni br bridge_mtu n item
     CONFIG_ERRORS=()
     EVPN_RESTORE_PREREQUISITE_MISSING=0
-    [ "$DESIRED_DISABLED" = 1 ] && evpn_config_error "last-good instance is disabled"
-    evpn_valid_asn "$DESIRED_LOCAL_AS" || evpn_config_error "last-good local-as is invalid"
-    evpn_valid_router_id "$DESIRED_ROUTER_ID" || evpn_config_error "last-good router-id is invalid"
+    [ "$DESIRED_DISABLED" = 1 ] && evpn_config_error "$context instance is disabled"
+    evpn_valid_asn "$DESIRED_LOCAL_AS" || evpn_config_error "$context local-as is invalid"
+    evpn_valid_router_id "$DESIRED_ROUTER_ID" || evpn_config_error "$context router-id is invalid"
     evpn_validate_vtep "$DESIRED_VTEP_TEXT" >/dev/null 2>&1 ||
-        evpn_config_error "last-good VTEP address is invalid"
-    [ -n "$DESIRED_UNDERLAY" ] || evpn_config_error "last-good underlay is missing"
+        evpn_config_error "$context VTEP address is invalid"
+    [ -n "$DESIRED_UNDERLAY" ] || evpn_config_error "$context underlay is missing"
     if [ -n "$DESIRED_GATEWAY" ]; then
         evpn_validate_gateway "$DESIRED_GATEWAY" >/dev/null 2>&1 ||
-            evpn_config_error "last-good gateway is invalid"
+            evpn_config_error "$context gateway is invalid"
         evpn_prefix_contains "$DESIRED_VTEP_TEXT" "$DESIRED_GATEWAY" ||
-            evpn_config_error "last-good gateway is not on-link"
+            evpn_config_error "$context gateway is not on-link"
     fi
-    [ "${#NEIGHBORS[@]}" -gt 0 ] || evpn_config_error "last-good has no neighbors"
+    [ "${#NEIGHBORS[@]}" -gt 0 ] || evpn_config_error "$context has no neighbors"
     for n in "${NEIGHBORS[@]}"; do
         evpn_validate_neighbor "$n" >/dev/null 2>&1 ||
-            evpn_config_error "last-good neighbor $n is invalid"
+            evpn_config_error "$context neighbor $n is invalid"
         evpn_valid_asn "${NEIGHBOR_REMOTE_AS[$n]:-}" ||
-            evpn_config_error "last-good neighbor $n remote-as is invalid"
+            evpn_config_error "$context neighbor $n remote-as is invalid"
     done
-    [ "${#VNIS[@]}" -gt 0 ] || evpn_config_error "last-good has no VNIs"
+    [ "${#VNIS[@]}" -gt 0 ] || evpn_config_error "$context has no VNIs"
     for vni in "${VNIS[@]}"; do
-        evpn_valid_vni "$vni" || evpn_config_error "last-good VNI $vni is invalid"
+        evpn_valid_vni "$vni" || evpn_config_error "$context VNI $vni is invalid"
         evpn_valid_mtu "${VNI_MTU[$vni]:-}" ||
-            evpn_config_error "last-good VNI $vni MTU is invalid"
+            evpn_config_error "$context VNI $vni MTU is invalid"
         evpn_valid_rd_rt "${VNI_RD[$vni]:-}" ||
-            evpn_config_error "last-good VNI $vni RD is invalid"
+            evpn_config_error "$context VNI $vni RD is invalid"
         [ -n "${VNI_RT_IMPORT[$vni]:-}" ] ||
-            evpn_config_error "last-good VNI $vni has no import RT"
+            evpn_config_error "$context VNI $vni has no import RT"
         for item in ${VNI_RT_IMPORT[$vni]:-}; do
             evpn_valid_rd_rt "$item" ||
-                evpn_config_error "last-good VNI $vni import RT '$item' is invalid"
+                evpn_config_error "$context VNI $vni import RT '$item' is invalid"
         done
         [ -n "${VNI_RT_EXPORT[$vni]:-}" ] ||
-            evpn_config_error "last-good VNI $vni has no export RT"
+            evpn_config_error "$context VNI $vni has no export RT"
         for item in ${VNI_RT_EXPORT[$vni]:-}; do
             evpn_valid_rd_rt "$item" ||
-                evpn_config_error "last-good VNI $vni export RT '$item' is invalid"
+                evpn_config_error "$context VNI $vni export RT '$item' is invalid"
         done
         br=${VNI_BRIDGE[$vni]:-}
-        evpn_valid_bridge "$br" || evpn_config_error "last-good VNI $vni bridge is invalid"
+        evpn_valid_bridge "$br" || evpn_config_error "$context VNI $vni bridge is invalid"
         # The tenant bridge is an EdgeOS-owned external prerequisite.  It is
         # verified against the live system, never against the new desired
         # configuration: the previous generation stays valid even when the
@@ -908,17 +986,17 @@ evpn_desired_validate_loaded() {
         # caller reports recovery-required instead of recreating it.
         if [ "$(evpn_link_kind "$br" 2>/dev/null || true)" != bridge ]; then
             EVPN_RESTORE_PREREQUISITE_MISSING=1
-            evpn_config_error "last-good tenant bridge $br is not present in the live system"
+            evpn_config_error "$context tenant bridge $br is not present in the live system"
             continue
         fi
         bridge_mtu=$(evpn_link_mtu "$br" 2>/dev/null || true)
         bridge_mtu=${bridge_mtu:-1500}
         if [ "$bridge_mtu" -gt "${VNI_MTU[$vni]}" ]; then
             EVPN_RESTORE_PREREQUISITE_MISSING=1
-            evpn_config_error "last-good tenant bridge $br MTU exceeds VNI $vni MTU"
+            evpn_config_error "$context tenant bridge $br MTU exceeds VNI $vni MTU"
         fi
     done
-    evpn_derived_names_valid || evpn_config_error "last-good derived name is too long"
+    evpn_derived_names_valid || evpn_config_error "$context derived name is too long"
     evpn_platform_mtu || evpn_config_error "platform MTU is unavailable"
     if [ "${#CONFIG_ERRORS[@]}" -gt 0 ]; then
         evpn_config_print_errors
@@ -1230,6 +1308,7 @@ evpn_do_apply() {
         if evpn_verify_owned_all; then
             evpn_update_state_field observed "$(evpn_ready_observed)"
             evpn_update_state_field bridge_preservation "$(evpn_gate_state)"
+            evpn_update_state_field failure ""
             evpn_lock_release
             return 0
         fi
@@ -1251,6 +1330,11 @@ evpn_do_apply() {
         evpn_warn "default-namespace canary changed during apply; review before saving"
         evpn_update_state_field canary changed
     fi
+    # The committed generation is healthy.  A failure recorded by an earlier
+    # interrupted apply (for example "owned namespace is missing; rebuilding")
+    # is historical once this apply succeeds and must not remain the current
+    # status failure.
+    EVPN_FAILURE=
     evpn_snapshot_lastgood "$(evpn_ready_observed)" || evpn_die "cannot record last-known-good"
     evpn_auth_end committed
     EVPN_APPLY_ACTIVE=0
@@ -1399,15 +1483,205 @@ evpn_action_quiesce() {
     return 0
 }
 
-evpn_action_verify() {
-    local instance=$1
-    evpn_state_init "$instance"
-    if evpn_verify_owned_all; then
-        printf 'observed=%s\n' "$(evpn_ready_observed)"
-        return 0
-    fi
-    printf 'observed=failed\n' >&2
+evpn_inventory_nonempty() {
+    [ -r "$EVPN_INVENTORY_FILE" ] || return 1
+    awk 'NF { found = 1; exit } END { exit(found ? 0 : 1) }' "$EVPN_INVENTORY_FILE"
+}
+
+evpn_verify_report() {
+    printf 'observed=%s\n' "$1" >&2
+    [ -z "${2:-}" ] || printf 'reason=%s\n' "$2" >&2
     return 1
+}
+
+# Read-only consistency check for one instance.  It loads the existing
+# desired record and generation without publishing anything, validates their
+# identities, inspects the owned runtime state and reports the first
+# mismatch.  It never calls the configuration API, takes no lock and writes
+# no product or network state.
+evpn_action_verify() {
+    local instance=$1 state_desired state_phase state_generation
+    local current_generation rc
+    evpn_state_init "$instance"
+
+    if ! evpn_state_present; then
+        if [ ! -r "$EVPN_DESIRED_FILE" ] && ! evpn_ns_exists &&
+            ! evpn_inventory_nonempty; then
+            if evpn_unit_active; then
+                evpn_verify_report inconsistent absent-instance-unit-active
+                return 1
+            fi
+            printf 'observed=absent\n'
+            return 0
+        fi
+        evpn_verify_report stale runtime-without-state
+        return 1
+    fi
+
+    state_desired=$(evpn_state_desired)
+    state_phase=$(evpn_state_phase)
+    state_generation=$(evpn_state_generation)
+    case "$state_desired" in
+        absent | disabled | running) ;;
+        *)
+            evpn_verify_report inconsistent "unexpected-desired:$state_desired"
+            return 1
+            ;;
+    esac
+    [ "$(evpn_state_get instance 2>/dev/null || true)" = "$EVPN_INSTANCE" ] ||
+        { evpn_verify_report failed state-instance-mismatch; return 1; }
+    [ "$(evpn_state_get schema 2>/dev/null || true)" = "$EVPN_SCHEMA" ] ||
+        { evpn_verify_report failed state-schema-mismatch; return 1; }
+
+    case "$state_desired" in
+        absent)
+            if evpn_ns_exists; then
+                if evpn_inventory_has namespace "$EVPN_NS"; then
+                    evpn_verify_report stale deleted-owned-runtime-present
+                else
+                    evpn_verify_report foreign deleted-foreign-namespace
+                fi
+                return 1
+            fi
+            if evpn_inventory_nonempty; then
+                evpn_verify_report stale deleted-inventory-present
+                return 1
+            fi
+            if evpn_unit_active; then
+                evpn_verify_report inconsistent absent-instance-unit-active
+                return 1
+            fi
+            printf 'observed=absent\n'
+            return 0
+            ;;
+        disabled)
+            if evpn_desired_load_file "$EVPN_DESIRED_FILE" 2>/dev/null &&
+                [ "$DESIRED_DISABLED" != 1 ]; then
+                evpn_verify_report inconsistent disabled-state-desired-enabled
+                return 1
+            fi
+            if evpn_ns_exists; then
+                if evpn_inventory_has namespace "$EVPN_NS"; then
+                    evpn_verify_report inconsistent disabled-owned-runtime-present
+                else
+                    evpn_verify_report foreign disabled-foreign-namespace
+                fi
+                return 1
+            fi
+            if evpn_inventory_nonempty; then
+                evpn_verify_report inconsistent disabled-inventory-present
+                return 1
+            fi
+            if evpn_unit_active; then
+                evpn_verify_report inconsistent disabled-instance-unit-active
+                return 1
+            fi
+            printf 'observed=disabled\n'
+            return 0
+            ;;
+    esac
+
+    # Enabled instance: the desired record and both generation identities
+    # must exist before any runtime comparison is meaningful.
+    evpn_desired_load_file "$EVPN_DESIRED_FILE" ||
+        { evpn_verify_report failed desired-state-unreadable; return 1; }
+    [ "$(evpn_kv_get "$EVPN_DESIRED_FILE" instance 2>/dev/null || true)" = "$EVPN_INSTANCE" ] ||
+        { evpn_verify_report failed desired-instance-mismatch; return 1; }
+    [ "$(evpn_kv_get "$EVPN_DESIRED_FILE" schema 2>/dev/null || true)" = "$EVPN_SCHEMA" ] ||
+        { evpn_verify_report failed desired-schema-mismatch; return 1; }
+    [ "$DESIRED_DISABLED" = 0 ] ||
+        { evpn_verify_report inconsistent desired-disabled-state-running; return 1; }
+    [ "${#VNIS[@]}" -gt 0 ] ||
+        { evpn_verify_report failed desired-state-has-no-vni; return 1; }
+
+    current_generation=$(tr -d '\n' 2>/dev/null <"$EVPN_GENERATION_FILE" || true)
+    case "$current_generation" in
+        '' | *[!0-9a-f]*)
+            evpn_verify_report failed generation-record-missing
+            return 1
+            ;;
+    esac
+    [ "${#current_generation}" -eq 64 ] ||
+        { evpn_verify_report failed generation-record-invalid; return 1; }
+    if [ -z "$state_generation" ] || [ "$state_generation" != "$current_generation" ]; then
+        evpn_verify_report inconsistent generation-identity-mismatch
+        return 1
+    fi
+    EVPN_GENERATION=$current_generation
+
+    case "$state_phase" in
+        committed | stopped | quiesced) ;;
+        recovery-required)
+            evpn_verify_report degraded recovery-required
+            return 1
+            ;;
+        failed)
+            evpn_verify_report failed state-phase-failed
+            return 1
+            ;;
+        *)
+            evpn_verify_report busy lifecycle-transition
+            return 1
+            ;;
+    esac
+
+    if ! evpn_desired_validate_loaded verify; then
+        if [ "${EVPN_RESTORE_PREREQUISITE_MISSING:-0}" = 1 ]; then
+            evpn_verify_report degraded tenant-prerequisite-missing
+        else
+            evpn_verify_report failed desired-state-invalid
+        fi
+        return 1
+    fi
+
+    rc=0
+    evpn_verify_owned_strict || rc=$?
+    case "$rc" in
+        0) ;;
+        2)
+            evpn_verify_report foreign owned-identity-mismatch
+            return 1
+            ;;
+        *)
+            evpn_verify_report failed owned-resource-mismatch
+            return 1
+            ;;
+    esac
+
+    case "$state_phase" in
+        stopped)
+            if evpn_unit_active; then
+                evpn_verify_report inconsistent stopped-state-service-active
+                return 1
+            fi
+            printf 'observed=stopped\n'
+            return 0
+            ;;
+        quiesced)
+            evpn_verify_report degraded guard-quiesced
+            return 1
+            ;;
+    esac
+
+    if ! evpn_unit_active; then
+        evpn_verify_report degraded service-inactive
+        return 1
+    fi
+    if [ ! -r "$EVPN_READY_FILE" ] ||
+        [ "$(evpn_kv_get "$EVPN_READY_FILE" generation 2>/dev/null || true)" != "$EVPN_GENERATION" ]; then
+        evpn_verify_report failed ready-generation-mismatch
+        return 1
+    fi
+
+    # A lifecycle transition that raced this read-only inspection must not be
+    # reported as a stable healthy state.
+    if [ "$(tr -d '\n' 2>/dev/null <"$EVPN_GENERATION_FILE" || true)" != "$EVPN_GENERATION" ]; then
+        evpn_verify_report changed generation-changed-during-verify
+        return 1
+    fi
+
+    printf 'observed=%s\n' "$(evpn_ready_observed)"
+    return 0
 }
 
 evpn_action_status() {
