@@ -283,6 +283,29 @@ if ($cmd eq 'json-link-kind' || $cmd eq 'json-link-master' || $cmd eq 'json-link
     exit 0;
 }
 
+if ($cmd eq 'json-vxlan-id' || $cmd eq 'json-vxlan-local'
+    || $cmd eq 'json-vxlan-dstport' || $cmd eq 'json-vxlan-nolearning') {
+    my $data = json_input();
+    exit(1) if ref($data) eq 'ARRAY' && !@$data;
+    my $link = json_first($data);
+    my $info = $link->{linkinfo}{info_data};
+    fail('iproute2 link JSON has no vxlan info_data') if ref($info) ne 'HASH';
+    my %key = (
+        'json-vxlan-id' => 'id',
+        'json-vxlan-local' => 'local',
+        'json-vxlan-dstport' => 'dstport',
+        'json-vxlan-nolearning' => 'nolearning',
+    );
+    my $key = $key{$cmd};
+    my $value = $info->{$key};
+    if ($cmd eq 'json-vxlan-nolearning') {
+        print(($value ? '1' : '0'), "\n");
+    } else {
+        print(defined($value) ? "$value" : '', "\n");
+    }
+    exit 0;
+}
+
 if ($cmd eq 'json-addr-present' || $cmd eq 'json-addr-list' || $cmd eq 'json-addr-any') {
     my $raw = read_raw();
     my $want_dev = '';

@@ -1522,6 +1522,15 @@ evpn_addr_present_ns() {
         "$EVPN_ADDR" json-addr-present "$addr" "$dev" >/dev/null 2>&1
 }
 
+# Read one VXLAN attribute from the link JSON.  The caller compares the
+# result to the desired identity; an absent or malformed attribute is an
+# empty string and therefore a mismatch, never a pass.
+evpn_vxlan_attr_ns() {
+    local ns=$1 dev=$2 attr=$3
+    evpn_ip_json -n "$ns" -d link show dev "$dev" 2>/dev/null |
+        "$EVPN_ADDR" "json-vxlan-$attr" 2>/dev/null || true
+}
+
 evpn_addr_list_ns() {
     local ns=$1 dev=$2
     evpn_ip -n "$ns" -6 addr show dev "$dev" 2>/dev/null |
